@@ -334,35 +334,68 @@
     },
     "nodens": {
       "meshes": [
-        "/Game/CultUlhu/Characters/nodens/Imports/hc7123257c10c/source/StaticMeshes/Box001__0.Box001__0",
-        "/Game/CultUlhu/Characters/nodens/Imports/hc7123257c10c/source/StaticMeshes/Cylinder002__0.Cylinder002__0",
-        "/Game/CultUlhu/Characters/nodens/Imports/hc7123257c10c/source/StaticMeshes/Freehand001__0.Freehand001__0"
+        "/Game/CultUlhu/Characters/UserSelections20261203/nodens/SK_NodensProcession.SK_NodensProcession"
       ],
-      "skeletal": false,
-      "clips": [],
+      "skeletal": true,
+      "clips": [
+        {
+          "name": "Supplied Rider Alert (provisional procession)",
+          "asset": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
+          "seconds": 4.0
+        }
+      ],
       "rotation": [
         0,
         -90,
         0
       ],
       "bodies": 1,
-      "floating": false,
-      "animation_roles": {},
-      "source_sha256": "c7123257c10c37af7f21c8f0cc59118678c9879c9588bbbac86636a90aaf6235",
-      "import_profile": "default",
-      "reference_bounds": [
-        -234.1318664550782,
-        -225.51614379882818,
-        3.417036771774292,
-        387.49087524414074,
-        81.88893890380865,
-        154.44500732421875
+      "floating": true,
+      "animation_roles": {
+        "preview": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
+        "idle": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
+        "walk": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
+        "run": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim"
+      },
+      "source_sha256": "a419923b806c74cb64f7a2cf2d10d590bea34f4a759e1c08585cc3ef113c8e5b",
+      "import_profile": "nodens_user_procession_20261203",
+      "status": "IMPORTED_SKELETAL_PROVISIONAL",
+      "source_url": "https://sketchfab.com/3d-models/pegasi-for-flying-chariot-ce24e03425104034923e96dc49ed8687",
+      "author": "Miniatures Collectors Club; marquestomas.work; fabip; original Cult-Ulhu fittings",
+      "license": "CC-BY-4.0 sources; original assembly",
+      "portrait": "",
+      "temporary": true,
+      "animation_sets": [
+        {
+          "skeleton": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Skeleton.NodensProcession_Skeleton",
+          "roles": {
+            "preview": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
+            "idle": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
+            "walk": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
+            "run": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim"
+          }
+        }
       ],
-      "status": "IMPORTED_STATIC",
-      "source_url": "https://sketchfab.com/3d-models/chariot-95baa95c8b9b4f4299de0e0609f7307c",
-      "author": "ShayHooperUni",
-      "license": "CC-BY-4.0",
-      "portrait": "/Game/CultUlhu/Characters/nodens/Portraits/T_Portrait_eaa0d9574947.T_Portrait_eaa0d9574947"
+      "mesh_skeletons": {
+        "/Game/CultUlhu/Characters/UserSelections20261203/nodens/SK_NodensProcession.SK_NodensProcession": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Skeleton.NodensProcession_Skeleton"
+      },
+      "sources": [
+        {
+          "author": "Miniatures Collectors Club (https://sketchfab.com/miniatures.collectors.club)",
+          "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+          "source_url": "https://sketchfab.com/3d-models/pegasi-for-flying-chariot-ce24e03425104034923e96dc49ed8687"
+        },
+        {
+          "author": "marquestomas.work (https://sketchfab.com/marquestomas.work)",
+          "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+          "source_url": "https://sketchfab.com/3d-models/roman-race-chariot-6423c7b7dd3d40558be92a1b7f65e9ac"
+        },
+        {
+          "author": "fabip (https://sketchfab.com/fabip)",
+          "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+          "source_url": "https://sketchfab.com/3d-models/ancient-undead-egyptian-warrior-rigged-animated-250d1e5c12ae413884813bb25860ef9d"
+        }
+      ]
     },
     "sghllor": {
       "procedural": "sghllor_light_and_mist",

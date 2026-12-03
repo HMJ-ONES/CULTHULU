@@ -1,0 +1,77 @@
+NODENS - ABYSSAL PROCESSION / 2026-12-03
+
+Installed result
+Nodens's live registry now selects one combined skeletal assembly, used by the
+existing selection preview and gameplay model loader. His prior three meshes
+remain intact. All other character entries byte-equivalent as parsed JSON.
+Gameplay source, kit, movement, collision, cameras and controls were not edited.
+No compiled C++ change, no new build or packaged release required/performed.
+
+Assembly
+- Two supplied pegasi placed ahead of the supplied Roman chariot.
+- Supplied undead warrior placed on the chariot deck as the rider.
+- Original trident rigidly bound to anatomical RightHand_019 via a child joint.
+- Original reins, collars and tow yoke connect the composition.
+- Shared muted weathered material tint; original textures retained at <=1024.
+- Rider skeleton and four-second Alert clip retained; reused as a provisional
+  procession loop. Pegasi and chariot rigidly bound to the assembly root.
+- Source display ground disk AND the higher rubble strip removed, per Henrique's
+  explicit follow-up. Source Y=.36 cut removes 259740 faces before reduction.
+  This removes the lowest hoof contact tips too: cut boundaries need close sculpt
+  review and potential hoof repair. Do not claim intact original hoof topology.
+
+Resources
+68332 triangles, five material sections, 27 skin joints, one clip.
+Source pegasi were 985646 triangles. Combined imported asset folder is 18,943,940
+bytes; editable assembled GLB 8,327,056 bytes. No new dependency/download or paid
+asset. Existing checkpoint-local authoring packages reused; no global install.
+
+Checks actually run
+Canonical project validator PASS.
+Offline Nodens geometry/provenance/skin/index checks PASS, weight sum max error
+1.78814e-7. Five CPU GLB clip poses finite; right-hand child transform matches.
+Existing imported-model, first-person hand-side, Leviathan combat checks PASS.
+Asset-only Unreal saved-asset validator EXIT 0: 59441 vertices, five materials,
+26 imported animation tracks, four-second clip, correct skeleton match, actual
+right-hand parenting and sampled hand rotation changes. Earlier assets preserved.
+No game world, PIE, screenshots or game launch. Offline textured triangle review
+inspected side/front/three-quarter assembly, including the removed ground layer.
+That custom geometry review does NOT establish Unreal lighting or gameplay feel.
+
+Import diagnostics retained
+Initial importer saved all requested assets and changed the binding, but exited 1
+because Unreal interprets nested asset-extras arrays as strings. Corrected the
+preparation tool to serialize future provenance metadata as a string. Existing
+imported art was not overwritten/reimported. Separate saved-asset validation
+succeeded. The validator initially assumed case-sensitive track display names;
+Unreal FName tracks display lowercase. Corrected comparison; logs retained.
+
+Known unfinished work / next check
+Pegasi do NOT have articulated wing/leg flight animation. Rider Alert is not a
+new walk/run/attack suite. Final hoof tips, UV seams, reins/hand contacts, character
+scale, orientation, camera framing and collision silhouette need an actual shared
+visual review. First-person model-specific hands and multiplayer/cooked/desktop
+package behavior were not tested. No new performance or fun claims.
+
+Editable file for Blender
+Content/CharacterModels/Authoring/NodensProcession20261203.glb
+Blender > File > Import > glTF 2.0. Save any edited version under a NEW filename.
+It includes the combined assembly, retained rider rig/clip, right-hand trident.
+Next art priority: repair cut hoof edges, then rig wings/legs while keeping rider
+animation on its existing skeleton. Preserve UVs and material groups.
+
+Attribution and source
+Content/CharacterModels/CREDITS.md records Miniatures Collectors Club (Pegasi for
+Flying Chariot), marquestomas.work (Roman Race Chariot) and fabip (Ancient Undead
+Egyptian Warrior Rigged Animated), all exact user-supplied CC-BY-4.0 sources.
+Source GLB hashes and canonical URLs in Config/UserCharacterSelections20261203.json
+and Saved/NodensAssembly20261203/preparation.json. Original Downloads untouched.
+MightyPinecone's CC-BY-NC Golden Trident download was NOT read, imported, copied or
+used for geometry/textures. The trident installed in the game is original code
+geometry. No creator endorsement implied. Nothing pushed, merged or published.
+
+Original prompts implemented
+Henrique: combine these pegasi, Roman chariot, supplied rider and trident for
+Nodens; position coherently and make them feel like parts of the same character.
+Follow-up: exclude the ground for the pegasi. NC trident replaced as stated in
+initial progress update, preserving the requested trident-bearing silhouette.

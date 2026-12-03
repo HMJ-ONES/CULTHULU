@@ -1,0 +1,32 @@
+NODENS PUBLICATION - 2026-12-03
+
+Desktop: the user's Cult-Ulhu.lnk points directly to the canonical CultUlhu.uproject
+with /Game/Maps/L_MainMenu -game. It loads the new local registry and Nodens uassets;
+there is no separate stale installed package to replace. No shortcut edits or
+second game copy were needed. No gameplay session was launched in this pass.
+
+GitHub: this is a scoped Nodens art update, based on the existing approved-character
+integration branch. It does not merge the full local game history or upload unrelated
+dirty work. A staged copy of the remote registry changes ONLY Nodens; a staged copy
+of the remote credits appends ONLY this assembly's attribution. The remote packaging
+config adds ONLY the Nodens directory. These staged publications never replace the
+live local registry, credits or packaging settings. This also avoids publishing the
+local Standard-license Fishman art or a broken remote binding to it.
+
+Assets: combined skeletal mesh, skeleton, retained rider Alert animation, materials,
+textures and physics-asset import are included. Original editable assembled GLB is
+Content/CharacterModels/Authoring/NodensProcession20261203.glb. Source metadata and
+hashes are in Config/ApprovedNodensAssembly20261203.json. All source credits retained;
+CC-BY-NC Golden Trident excluded, original trident used instead. Old remote Nodens
+assets are retained. No binaries/build caches or Saved output are published.
+
+Verification: imported asset validation and cheap GLB/source checks passed in the
+existing local project. The original import reported an extras-metadata parser error
+but saved its assets; subsequent read-only Unreal saved-asset validation exited 0.
+No new full build, fresh-checkout build, remote CI, actual gameplay, first-person or
+multiplayer certification. Pegasi flight animation and trimmed hoof repair remain
+unfinished. See NodensProcession20261203.txt for complete limits.
+
+The binary-safe tools/gh_push.py now accepts reviewed text-file overrides so scoped
+remote registry changes can be published without ever altering the live game files.
+All staged bytes are verified through Git objects and the final remote branch ref.
