@@ -15,14 +15,25 @@
       ],
       "rotation": [
         0,
-        0,
+        -90,
         0
       ],
       "bodies": 1,
       "floating": false,
       "animation_roles": {
-        "walk": "/Game/CultUlhu/Characters/mi_go/Imports/h8fe329b50a5e_original_fbx_v1/MiGo_Anim.MiGo_Anim",
-        "preview": "/Game/CultUlhu/Characters/mi_go/Imports/h8fe329b50a5e_original_fbx_v1/MiGo_Anim.MiGo_Anim"
+        "dash": "/Game/CultUlhu/Characters/mi_go/Imports/h8fe329b50a5e_original_fbx_v1/MiGo_Anim.MiGo_Anim",
+        "preview": "/Game/CultUlhu/Characters/mi_go/Imports/h8fe329b50a5e_original_fbx_v1/MiGo_Anim.MiGo_Anim",
+        "idle": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_idle.A_MiGo_idle",
+        "walk": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_walk.A_MiGo_walk",
+        "run": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_run.A_MiGo_run",
+        "melee_1": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_melee_1.A_MiGo_melee_1",
+        "melee_2": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_melee_2.A_MiGo_melee_2",
+        "melee_3": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_melee_3.A_MiGo_melee_3",
+        "jump": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_jump.A_MiGo_jump",
+        "land": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_land.A_MiGo_land",
+        "taunt": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_taunt.A_MiGo_taunt",
+        "attack": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_melee_1.A_MiGo_melee_1",
+        "cast": "/Game/CultUlhu/Characters/mi_go/Gameplay20261030_v1/A_MiGo_cast.A_MiGo_cast"
       },
       "source_sha256": "8fe329b50a5e47ca6979fb2e4d10b5734aa4d368e692003b9f0089ec31a09ae0",
       "import_profile": "original_fbx_v1",
@@ -34,313 +45,551 @@
         {
           "skeleton": "/Game/CultUlhu/Characters/mi_go/Imports/h8fe329b50a5e_original_fbx_v1/MiGo_Skeleton.MiGo_Skeleton",
           "roles": {
-            "walk": "/Game/CultUlhu/Characters/mi_go/Imports/h8fe329b50a5e_original_fbx_v1/MiGo_Anim.MiGo_Anim",
-            "preview": "/Game/CultUlhu/Characters/mi_go/Imports/h8fe329b50a5e_original_fbx_v1/MiGo_Anim.MiGo_Anim"
+            "dash": "/Game/CultUlhu/Characters/mi_go/Imports/h8fe329b50a5e_original_fbx_v1/MiGo_Anim.MiGo_Anim",
+            "preview": "/Game/CultUlhu/Characters/mi_go/Imports/h8fe329b50a5e_original_fbx_v1/MiGo_Anim.MiGo_Anim",
+            "idle": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_idle.A_MiGo_idle",
+            "walk": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_walk.A_MiGo_walk",
+            "run": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_run.A_MiGo_run",
+            "melee_1": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_melee_1.A_MiGo_melee_1",
+            "melee_2": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_melee_2.A_MiGo_melee_2",
+            "melee_3": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_melee_3.A_MiGo_melee_3",
+            "jump": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_jump.A_MiGo_jump",
+            "land": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_land.A_MiGo_land",
+            "taunt": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_taunt.A_MiGo_taunt",
+            "attack": "/Game/CultUlhu/Characters/mi_go/ReviewedMotion_v004/A_MiGo_melee_1.A_MiGo_melee_1",
+            "cast": "/Game/CultUlhu/Characters/mi_go/Gameplay20261030_v1/A_MiGo_cast.A_MiGo_cast"
           }
         }
-      ],
-      "reference_bounds": [
-        -558.555419921875,
-        -1502.2425537109375,
-        477.7336120605469,
-        558.5503540039062,
-        -598.7636108398438,
-        1698.2406005859375
       ],
       "status": "IMPORTED_ANIMATED",
       "source_url": "https://sketchfab.com/3d-models/insectoid-monster-rig-01323e4b2563430f9da85cd255b6e176",
       "author": "DM-913",
       "license": "CC-BY-4.0",
-      "portrait": "/Game/CultUlhu/Characters/mi_go/Portraits/T_Portrait_fcca05c63385.T_Portrait_fcca05c63385"
+      "portrait": "/Game/CultUlhu/Characters/mi_go/Portraits/T_Portrait_fcca05c63385.T_Portrait_fcca05c63385",
+      "gameplay_motion_owner": "CultUlhu.ReviewedMotion.20261106",
+      "melee_step_motion": false,
+      "melee_contact_phase": 0.48,
+      "reference_bounds": [
+        -1353.1447750965535,
+        -539.3664633439515,
+        27.01084327697754,
+        -465.3669744604027,
+        539.3665688826115,
+        1072.20458984375
+      ],
+      "reference_bounds_source_sha256": "8fe329b50a5e47ca6979fb2e4d10b5734aa4d368e692003b9f0089ec31a09ae0"
     },
     "cthulhu_avatar": {
       "meshes": [
-        "/Game/CultUlhu/Characters/cthulhu_avatar/Imports/he49a354384dd/source/StaticMeshes/Object_10.Object_10",
-        "/Game/CultUlhu/Characters/cthulhu_avatar/Imports/he49a354384dd/source/StaticMeshes/Object_11.Object_11",
-        "/Game/CultUlhu/Characters/cthulhu_avatar/Imports/he49a354384dd/source/StaticMeshes/Object_12.Object_12",
-        "/Game/CultUlhu/Characters/cthulhu_avatar/Imports/he49a354384dd/source/StaticMeshes/Object_13.Object_13",
-        "/Game/CultUlhu/Characters/cthulhu_avatar/Imports/he49a354384dd/source/StaticMeshes/Object_14.Object_14",
-        "/Game/CultUlhu/Characters/cthulhu_avatar/Imports/he49a354384dd/source/StaticMeshes/Object_15.Object_15",
-        "/Game/CultUlhu/Characters/cthulhu_avatar/Imports/he49a354384dd/source/StaticMeshes/Object_16.Object_16",
-        "/Game/CultUlhu/Characters/cthulhu_avatar/Imports/he49a354384dd/source/StaticMeshes/Object_17.Object_17",
-        "/Game/CultUlhu/Characters/cthulhu_avatar/Imports/he49a354384dd/source/StaticMeshes/Object_18.Object_18",
-        "/Game/CultUlhu/Characters/cthulhu_avatar/Imports/he49a354384dd/source/StaticMeshes/Object_4.Object_4",
-        "/Game/CultUlhu/Characters/cthulhu_avatar/Imports/he49a354384dd/source/StaticMeshes/Object_5.Object_5",
-        "/Game/CultUlhu/Characters/cthulhu_avatar/Imports/he49a354384dd/source/StaticMeshes/Object_6.Object_6",
-        "/Game/CultUlhu/Characters/cthulhu_avatar/Imports/he49a354384dd/source/StaticMeshes/Object_7.Object_7",
-        "/Game/CultUlhu/Characters/cthulhu_avatar/Imports/he49a354384dd/source/StaticMeshes/Object_8.Object_8",
-        "/Game/CultUlhu/Characters/cthulhu_avatar/Imports/he49a354384dd/source/StaticMeshes/Object_9.Object_9"
+        "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/SK_cthulhu_avatar_v008.SK_cthulhu_avatar_v008"
       ],
-      "skeletal": false,
+      "skeletal": true,
       "clips": [],
       "rotation": [
         0,
-        0,
+        90,
         0
       ],
       "bodies": 1,
       "floating": false,
-      "animation_roles": {},
+      "animation_roles": {
+        "idle": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_idle.A_cthulhu_avatar_idle",
+        "walk": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_walk.A_cthulhu_avatar_walk",
+        "run": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_run.A_cthulhu_avatar_run",
+        "melee_1": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_melee_1.A_cthulhu_avatar_melee_1",
+        "melee_2": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_melee_2.A_cthulhu_avatar_melee_2",
+        "melee_3": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_melee_3.A_cthulhu_avatar_melee_3",
+        "jump": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_jump.A_cthulhu_avatar_jump",
+        "dash": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_dash.A_cthulhu_avatar_dash",
+        "taunt": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_taunt.A_cthulhu_avatar_taunt",
+        "land": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_land.A_cthulhu_avatar_land",
+        "melee_back_1": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_melee_back_1.A_cthulhu_avatar_melee_back_1",
+        "melee_back_2": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_melee_back_2.A_cthulhu_avatar_melee_back_2",
+        "melee_back_3": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_melee_back_3.A_cthulhu_avatar_melee_back_3",
+        "preview": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_idle.A_cthulhu_avatar_idle",
+        "attack": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_melee_1.A_cthulhu_avatar_melee_1"
+      },
       "source_sha256": "e49a354384dd8128b8631902a14917b60ad035441c648fb0b7ba3fe09e2a6b1b",
-      "import_profile": "default",
+      "import_profile": "reviewed_anatomical_v008",
       "reference_bounds": [
-        -51.171470642089844,
-        -57.36481857299805,
-        0.078765869140625,
-        52.466888427734375,
-        61.88492965698242,
-        193.0874786376953
+        -43.4714469909668,
+        -69.55819702148438,
+        0.0,
+        43.4714469909668,
+        69.55819702148438,
+        200.0
       ],
       "render_lod": 1,
       "status": "IMPORTED_STATIC",
       "source_url": "https://sketchfab.com/3d-models/cthulhu-lovecraft-lore-d42fb260fa1546d09df367143520ccbd",
       "author": "Brian Trepanier",
       "license": "CC-BY-4.0",
-      "portrait": "/Game/CultUlhu/Characters/cthulhu_avatar/Portraits/T_Portrait_165a3143029d.T_Portrait_165a3143029d"
+      "portrait": "/Game/CultUlhu/Characters/cthulhu_avatar/Portraits/T_Portrait_165a3143029d.T_Portrait_165a3143029d",
+      "animation_sets": [
+        {
+          "skeleton": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/SK_cthulhu_avatar_v008_Skeleton.SK_cthulhu_avatar_v008_Skeleton",
+          "roles": {
+            "idle": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_idle.A_cthulhu_avatar_idle",
+            "walk": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_walk.A_cthulhu_avatar_walk",
+            "run": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_run.A_cthulhu_avatar_run",
+            "melee_1": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_melee_1.A_cthulhu_avatar_melee_1",
+            "melee_2": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_melee_2.A_cthulhu_avatar_melee_2",
+            "melee_3": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_melee_3.A_cthulhu_avatar_melee_3",
+            "jump": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_jump.A_cthulhu_avatar_jump",
+            "dash": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_dash.A_cthulhu_avatar_dash",
+            "taunt": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_taunt.A_cthulhu_avatar_taunt",
+            "land": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_land.A_cthulhu_avatar_land",
+            "melee_back_1": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_melee_back_1.A_cthulhu_avatar_melee_back_1",
+            "melee_back_2": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_melee_back_2.A_cthulhu_avatar_melee_back_2",
+            "melee_back_3": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_melee_back_3.A_cthulhu_avatar_melee_back_3",
+            "preview": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_idle.A_cthulhu_avatar_idle",
+            "attack": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/A_cthulhu_avatar_melee_1.A_cthulhu_avatar_melee_1"
+          }
+        }
+      ],
+      "skeleton": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/SK_cthulhu_avatar_v008_Skeleton.SK_cthulhu_avatar_v008_Skeleton",
+      "mesh_skeletons": {
+        "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/SK_cthulhu_avatar_v008.SK_cthulhu_avatar_v008": "/Game/CultUlhu/Characters/cthulhu_avatar/ReviewedMotion_v008/SK_cthulhu_avatar_v008_Skeleton.SK_cthulhu_avatar_v008_Skeleton"
+      },
+      "gameplay_motion_owner": "CultUlhu.ReviewedMotion.20261106",
+      "melee_step_motion": true,
+      "melee_contact_phase": 0.52
     },
     "dagon": {
       "meshes": [
-        "/Game/CultUlhu/Characters/dagon/Imports/h4eea3463112b/source/StaticMeshes/Object_10.Object_10",
-        "/Game/CultUlhu/Characters/dagon/Imports/h4eea3463112b/source/StaticMeshes/Object_11.Object_11",
-        "/Game/CultUlhu/Characters/dagon/Imports/h4eea3463112b/source/StaticMeshes/Object_12.Object_12",
-        "/Game/CultUlhu/Characters/dagon/Imports/h4eea3463112b/source/StaticMeshes/Object_13.Object_13",
-        "/Game/CultUlhu/Characters/dagon/Imports/h4eea3463112b/source/StaticMeshes/Object_14.Object_14",
-        "/Game/CultUlhu/Characters/dagon/Imports/h4eea3463112b/source/StaticMeshes/Object_4.Object_4",
-        "/Game/CultUlhu/Characters/dagon/Imports/h4eea3463112b/source/StaticMeshes/Object_5.Object_5",
-        "/Game/CultUlhu/Characters/dagon/Imports/h4eea3463112b/source/StaticMeshes/Object_6.Object_6",
-        "/Game/CultUlhu/Characters/dagon/Imports/h4eea3463112b/source/StaticMeshes/Object_7.Object_7",
-        "/Game/CultUlhu/Characters/dagon/Imports/h4eea3463112b/source/StaticMeshes/Object_8.Object_8",
-        "/Game/CultUlhu/Characters/dagon/Imports/h4eea3463112b/source/StaticMeshes/Object_9.Object_9"
+        "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/SK_dagon_v006.SK_dagon_v006"
       ],
-      "skeletal": false,
+      "skeletal": true,
       "clips": [],
       "rotation": [
         0,
-        0,
+        90,
         0
       ],
       "bodies": 1,
       "floating": false,
-      "animation_roles": {},
+      "animation_roles": {
+        "idle": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_idle.A_dagon_idle",
+        "walk": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_walk.A_dagon_walk",
+        "run": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_run.A_dagon_run",
+        "melee_1": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_melee_1.A_dagon_melee_1",
+        "melee_2": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_melee_2.A_dagon_melee_2",
+        "melee_3": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_melee_3.A_dagon_melee_3",
+        "jump": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_jump.A_dagon_jump",
+        "dash": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_dash.A_dagon_dash",
+        "taunt": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_taunt.A_dagon_taunt",
+        "land": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_land.A_dagon_land",
+        "preview": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_idle.A_dagon_idle",
+        "attack": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_melee_1.A_dagon_melee_1"
+      },
       "source_sha256": "4eea3463112be757d595314c30c92d75fd8bd7c154498501af64e1597435515a",
-      "import_profile": "default",
+      "import_profile": "reviewed_anatomical_v006",
       "reference_bounds": [
-        -58.75777053833008,
-        -48.40899467468262,
-        0.86676025390625,
-        49.9761962890625,
-        66.31973266601562,
-        191.15223693847656
+        -69.49921417236328,
+        -53.617252349853516,
+        0.0,
+        69.49921417236328,
+        53.61724853515625,
+        200.0
       ],
       "render_lod": 1,
       "status": "IMPORTED_STATIC",
       "source_url": "https://sketchfab.com/3d-models/dagon-lovecraft-lore-2d96cd1308de4e2e8f0b1413e26a5448",
       "author": "Brian Trepanier",
       "license": "CC-BY-4.0",
-      "portrait": "/Game/CultUlhu/Characters/dagon/Portraits/T_Portrait_bd523a195505.T_Portrait_bd523a195505"
-    },
-    "nyarlathotep": {
-      "meshes": [
-        "/Game/CultUlhu/Characters/nyarlathotep/Imports/h6f1331a918e1/source/StaticMeshes/Cube_001_0.Cube_001_0",
-        "/Game/CultUlhu/Characters/nyarlathotep/Imports/h6f1331a918e1/source/StaticMeshes/Cube_001_0_2aeace0882f12c8daef6e6c7022030c1.Cube_001_0_2aeace0882f12c8daef6e6c7022030c1",
-        "/Game/CultUlhu/Characters/nyarlathotep/Imports/h6f1331a918e1/source/StaticMeshes/Cube_001_0_6e50ba541f3ae5be772bbaaa3bf8195f.Cube_001_0_6e50ba541f3ae5be772bbaaa3bf8195f",
-        "/Game/CultUlhu/Characters/nyarlathotep/Imports/h6f1331a918e1/source/StaticMeshes/Cube_001_0_6ef5c57ec206b42d1fbf3336a8872c5a.Cube_001_0_6ef5c57ec206b42d1fbf3336a8872c5a",
-        "/Game/CultUlhu/Characters/nyarlathotep/Imports/h6f1331a918e1/source/StaticMeshes/Cube_001_0_9eba5deb8f4bcccd419bdd46fc50676a.Cube_001_0_9eba5deb8f4bcccd419bdd46fc50676a",
-        "/Game/CultUlhu/Characters/nyarlathotep/Imports/h6f1331a918e1/source/StaticMeshes/Cube_001_0_c25c61886fbfce5cc660ebae0b436d9b.Cube_001_0_c25c61886fbfce5cc660ebae0b436d9b",
-        "/Game/CultUlhu/Characters/nyarlathotep/Imports/h6f1331a918e1/source/StaticMeshes/Cube_001_0_f58560948651a5897b58ce5d63cd8e4b.Cube_001_0_f58560948651a5897b58ce5d63cd8e4b",
-        "/Game/CultUlhu/Characters/nyarlathotep/Imports/h6f1331a918e1/source/StaticMeshes/Sphere_0.Sphere_0"
+      "portrait": "/Game/CultUlhu/Characters/dagon/Portraits/T_Portrait_bd523a195505.T_Portrait_bd523a195505",
+      "animation_sets": [
+        {
+          "skeleton": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/SK_dagon_v006_Skeleton.SK_dagon_v006_Skeleton",
+          "roles": {
+            "idle": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_idle.A_dagon_idle",
+            "walk": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_walk.A_dagon_walk",
+            "run": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_run.A_dagon_run",
+            "melee_1": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_melee_1.A_dagon_melee_1",
+            "melee_2": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_melee_2.A_dagon_melee_2",
+            "melee_3": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_melee_3.A_dagon_melee_3",
+            "jump": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_jump.A_dagon_jump",
+            "dash": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_dash.A_dagon_dash",
+            "taunt": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_taunt.A_dagon_taunt",
+            "land": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_land.A_dagon_land",
+            "preview": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_idle.A_dagon_idle",
+            "attack": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/A_dagon_melee_1.A_dagon_melee_1"
+          }
+        }
       ],
-      "skeletal": false,
-      "clips": [],
-      "rotation": [
-        0,
-        0,
-        0
-      ],
-      "bodies": 1,
-      "floating": false,
-      "animation_roles": {},
-      "source_sha256": "6f1331a918e1bb3471f7bec9a60f55b65d033eaf5064446f1d7d9cb10667674b",
-      "import_profile": "default",
-      "reference_bounds": [
-        -763.3758239746094,
-        -473.138427734375,
-        -83.544921875,
-        764.1424865722656,
-        2810.93017578125,
-        2832.471923828125
-      ],
-      "render_lod": 1,
-      "status": "IMPORTED_STATIC",
-      "source_url": "https://sketchfab.com/3d-models/lovecraftian-e640af2877d84d7d9ab14369dcd36d18",
-      "author": "JuanG3D",
-      "license": "CC-BY-4.0",
-      "portrait": "/Game/CultUlhu/Characters/nyarlathotep/Portraits/T_Portrait_8d6c07297934.T_Portrait_8d6c07297934"
+      "skeleton": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/SK_dagon_v006_Skeleton.SK_dagon_v006_Skeleton",
+      "mesh_skeletons": {
+        "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/SK_dagon_v006.SK_dagon_v006": "/Game/CultUlhu/Characters/dagon/ReviewedMotion_v006/SK_dagon_v006_Skeleton.SK_dagon_v006_Skeleton"
+      },
+      "gameplay_motion_owner": "CultUlhu.ReviewedMotion.20261106",
+      "melee_step_motion": false,
+      "melee_contact_phase": 0.44
     },
     "shoggoths": {
       "meshes": [
-        "/Game/CultUlhu/Characters/shoggoths/Imports/hd736cd045e73/source/StaticMeshes/Group28166_Default_Material_0.Group28166_Default_Material_0",
-        "/Game/CultUlhu/Characters/shoggoths/Imports/hd736cd045e73/source/StaticMeshes/Group29013_Material_0.Group29013_Material_0",
-        "/Game/CultUlhu/Characters/shoggoths/Imports/hd736cd045e73/source/StaticMeshes/Group33359_Material_3_0.Group33359_Material_3_0",
-        "/Game/CultUlhu/Characters/shoggoths/Imports/hd736cd045e73/source/StaticMeshes/Group63675_Material_2_0.Group63675_Material_2_0"
+        "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/SK_shoggoths_v005.SK_shoggoths_v005"
       ],
-      "skeletal": false,
+      "skeletal": true,
       "clips": [],
       "rotation": [
         0,
-        0,
+        90,
         0
       ],
       "bodies": 1,
       "floating": false,
-      "animation_roles": {},
+      "animation_roles": {
+        "idle": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_idle.A_shoggoths_idle",
+        "walk": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_walk.A_shoggoths_walk",
+        "run": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_run.A_shoggoths_run",
+        "melee_1": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_melee_1.A_shoggoths_melee_1",
+        "melee_2": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_melee_2.A_shoggoths_melee_2",
+        "melee_3": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_melee_3.A_shoggoths_melee_3",
+        "jump": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_jump.A_shoggoths_jump",
+        "dash": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_dash.A_shoggoths_dash",
+        "taunt": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_taunt.A_shoggoths_taunt",
+        "land": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_land.A_shoggoths_land",
+        "preview": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_idle.A_shoggoths_idle",
+        "attack": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_melee_1.A_shoggoths_melee_1"
+      },
       "source_sha256": "d736cd045e730072390be58ab7f0a2586813fc7255599e1daf4a937968badce9",
-      "import_profile": "default",
+      "import_profile": "reviewed_anatomical_v005",
       "reference_bounds": [
-        -1561.518310546875,
-        -1306.34228515625,
-        -61.300140380859375,
-        2260.40185546875,
-        1729.852783203125,
-        3003.314453125
+        -99.07266235351562,
+        -124.71125793457031,
+        0.0,
+        99.0726547241211,
+        124.71124267578125,
+        200.0
       ],
       "status": "IMPORTED_STATIC",
       "source_url": "https://sketchfab.com/3d-models/lovecraftian-horror-6093cbb205444e9aa7b36d7be4ed9b58",
       "author": "alexalbinyana",
       "license": "CC-BY-4.0",
-      "portrait": "/Game/CultUlhu/Characters/shoggoths/Portraits/T_Portrait_33b3cc9bf648.T_Portrait_33b3cc9bf648"
+      "portrait": "/Game/CultUlhu/Characters/shoggoths/Portraits/T_Portrait_33b3cc9bf648.T_Portrait_33b3cc9bf648",
+      "animation_sets": [
+        {
+          "skeleton": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/SK_shoggoths_v005_Skeleton.SK_shoggoths_v005_Skeleton",
+          "roles": {
+            "idle": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_idle.A_shoggoths_idle",
+            "walk": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_walk.A_shoggoths_walk",
+            "run": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_run.A_shoggoths_run",
+            "melee_1": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_melee_1.A_shoggoths_melee_1",
+            "melee_2": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_melee_2.A_shoggoths_melee_2",
+            "melee_3": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_melee_3.A_shoggoths_melee_3",
+            "jump": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_jump.A_shoggoths_jump",
+            "dash": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_dash.A_shoggoths_dash",
+            "taunt": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_taunt.A_shoggoths_taunt",
+            "land": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_land.A_shoggoths_land",
+            "preview": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_idle.A_shoggoths_idle",
+            "attack": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_melee_1.A_shoggoths_melee_1"
+          }
+        }
+      ],
+      "skeleton": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/SK_shoggoths_v005_Skeleton.SK_shoggoths_v005_Skeleton",
+      "mesh_skeletons": {
+        "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/SK_shoggoths_v005.SK_shoggoths_v005": "/Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/SK_shoggoths_v005_Skeleton.SK_shoggoths_v005_Skeleton"
+      },
+      "gameplay_motion_owner": "CultUlhu.ReviewedMotion.20261106",
+      "melee_step_motion": false,
+      "melee_contact_phase": 0.5
     },
     "yog_sothoth": {
       "meshes": [
-        "/Game/CultUlhu/Characters/yog_sothoth/Imports/h75111a826f45/source/StaticMeshes/Object_10.Object_10",
-        "/Game/CultUlhu/Characters/yog_sothoth/Imports/h75111a826f45/source/StaticMeshes/Object_11.Object_11",
-        "/Game/CultUlhu/Characters/yog_sothoth/Imports/h75111a826f45/source/StaticMeshes/Object_12.Object_12",
-        "/Game/CultUlhu/Characters/yog_sothoth/Imports/h75111a826f45/source/StaticMeshes/Object_13.Object_13",
-        "/Game/CultUlhu/Characters/yog_sothoth/Imports/h75111a826f45/source/StaticMeshes/Object_14.Object_14",
-        "/Game/CultUlhu/Characters/yog_sothoth/Imports/h75111a826f45/source/StaticMeshes/Object_15.Object_15",
-        "/Game/CultUlhu/Characters/yog_sothoth/Imports/h75111a826f45/source/StaticMeshes/Object_16.Object_16",
-        "/Game/CultUlhu/Characters/yog_sothoth/Imports/h75111a826f45/source/StaticMeshes/Object_17.Object_17",
-        "/Game/CultUlhu/Characters/yog_sothoth/Imports/h75111a826f45/source/StaticMeshes/Object_18.Object_18",
-        "/Game/CultUlhu/Characters/yog_sothoth/Imports/h75111a826f45/source/StaticMeshes/Object_4.Object_4",
-        "/Game/CultUlhu/Characters/yog_sothoth/Imports/h75111a826f45/source/StaticMeshes/Object_5.Object_5",
-        "/Game/CultUlhu/Characters/yog_sothoth/Imports/h75111a826f45/source/StaticMeshes/Object_6.Object_6",
-        "/Game/CultUlhu/Characters/yog_sothoth/Imports/h75111a826f45/source/StaticMeshes/Object_7.Object_7",
-        "/Game/CultUlhu/Characters/yog_sothoth/Imports/h75111a826f45/source/StaticMeshes/Object_8.Object_8",
-        "/Game/CultUlhu/Characters/yog_sothoth/Imports/h75111a826f45/source/StaticMeshes/Object_9.Object_9"
+        "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/SK_yog_sothoth_v002.SK_yog_sothoth_v002"
       ],
-      "skeletal": false,
+      "skeletal": true,
       "clips": [],
       "rotation": [
         0,
-        0,
+        90,
         0
       ],
       "bodies": 1,
       "floating": true,
-      "animation_roles": {},
+      "animation_roles": {
+        "idle": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_idle.A_yog_sothoth_idle",
+        "walk": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_walk.A_yog_sothoth_walk",
+        "run": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_run.A_yog_sothoth_run",
+        "melee_1": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_melee_1.A_yog_sothoth_melee_1",
+        "melee_2": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_melee_2.A_yog_sothoth_melee_2",
+        "melee_3": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_melee_3.A_yog_sothoth_melee_3",
+        "jump": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_jump.A_yog_sothoth_jump",
+        "dash": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_dash.A_yog_sothoth_dash",
+        "taunt": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_taunt.A_yog_sothoth_taunt",
+        "land": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_land.A_yog_sothoth_land",
+        "preview": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_idle.A_yog_sothoth_idle",
+        "attack": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_melee_1.A_yog_sothoth_melee_1"
+      },
       "source_sha256": "75111a826f4557c6b8e853ca4b1e20b55d733426e36277fbd007168172da8ba0",
-      "import_profile": "default",
+      "import_profile": "reviewed_anatomical_v002",
       "reference_bounds": [
-        -49.701704025268555,
-        -61.75864791870117,
-        1.0883026123046875,
-        52.17934036254883,
-        56.13851547241211,
-        191.56385803222656
+        -53.46918487548828,
+        -61.85243225097656,
+        0.0,
+        53.46918487548828,
+        61.85243225097656,
+        200.0
       ],
       "render_lod": 1,
       "status": "IMPORTED_STATIC",
       "source_url": "https://sketchfab.com/3d-models/yog-sothoth-lovecraft-lore-bdf73725a4494ff8b7981685d52f73ab",
       "author": "Brian Trepanier",
       "license": "CC-BY-4.0",
-      "portrait": "/Game/CultUlhu/Characters/yog_sothoth/Portraits/T_Portrait_3ca7d25100bc.T_Portrait_3ca7d25100bc"
+      "portrait": "/Game/CultUlhu/Characters/yog_sothoth/Portraits/T_Portrait_3ca7d25100bc.T_Portrait_3ca7d25100bc",
+      "animation_sets": [
+        {
+          "skeleton": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/SK_yog_sothoth_v002_Skeleton.SK_yog_sothoth_v002_Skeleton",
+          "roles": {
+            "idle": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_idle.A_yog_sothoth_idle",
+            "walk": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_walk.A_yog_sothoth_walk",
+            "run": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_run.A_yog_sothoth_run",
+            "melee_1": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_melee_1.A_yog_sothoth_melee_1",
+            "melee_2": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_melee_2.A_yog_sothoth_melee_2",
+            "melee_3": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_melee_3.A_yog_sothoth_melee_3",
+            "jump": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_jump.A_yog_sothoth_jump",
+            "dash": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_dash.A_yog_sothoth_dash",
+            "taunt": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_taunt.A_yog_sothoth_taunt",
+            "land": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_land.A_yog_sothoth_land",
+            "preview": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_idle.A_yog_sothoth_idle",
+            "attack": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_melee_1.A_yog_sothoth_melee_1"
+          }
+        }
+      ],
+      "skeleton": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/SK_yog_sothoth_v002_Skeleton.SK_yog_sothoth_v002_Skeleton",
+      "mesh_skeletons": {
+        "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/SK_yog_sothoth_v002.SK_yog_sothoth_v002": "/Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/SK_yog_sothoth_v002_Skeleton.SK_yog_sothoth_v002_Skeleton"
+      },
+      "gameplay_motion_owner": "CultUlhu.ReviewedMotion.20261106",
+      "melee_step_motion": false,
+      "melee_contact_phase": 0.5
     },
     "yig": {
       "meshes": [
-        "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Armor_Side_LP_003.Armor_Side_LP_003",
-        "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Sword_scimitar_LP__005_Skinned.Sword_scimitar_LP__005_Skinned",
-        "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Tail_3_LP__001.Tail_3_LP__001"
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman.SK_YigLizardman",
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman_1.SK_YigLizardman_1",
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman_2.SK_YigLizardman_2",
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman_3.SK_YigLizardman_3",
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman_4.SK_YigLizardman_4",
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman_5.SK_YigLizardman_5",
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman_6.SK_YigLizardman_6",
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman_7.SK_YigLizardman_7",
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman_8.SK_YigLizardman_8"
       ],
       "skeletal": true,
       "clips": [
         {
-          "name": "Armor_Side_LP_003_Anim",
-          "asset": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Armor_Side_LP_003_Anim.Armor_Side_LP_003_Anim",
-          "seconds": 10.0
-        },
-        {
-          "name": "Sword_scimitar_LP__005_Skinned_Anim",
-          "asset": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Sword_scimitar_LP__005_Skinned_Anim.Sword_scimitar_LP__005_Skinned_Anim",
-          "seconds": 10.0
-        },
-        {
-          "name": "Tail_3_LP__001_Anim",
-          "asset": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Tail_3_LP__001_Anim.Tail_3_LP__001_Anim",
-          "seconds": 10.0
+          "name": "Supplied Take001 (provisional loop)",
+          "asset": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/SK_YigLizardman_Anim.SK_YigLizardman_Anim",
+          "seconds": 1.6666666269302368
         }
       ],
       "rotation": [
         0,
+        -90,
+        0
+      ],
+      "bodies": 1,
+      "floating": false,
+      "animation_roles": {
+        "preview": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/SK_YigLizardman_Anim.SK_YigLizardman_Anim",
+        "idle": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/SK_YigLizardman_Anim.SK_YigLizardman_Anim",
+        "walk": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/SK_YigLizardman_Anim.SK_YigLizardman_Anim",
+        "run": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/SK_YigLizardman_Anim.SK_YigLizardman_Anim"
+      },
+      "source_sha256": "12d8053e7d2440b6dde88306216290f5d4e1a6dfc36626f2376c0904bb9fbcc8",
+      "import_profile": "user_selected_20261203",
+      "skeleton": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Armor_Side_LP_003_Skeleton.Armor_Side_LP_003_Skeleton",
+      "mesh_skeletons": {
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman.SK_YigLizardman": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/Object_7_Skeleton.Object_7_Skeleton",
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman_1.SK_YigLizardman_1": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/Object_7_Skeleton.Object_7_Skeleton",
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman_2.SK_YigLizardman_2": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/Object_7_Skeleton.Object_7_Skeleton",
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman_3.SK_YigLizardman_3": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/Object_7_Skeleton.Object_7_Skeleton",
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman_4.SK_YigLizardman_4": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/Object_7_Skeleton.Object_7_Skeleton",
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman_5.SK_YigLizardman_5": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/Object_7_Skeleton.Object_7_Skeleton",
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman_6.SK_YigLizardman_6": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/Object_7_Skeleton.Object_7_Skeleton",
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman_7.SK_YigLizardman_7": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/Object_7_Skeleton.Object_7_Skeleton",
+        "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman_8.SK_YigLizardman_8": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/Object_7_Skeleton.Object_7_Skeleton"
+      },
+      "animation_sets": [
+        {
+          "skeleton": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/Object_7_Skeleton.Object_7_Skeleton",
+          "roles": {
+            "preview": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/SK_YigLizardman_Anim.SK_YigLizardman_Anim",
+            "idle": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/SK_YigLizardman_Anim.SK_YigLizardman_Anim",
+            "walk": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/SK_YigLizardman_Anim.SK_YigLizardman_Anim",
+            "run": "/Game/CultUlhu/Characters/UserSelections20261203/yig/Imported/lizardman_gameready_free/SkeletalMeshes/SK_YigLizardman_Anim.SK_YigLizardman_Anim"
+          }
+        }
+      ],
+      "status": "IMPORTED_ANIMATED",
+      "source_url": "https://sketchfab.com/3d-models/lizardman-gameready-free-f88c7d0371d34cd9bbacecb52605279a",
+      "author": "pashtetuser (https://sketchfab.com/pashtetuser)",
+      "license": "CC-BY-4.0",
+      "portrait": "",
+      "gameplay_motion_owner": "CultUlhu.ReviewedMotion.20261106",
+      "melee_step_motion": false,
+      "melee_contact_phase": 0.51,
+      "temporary": true,
+      "sources": [
+        {
+          "author": "pashtetuser (https://sketchfab.com/pashtetuser)",
+          "license": "CC-BY-4.0",
+          "source_url": "https://sketchfab.com/3d-models/lizardman-gameready-free-f88c7d0371d34cd9bbacecb52605279a"
+        }
+      ],
+      "full_body_hitbox": true,
+      "reference_bounds": [
+        -4933.399902343749,
+        -3146.7660971455157,
+        -13.858983993530273,
+        8186.302243113533,
+        3146.7661294169848,
+        9458.20703125
+      ],
+      "reference_bounds_source_sha256": "12d8053e7d2440b6dde88306216290f5d4e1a6dfc36626f2376c0904bb9fbcc8"
+    },
+    "sghllor": {
+      "procedural": "sghllor_light_and_mist",
+      "meshes": [],
+      "skeletal": false,
+      "clips": [],
+      "animation_roles": {},
+      "floating": true,
+      "source_sha256": "original-sghllor-v1",
+      "status": "ORIGINAL_PROCEDURAL",
+      "source_url": "Original user-approved light-ball and mist concept",
+      "author": "CULT-ULHU",
+      "license": "ORIGINAL",
+      "core_material": "/Game/CultUlhu/Characters/sghllor/Original/M_SghllorCore.M_SghllorCore",
+      "mist_material": "/Game/CultUlhu/Characters/sghllor/Original/M_SghllorMist.M_SghllorMist",
+      "portrait": "/Game/CultUlhu/Characters/sghllor/Portraits/T_Portrait_95865ad2b191.T_Portrait_95865ad2b191",
+      "procedural_motion_profile": "original_orb_basic_20261107"
+    },
+    "bokrug": {
+      "meshes": [
+        "/Game/CultUlhu/Characters/UserSelections20261203/bokrug/SM_BokrugLamia.SM_BokrugLamia",
+        "/Game/CultUlhu/Characters/UserSelections20261203/bokrug/SM_BokrugLamia_1.SM_BokrugLamia_1",
+        "/Game/CultUlhu/Characters/UserSelections20261203/bokrug/SM_BokrugLamia_2.SM_BokrugLamia_2"
+      ],
+      "skeletal": false,
+      "clips": [],
+      "rotation": [
         0,
+        -90,
         0
       ],
       "bodies": 1,
       "floating": false,
       "animation_roles": {},
-      "source_sha256": "919aafc98cc40806a0496a2b6f2b1aa3e64843d9ed8c4689da81b21a7c7f6149",
-      "import_profile": "original_fbx_v1",
-      "skeleton": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Armor_Side_LP_003_Skeleton.Armor_Side_LP_003_Skeleton",
-      "mesh_skeletons": {
-        "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Armor_Side_LP_003.Armor_Side_LP_003": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Armor_Side_LP_003_Skeleton.Armor_Side_LP_003_Skeleton",
-        "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Sword_scimitar_LP__005_Skinned.Sword_scimitar_LP__005_Skinned": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Sword_scimitar_LP__005_Skinned_Skeleton.Sword_scimitar_LP__005_Skinned_Skeleton",
-        "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Tail_3_LP__001.Tail_3_LP__001": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Tail_3_LP__001_Skeleton.Tail_3_LP__001_Skeleton"
-      },
-      "animation_sets": [
+      "source_sha256": "daf61ec720a79b4713cd02ee2c56f6866bef609548b065b142a888a0af2f3c10",
+      "import_profile": "user_selected_20261203",
+      "skeleton": "/Game/CultUlhu/Characters/bokrug/Imports/h6588f05d2161/source/SkeletalMeshes/Object_9_Skeleton.Object_9_Skeleton",
+      "mesh_skeletons": {},
+      "animation_sets": [],
+      "status": "IMPORTED_ANIMATED",
+      "source_url": "https://sketchfab.com/3d-models/lamia-lizard-209d23ca3b254679a967c58ec124e394",
+      "author": "Gibril_Sanha (https://sketchfab.com/Gibril_Sanha)",
+      "license": "CC-BY-4.0",
+      "portrait": "",
+      "temporary": true,
+      "sources": [
         {
-          "skeleton": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Armor_Side_LP_003_Skeleton.Armor_Side_LP_003_Skeleton",
-          "roles": {
-            "idle": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Armor_Side_LP_003_Anim.Armor_Side_LP_003_Anim",
-            "preview": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Armor_Side_LP_003_Anim.Armor_Side_LP_003_Anim"
-          }
-        },
-        {
-          "skeleton": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Sword_scimitar_LP__005_Skinned_Skeleton.Sword_scimitar_LP__005_Skinned_Skeleton",
-          "roles": {
-            "idle": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Sword_scimitar_LP__005_Skinned_Anim.Sword_scimitar_LP__005_Skinned_Anim",
-            "preview": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Sword_scimitar_LP__005_Skinned_Anim.Sword_scimitar_LP__005_Skinned_Anim"
-          }
-        },
-        {
-          "skeleton": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Tail_3_LP__001_Skeleton.Tail_3_LP__001_Skeleton",
-          "roles": {
-            "idle": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Tail_3_LP__001_Anim.Tail_3_LP__001_Anim",
-            "preview": "/Game/CultUlhu/Characters/yig/Imports/h919aafc98cc4_original_fbx_v1/Tail_3_LP__001_Anim.Tail_3_LP__001_Anim"
-          }
+          "author": "Gibril_Sanha (https://sketchfab.com/Gibril_Sanha)",
+          "license": "CC-BY-4.0",
+          "source_url": "https://sketchfab.com/3d-models/lamia-lizard-209d23ca3b254679a967c58ec124e394"
         }
       ],
       "reference_bounds": [
-        -115.80287170410156,
-        -808.5872802734375,
-        -18.554018020629883,
-        525.0864868164062,
-        -96.97927856445312,
-        557.2256469726562
+        -397.4434509277345,
+        -112.42049407958989,
+        -157.1219024658203,
+        67.13623046875006,
+        112.4205017089845,
+        243.48023986816406
       ],
-      "status": "IMPORTED_ANIMATED",
-      "source_url": "https://sketchfab.com/3d-models/naga-dragon-serpent-stylized-fantasy-monster-2fb96bd7a3c543eeabfb3868107ed4a4",
-      "author": "JoePrimal",
+      "reference_bounds_source_sha256": "daf61ec720a79b4713cd02ee2c56f6866bef609548b065b142a888a0af2f3c10"
+    },
+    "nyarlathotep": {
+      "meshes": [
+        "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/SK_nyarlathotep_v005.SK_nyarlathotep_v005"
+      ],
+      "skeletal": true,
+      "clips": [],
+      "rotation": [
+        0,
+        90,
+        0
+      ],
+      "bodies": 1,
+      "floating": false,
+      "animation_roles": {
+        "idle": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_idle.A_nyarlathotep_idle",
+        "walk": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_walk.A_nyarlathotep_walk",
+        "run": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_run.A_nyarlathotep_run",
+        "melee_1": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_melee_1.A_nyarlathotep_melee_1",
+        "melee_2": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_melee_2.A_nyarlathotep_melee_2",
+        "melee_3": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_melee_3.A_nyarlathotep_melee_3",
+        "jump": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_jump.A_nyarlathotep_jump",
+        "dash": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_dash.A_nyarlathotep_dash",
+        "taunt": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_taunt.A_nyarlathotep_taunt",
+        "land": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_land.A_nyarlathotep_land",
+        "preview": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_idle.A_nyarlathotep_idle",
+        "attack": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_melee_1.A_nyarlathotep_melee_1"
+      },
+      "source_sha256": "6f1331a918e1bb3471f7bec9a60f55b65d033eaf5064446f1d7d9cb10667674b",
+      "import_profile": "reviewed_anatomical_v005",
+      "reference_bounds": [
+        -112.5626449584961,
+        -52.25135803222656,
+        0.0,
+        112.5626449584961,
+        52.25135803222656,
+        199.99998474121094
+      ],
+      "render_lod": 1,
+      "status": "IMPORTED_STATIC",
+      "source_url": "https://sketchfab.com/3d-models/lovecraftian-e640af2877d84d7d9ab14369dcd36d18",
+      "author": "JuanG3D",
       "license": "CC-BY-4.0",
-      "portrait": "/Game/CultUlhu/Characters/yig/Portraits/T_Portrait_2c93bd0f4e3a.T_Portrait_2c93bd0f4e3a"
+      "portrait": "/Game/CultUlhu/Characters/nyarlathotep/Portraits/T_Portrait_5108962ac0a9.T_Portrait_5108962ac0a9",
+      "animation_sets": [
+        {
+          "skeleton": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/SK_nyarlathotep_v005_Skeleton.SK_nyarlathotep_v005_Skeleton",
+          "roles": {
+            "idle": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_idle.A_nyarlathotep_idle",
+            "walk": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_walk.A_nyarlathotep_walk",
+            "run": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_run.A_nyarlathotep_run",
+            "melee_1": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_melee_1.A_nyarlathotep_melee_1",
+            "melee_2": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_melee_2.A_nyarlathotep_melee_2",
+            "melee_3": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_melee_3.A_nyarlathotep_melee_3",
+            "jump": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_jump.A_nyarlathotep_jump",
+            "dash": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_dash.A_nyarlathotep_dash",
+            "taunt": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_taunt.A_nyarlathotep_taunt",
+            "land": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_land.A_nyarlathotep_land",
+            "preview": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_idle.A_nyarlathotep_idle",
+            "attack": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/A_nyarlathotep_melee_1.A_nyarlathotep_melee_1"
+          }
+        }
+      ],
+      "skeleton": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/SK_nyarlathotep_v005_Skeleton.SK_nyarlathotep_v005_Skeleton",
+      "mesh_skeletons": {
+        "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/SK_nyarlathotep_v005.SK_nyarlathotep_v005": "/Game/CultUlhu/Characters/nyarlathotep/ReviewedMotion_v005/SK_nyarlathotep_v005_Skeleton.SK_nyarlathotep_v005_Skeleton"
+      },
+      "gameplay_motion_owner": "CultUlhu.ReviewedMotion.20261106",
+      "melee_step_motion": false,
+      "melee_contact_phase": 0.48,
+      "temporary": true
     },
     "nodens": {
       "meshes": [
-        "/Game/CultUlhu/Characters/UserSelections20261203/nodens/SK_NodensProcession.SK_NodensProcession"
+        "/Game/CultUlhu/Characters/UserSelections20261203/nodens/AirborneV2/SK_NodensProcession.SK_NodensProcession"
       ],
       "skeletal": true,
       "clips": [
         {
-          "name": "Supplied Rider Alert (provisional procession)",
-          "asset": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
+          "name": "Rider Alert with airborne gallop and wing flaps",
+          "asset": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/AirborneV2/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
           "seconds": 4.0
         }
       ],
@@ -352,32 +601,32 @@
       "bodies": 1,
       "floating": true,
       "animation_roles": {
-        "preview": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
-        "idle": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
-        "walk": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
-        "run": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim"
+        "preview": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/AirborneV2/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
+        "idle": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/AirborneV2/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
+        "walk": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/AirborneV2/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
+        "run": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/AirborneV2/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim"
       },
-      "source_sha256": "a419923b806c74cb64f7a2cf2d10d590bea34f4a759e1c08585cc3ef113c8e5b",
-      "import_profile": "nodens_user_procession_20261203",
+      "source_sha256": "c8f5b82e4cba94d8d5ea108113754a39cdd70aa309e304a5d24de0402631a1f8",
+      "import_profile": "nodens_airborne_v2_20261203",
       "status": "IMPORTED_SKELETAL_PROVISIONAL",
       "source_url": "https://sketchfab.com/3d-models/pegasi-for-flying-chariot-ce24e03425104034923e96dc49ed8687",
-      "author": "Miniatures Collectors Club; marquestomas.work; fabip; original Cult-Ulhu fittings",
+      "author": "Miniatures Collectors Club; marquestomas.work; fabip; BAMEN; original Cult-Ulhu fittings",
       "license": "CC-BY-4.0 sources; original assembly",
       "portrait": "",
       "temporary": true,
       "animation_sets": [
         {
-          "skeleton": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Skeleton.NodensProcession_Skeleton",
+          "skeleton": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/AirborneV2/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Skeleton.NodensProcession_Skeleton",
           "roles": {
-            "preview": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
-            "idle": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
-            "walk": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
-            "run": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim"
+            "preview": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/AirborneV2/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
+            "idle": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/AirborneV2/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
+            "walk": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/AirborneV2/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim",
+            "run": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/AirborneV2/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Anim.NodensProcession_Anim"
           }
         }
       ],
       "mesh_skeletons": {
-        "/Game/CultUlhu/Characters/UserSelections20261203/nodens/SK_NodensProcession.SK_NodensProcession": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Skeleton.NodensProcession_Skeleton"
+        "/Game/CultUlhu/Characters/UserSelections20261203/nodens/AirborneV2/SK_NodensProcession.SK_NodensProcession": "/Game/CultUlhu/Characters/UserSelections20261203/nodens/AirborneV2/Imported/NodensProcession/SkeletalMeshes/NodensProcession_Skeleton.NodensProcession_Skeleton"
       },
       "sources": [
         {
@@ -394,24 +643,286 @@
           "author": "fabip (https://sketchfab.com/fabip)",
           "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
           "source_url": "https://sketchfab.com/3d-models/ancient-undead-egyptian-warrior-rigged-animated-250d1e5c12ae413884813bb25860ef9d"
+        },
+        {
+          "author": "BAMEN (https://sketchfab.com/bamenwo05)",
+          "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+          "source_url": "https://sketchfab.com/3d-models/free-trident-gameready-ec8eceb10eb0461f997c9ee1f13ca9e6"
         }
-      ]
+      ],
+      "reference_bounds": [
+        -298.6000366512977,
+        -237.35096439413323,
+        22.0001277923584,
+        340.3007824007745,
+        237.44885496541153,
+        322.643310546875
+      ],
+      "reference_bounds_source_sha256": "c8f5b82e4cba94d8d5ea108113754a39cdd70aa309e304a5d24de0402631a1f8"
     },
-    "sghllor": {
-      "procedural": "sghllor_light_and_mist",
-      "meshes": [],
+    "ghatanothoa": {
+      "meshes": [
+        "/Game/CultUlhu/Characters/UserSelections20261203/ghatanothoa/CousinNoGround/SM_GhatanCousin.SM_GhatanCousin"
+      ],
       "skeletal": false,
       "clips": [],
+      "rotation": [
+        0,
+        -90,
+        0
+      ],
+      "bodies": 1,
+      "floating": false,
       "animation_roles": {},
+      "source_sha256": "56b45cd058234d4807250ad7a553bc974ad4c7384080839ef17061cba8796734",
+      "import_profile": "lovecraft_cousin_no_ground_20261203",
+      "skeleton": "/Game/CultUlhu/Characters/ghatanothoa/Imports/h392183ec77ba/source/SkeletalMeshes/Object_12_Skeleton.Object_12_Skeleton",
+      "mesh_skeletons": {},
+      "animation_sets": [],
+      "status": "IMPORTED_ANIMATED",
+      "source_url": "https://sketchfab.com/3d-models/lovecraft-cousin-8264f8fc2c6c47afb7ee777191805915",
+      "author": "alexalbinyana (https://sketchfab.com/alexalbinyana)",
+      "license": "CC-BY-4.0",
+      "temporary": true,
+      "bounds_calibration": "Rendered idle-pose CPU vertices; 2026-11-22; source meshes unchanged.",
+      "portrait": "",
+      "sources": [
+        {
+          "author": "alexalbinyana (https://sketchfab.com/alexalbinyana)",
+          "license": "CC-BY-4.0",
+          "source_url": "https://sketchfab.com/3d-models/lovecraft-cousin-8264f8fc2c6c47afb7ee777191805915"
+        }
+      ],
+      "reference_bounds": [
+        -161.19079589843756,
+        -282.37701416015636,
+        -22,
+        222.04704284667974,
+        78.42141723632815,
+        353.4515380859375
+      ],
+      "reference_bounds_source_sha256": "56b45cd058234d4807250ad7a553bc974ad4c7384080839ef17061cba8796734"
+    },
+    "hastur": {
+      "meshes": [
+        "/Game/CultUlhu/Characters/HorrorRefresh20261127/hastur/prepared/StaticMeshes/GRIM_0.GRIM_0",
+        "/Game/CultUlhu/Characters/HorrorRefresh20261127/hastur/prepared/StaticMeshes/GRIM_0_9e27daff659b59c32cfd7ecced863f72.GRIM_0_9e27daff659b59c32cfd7ecced863f72",
+        "/Game/CultUlhu/Characters/HorrorRefresh20261127/hastur/prepared/StaticMeshes/GRIM_1.GRIM_1"
+      ],
+      "skeletal": false,
+      "clips": [],
+      "animation_sets": [],
+      "animation_roles": {},
+      "rotation": [
+        0,
+        -90,
+        0
+      ],
+      "bodies": 1,
       "floating": true,
-      "source_sha256": "original-sghllor-v1",
-      "status": "ORIGINAL_PROCEDURAL",
-      "source_url": "Original user-approved light-ball and mist concept",
-      "author": "CULT-ULHU",
-      "license": "ORIGINAL",
-      "core_material": "/Game/CultUlhu/Characters/sghllor/Original/M_SghllorCore.M_SghllorCore",
-      "mist_material": "/Game/CultUlhu/Characters/sghllor/Original/M_SghllorMist.M_SghllorMist",
-      "portrait": "/Game/CultUlhu/Characters/sghllor/Portraits/T_Portrait_95865ad2b191.T_Portrait_95865ad2b191"
+      "render_lod": 1,
+      "material_overrides": {
+        "/Game/CultUlhu/Characters/HorrorRefresh20261127/hastur/prepared/StaticMeshes/GRIM_0.GRIM_0": "/Game/CultUlhu/Characters/HorrorRefresh20261127/hastur/M_KingShroud_0",
+        "/Game/CultUlhu/Characters/HorrorRefresh20261127/hastur/prepared/StaticMeshes/GRIM_0_9e27daff659b59c32cfd7ecced863f72.GRIM_0_9e27daff659b59c32cfd7ecced863f72": "/Game/CultUlhu/Characters/HorrorRefresh20261127/hastur/M_KingShroud_0",
+        "/Game/CultUlhu/Characters/HorrorRefresh20261127/hastur/prepared/StaticMeshes/GRIM_1.GRIM_1": "/Game/CultUlhu/Characters/HorrorRefresh20261127/hastur/M_KingShroud_1"
+      },
+      "temporary": true,
+      "status": "IMPORTED_STATIC",
+      "source_url": "https://sketchfab.com/3d-models/grim-reaper-low-poly-c4106291b7454917a909afa37affed08",
+      "author": "Emmanuel__Bouvier",
+      "license": "CC-BY-4.0",
+      "source_sha256": "51533dc4ced5ebfd51d61af623e66d1d98fb79a6baa531cebd091b37c133e5a4",
+      "portrait": "/Game/CultUlhu/Characters/hastur/Portraits/T_Portrait_a9077360175c.T_Portrait_a9077360175c",
+      "presentation_fit": [
+        0.962770195509623,
+        8.023572204373268,
+        2.8754121454940567,
+        6.701366308984808
+      ],
+      "presentation_fit_source_sha256": "51533dc4ced5ebfd51d61af623e66d1d98fb79a6baa531cebd091b37c133e5a4",
+      "reference_bounds": [
+        370.1219482421876,
+        -26.716028213501097,
+        53.409095764160156,
+        552.4950561523439,
+        121.81720733642572,
+        508.1881408691406
+      ],
+      "reference_bounds_source_sha256": "51533dc4ced5ebfd51d61af623e66d1d98fb79a6baa531cebd091b37c133e5a4"
+    },
+    "rhan_tegoth": {
+      "meshes": [
+        "/Game/CultUlhu/Characters/UserSelections20261203/rhan_tegoth/SM_RhanSpider.SM_RhanSpider"
+      ],
+      "skeletal": false,
+      "clips": [],
+      "rotation": [
+        0,
+        -90,
+        0
+      ],
+      "bodies": 1,
+      "floating": false,
+      "animation_roles": {},
+      "source_sha256": "03689dc2ffed9dfbaaa68a3239204ac5c27c32f3a00ee4d815aaa3d61540ff16",
+      "import_profile": "user_selected_20261203",
+      "skeleton": "/Game/CultUlhu/Characters/rhan_tegoth/Imports/h60151f82c239/source/SkeletalMeshes/Object_7_Skeleton.Object_7_Skeleton",
+      "mesh_skeletons": {},
+      "animation_sets": [],
+      "status": "IMPORTED_ANIMATED",
+      "source_url": "https://sketchfab.com/3d-models/spider-lizard-creature-3d-model-b3845280af494f35a7bbfd3ceaa2b7da",
+      "author": "joanatrevino816 (https://sketchfab.com/joanatrevino816)",
+      "license": "CC-BY-4.0",
+      "temporary": true,
+      "bounds_calibration": "Rendered idle-pose CPU vertices; 2026-11-22; source meshes unchanged.",
+      "portrait": "",
+      "sources": [
+        {
+          "author": "joanatrevino816 (https://sketchfab.com/joanatrevino816)",
+          "license": "CC-BY-4.0",
+          "source_url": "https://sketchfab.com/3d-models/spider-lizard-creature-3d-model-b3845280af494f35a7bbfd3ceaa2b7da"
+        }
+      ],
+      "reference_bounds": [
+        -0.004490000199439237,
+        -13425.716796875007,
+        -0.005045650061219931,
+        14712.377929687504,
+        0.004097329918295145,
+        16533.076171875
+      ],
+      "reference_bounds_source_sha256": "03689dc2ffed9dfbaaa68a3239204ac5c27c32f3a00ee4d815aaa3d61540ff16"
+    },
+    "shub_niggurath": {
+      "meshes": [
+        "/Game/CultUlhu/Characters/shub_niggurath/Imports/h84ffafb2c187/source/StaticMeshes/source.source"
+      ],
+      "skeletal": false,
+      "clips": [],
+      "rotation": [
+        0,
+        -90,
+        0
+      ],
+      "bodies": 1,
+      "floating": false,
+      "animation_roles": {},
+      "source_sha256": "84ffafb2c187b6974a3aa601077d9e1080e270351a294917b579fd756bbcfe02",
+      "import_profile": "default",
+      "status": "IMPORTED_STATIC",
+      "source_url": "https://sketchfab.com/3d-models/tree-monster-97f38826e6f14050b8aed9e8250c1d43",
+      "author": "Natlus",
+      "license": "CC-BY-4.0",
+      "temporary": true,
+      "portrait": "/Game/CultUlhu/Characters/shub_niggurath/Portraits/T_Portrait_ab8cd008d3e8.T_Portrait_ab8cd008d3e8",
+      "reference_bounds": [
+        -782.9441528320316,
+        -972.1196289062503,
+        -442.436279296875,
+        643.0279541015628,
+        972.1196289062503,
+        1547.4642333984375
+      ],
+      "reference_bounds_source_sha256": "84ffafb2c187b6974a3aa601077d9e1080e270351a294917b579fd756bbcfe02"
+    },
+    "nug_and_yeb": {
+      "meshes": [
+        "/Game/CultUlhu/Characters/HorrorRefresh20261127/nug/prepared/SkeletalMeshes/mesh_1.mesh_1",
+        "/Game/CultUlhu/Characters/HorrorRefresh20261127/yeb/prepared/SkeletalMeshes/prepared.prepared"
+      ],
+      "skeletal": true,
+      "clips": [
+        {
+          "name": "prepared_Anim",
+          "asset": "/Game/CultUlhu/Characters/HorrorRefresh20261127/nug/prepared/SkeletalMeshes/prepared_Anim.prepared_Anim",
+          "seconds": 6.0
+        },
+        {
+          "name": "prepared_Anim",
+          "asset": "/Game/CultUlhu/Characters/HorrorRefresh20261127/yeb/prepared/SkeletalMeshes/prepared_Anim.prepared_Anim",
+          "seconds": 2.9583332538604736
+        }
+      ],
+      "animation_sets": [
+        {
+          "skeleton": "/Game/CultUlhu/Characters/HorrorRefresh20261127/nug/prepared/SkeletalMeshes/mesh_1_Skeleton.mesh_1_Skeleton",
+          "roles": {
+            "idle": "/Game/CultUlhu/Characters/HorrorRefresh20261127/nug/prepared/SkeletalMeshes/prepared_Anim.prepared_Anim",
+            "walk": "/Game/CultUlhu/Characters/HorrorRefresh20261127/nug/prepared/SkeletalMeshes/prepared_Anim.prepared_Anim",
+            "run": "/Game/CultUlhu/Characters/HorrorRefresh20261127/nug/prepared/SkeletalMeshes/prepared_Anim.prepared_Anim",
+            "preview": "/Game/CultUlhu/Characters/HorrorRefresh20261127/nug/prepared/SkeletalMeshes/prepared_Anim.prepared_Anim"
+          }
+        },
+        {
+          "skeleton": "/Game/CultUlhu/Characters/HorrorRefresh20261127/yeb/prepared/SkeletalMeshes/prepared_Skeleton.prepared_Skeleton",
+          "roles": {
+            "idle": "/Game/CultUlhu/Characters/HorrorRefresh20261127/yeb/prepared/SkeletalMeshes/prepared_Anim.prepared_Anim",
+            "walk": "/Game/CultUlhu/Characters/HorrorRefresh20261127/yeb/prepared/SkeletalMeshes/prepared_Anim.prepared_Anim",
+            "run": "/Game/CultUlhu/Characters/HorrorRefresh20261127/yeb/prepared/SkeletalMeshes/prepared_Anim.prepared_Anim",
+            "preview": "/Game/CultUlhu/Characters/HorrorRefresh20261127/yeb/prepared/SkeletalMeshes/prepared_Anim.prepared_Anim"
+          }
+        }
+      ],
+      "animation_roles": {},
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "bodies": 1,
+      "floating": true,
+      "twin_split": 1,
+      "distinct_twins": true,
+      "temporary": true,
+      "status": "IMPORTED_ANIMATED",
+      "source_url": "https://sketchfab.com/3d-models/flesh-blob-b3f5bb51f8144a30b6fa6b22f5d44bf7",
+      "author": "ChopperManiac; Yury Misiyuk",
+      "license": "CC-BY-4.0",
+      "source_sha256": "bbd7648bab2eb008d4a5d025c16622bf2017e8da0a470314fbf5fbd631936c84",
+      "sources": [
+        {
+          "key": "nug",
+          "source_file": "Saved\\CharacterSources\\HorrorRefresh20261127\\nug\\prepared.glb",
+          "source_url": "https://sketchfab.com/3d-models/flesh-blob-b3f5bb51f8144a30b6fa6b22f5d44bf7",
+          "title": "Flesh Blob",
+          "author": "ChopperManiac",
+          "license": "CC-BY-4.0",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "source_sha256": "bbd7648bab2eb008d4a5d025c16622bf2017e8da0a470314fbf5fbd631936c84",
+          "original_sha256": "bbd7648bab2eb008d4a5d025c16622bf2017e8da0a470314fbf5fbd631936c84",
+          "source_bytes": 17346636
+        },
+        {
+          "key": "yeb",
+          "source_file": "Saved\\CharacterSources\\HorrorRefresh20261127\\yeb\\prepared.glb",
+          "source_url": "https://sketchfab.com/3d-models/living-flesh-blob-free-organic-horror-asset-6357bbc094d54cf5ba150ef2951b3750",
+          "title": "Living Flesh Blob - Free Organic Horror Asset",
+          "author": "Yury Misiyuk",
+          "license": "CC-BY-4.0",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "source_sha256": "1522263f4ae6921a5531a91b7164ba3518626d5bbf8725a88f844650c225780f",
+          "original_sha256": "1522263f4ae6921a5531a91b7164ba3518626d5bbf8725a88f844650c225780f",
+          "source_bytes": 3830988
+        }
+      ],
+      "portrait": "/Game/CultUlhu/Characters/nug_and_yeb/Portraits/T_Portrait_b0756c66e43a.T_Portrait_b0756c66e43a",
+      "presentation_fit": [
+        1.227401067805272,
+        -11.645066973841711,
+        2.074424323859872,
+        -24.679431229349714
+      ],
+      "presentation_fit_source_sha256": "bbd7648bab2eb008d4a5d025c16622bf2017e8da0a470314fbf5fbd631936c84",
+      "reference_bounds": [
+        -306.95086669921875,
+        -255.22998046875,
+        -43.40444564819336,
+        266.12554931640625,
+        256.08966064453125,
+        578.30322265625
+      ],
+      "reference_bounds_source_sha256": "bbd7648bab2eb008d4a5d025c16622bf2017e8da0a470314fbf5fbd631936c84"
     }
-  }
+  },
+  "reviewed_motion_owner": "CultUlhu.ReviewedMotion.20261106"
 }
