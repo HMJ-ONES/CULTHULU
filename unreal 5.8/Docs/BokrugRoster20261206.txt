@@ -1,0 +1,112 @@
+BOKRUG / bounded Domination roster pass / checkpoint 20261206
+COMPILED AND LINKED. No runtime/visual/network playtest.
+Evidence: Saved/BokrugRoster20261206, before.json, offline_result.json,
+five scoped diffs, first_failed_compile_only.*, retry_compile_only.*.
+
+Actual gameplay
+ Domination-only Sarnath Stone addition. Existing direct hit, aim, arc speed,
+ radius, reach, gravity5900, windup270ms, cooldown and existing buffs preserved.
+ LMB Sarnath Spit physical arc unchanged; Q/F/R definitions and shapes unchanged.
+ No new input, HUD panel, movement nerf, control, charge, pool or persistent hazard.
+
+ Real projectile Impact(FHitResult) ONLY: blocking, nonpenetrating WorldStatic
+ floor with normalZ>=0.8, not a body hit. A per-projectile direct-contact latch
+ is set BEFORE original body damage, so even a killing strike cannot create
+ a second floor splash. Walls, ceilings, nonblocking contacts, range/lifetime
+ expiry and unsuitable slopes cannot queue the ripple. No expiry approximation.
+ One pending event per caster, original deadline retained if another arrives.
+ Existing small ShockRing signals the area for550ms, then one radius320cm
+ splash with4 base competitive damage before existing buffs/multipliers.
+ Original direct base is19.0848 (112*.12*1.42); ripple remains deliberately low.
+ Damage uses existing ResolveSkillHit/ResolveSpatial, preserving attribution,
+ thresholds, protections and buffs. Effect kind projectile adds no explicit CC.
+
+ Resolution consumes pending BEFORE callbacks, rechecks source life/mode/CanAct,
+ recorded floor component/collision and a fresh floor trace at the same height.
+ Unique enemy targets only, maximum32, actual feet within90cm floor height and
+ 320cm planar radius, evasion excluded; LOS trace to each target required.
+ Source/match eligibility checked again inside the damage loop. No acquisition
+ through walls or floors; already-launched direct attack semantics untouched.
+ Source death/life change, mode/reselection and match end cancel the pending
+ addition. Signal is destroyed with the controller. Late/expired snapshots do
+ not replay the telegraph; an in-progress cue advances its existing FX age.
+
+Important live-binding finding
+ Vetted historical skeletal path is present in code/config, but the ACTUAL
+ Content/CharacterModels/registry.json characters.bokrug selects:
+  /Game/CultUlhu/Characters/UserSelections20261203/bokrug/SM_BokrugLamia
+  same path SM_BokrugLamia_1 and SM_BokrugLamia_2
+ skeletal=false, animation_sets=[]. This pass preserves that chosen user art.
+ It does NOT claim current foreleg/neck skeletal animation where none is bound.
+ Existing head_0285/head_end_0632 eye calculation and linked skeletal code
+ remain untouched. The existing BokrugStrike Heavy branch now has smooth
+ phase remapping through the same clip contact if that skeletal path is used;
+ LMB/Q/F/R and other modes retain their prior phase mapping.
+
+Presentation actually authored
+ Current static body parts translate together: planted anticipatory lowering,
+ short backward rock recoil, heavy settle. Rotation/scaling, capsule and move
+ speed untouched. No arbitrary tail sway or separate eye offsets. New actor
+ ticks after the original model and restores its authored position on exit.
+ Owner-only low camera geometry replaces the generic organ only once ready.
+ First attempts a bounded native crop from the large active static body mesh:
+ CPU access guarded for positions/UV/index buffers, original UV/material reused,
+ authored front/lower region, excludes small eye parts, max12000 triangles
+ inspected and512 emitted once. No main-asset edits or hand-bone rebake.
+ This is an authored geometry region, NOT an anatomically certified jaw crop.
+ If buffers/crop are unavailable: a deliberately authored low jaw shelf using
+ selected model material,48 triangles. This sustainable near-body surrogate is
+ explicitly NEW geometry, not a claim of extracted or rigged native anatomy.
+ Neither branch could be observed under the no-launch restriction. Native
+ availability, crop appearance and fallback UV/art quality need live review.
+ Geometry is below the local sightline, max44cm normalized size, owner-only,
+ no collision/nav/shadow, hidden in TP/incapacitated/hidden state. No camera
+ origin changes, no arms or attack-origin changes. V remains existing control.
+
+Exact touched files
+ Existing Private/CultKitSpatial.cpp: Bokrug secondary mode gate, sticky direct
+ latch, real Impact callback; original damage resolver/expiry path untouched.
+ Existing Private/CultKitRuntime.cpp: scoped controller startup.
+ Existing Private/CultCharacterModel.cpp: optional existing Heavy clip phase
+ mapping; FirstPersonEye and subsequent camera implementation identical.
+ Existing Private/CultFirstPersonView.cpp: hide generic fallback only if this
+ scoped replacement is ready; protected anatomical hand-side rules untouched.
+ Existing Private/UI/CultCharacterSelectWidget.cpp: Domination ripple copy.
+ New Public/CultBokrugDrowned.h, Private/CultBokrugDrowned.cpp (controller/view),
+ Private/CultBokrugPolicy.h (portable policy), Tests/BokrugOffline.cpp,
+ Tests/test_bokrug_roster.py, this document. No art/registry/config changes.
+ Prior hero-specific files/policies, global profiles and SkillAttack physics
+ byte-preserved. Shared integrations are exact ID/mode gated.
+
+Checks and build
+ Native Bokrug3037 assertions PASS: all floor gate combinations, normal bound,
+ pre/deadline, once-only consumption model, death/life/mode negatives, height,
+ phase endpoints, positive pose and numeric FP envelope. Source guards verify
+ body latch before damage, Impact-only path, unchanged expiry tail and entire
+ FirstPersonEye/camera tail, existing damage resolver and selection isolation.
+ Existing Hastur5041, Sghllor12036 and Nug/Yeb185 native regressions PASS.
+ Existing16-character hand-side audit PASS; its Bokrug procedural classification
+ describes its old cache/fallback, not a live validation of the new crop.
+ Source hashes over352 existing project Source/Config/Tests files: exactly five
+ stated existing files changed. No imported assets/textures or asset bytes added.
+ Canonical path validator PASS; no running UnrealEditor/UnrealEditor-Cmd found
+ before attempts, no processes stopped. No editor/game/PIE/commandlet, render,
+ capture, package, paid services, push or merge.
+
+ Attempt1 exit6,48.73s: UE5.8 GetStaticMesh returns TObjectPtr<UStaticMesh>, so
+ auto* deduction in the optional crop failed, with cascading render-data errors.
+ Confirmed StaticMeshComponent.h:453 and corrected to GetStaticMesh().Get().
+ Corrective attempt exit0, Succeeded,10.83s, actor compiled and DLL/lib linked.
+ Module timestamp1796521192257456600 ->1796522203469462400ns; updated=true.
+ Known Saved-local process TEMP/TMP/UBA_ROOT, explicit -UBARootDir/-NoUBA,
+ MaxParallelActions=1 and480s wrapper used. Nonfatal result-store warnings only.
+ Both failure and success logs/results retained, no further build.
+
+Limits / next review
+ Policy/source checks do NOT execute actual contact physics, floor/LOS queries,
+ rendering, keyboard/camera projection or host/guest sessions. No visual feel,
+ fairness, FPS or multiplayer-readiness claim. Later permitted review should
+ exercise body-vs-floor exclusivity, wall/ceiling/expiry rejection, delayed
+ dodge, source death/reset and two POVs on the ACTUAL selected Lamia binding.
+ A rig/clip art pass for the selected static Lamia remains separate work.
+ Stop here for root review; no next character started.

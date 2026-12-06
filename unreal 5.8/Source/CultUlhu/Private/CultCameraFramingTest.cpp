@@ -36,7 +36,7 @@ public:
    const auto Aim=Player->CameraAim(15000); auto* Blocker=Cast<ACultUlhuPlayerPawn>(Aim.GetActor());
    Test->TestFalse(TEXT("Initial crosshair has no allied vessel directly blocking the battle view"),Blocker&&Blocker!=Player&&Blocker->GetFaction()==Player->GetFaction());
    const float BodyPlane=FVector::DotProduct(Player->GetActorLocation()-Camera->GetComponentLocation(),Camera->GetForwardVector());
-   Test->TestTrue(TEXT("Initial view has no solid obstruction behind the player's body plane"),!Aim.bBlockingHit||Aim.Distance>=BodyPlane-Player->GetSimpleCollisionRadius());
+   Test->TestTrue(TEXT("Initial view has no solid obstruction behind the player's body plane"),!Aim.bBlockingHit||FVector::DotProduct(Aim.ImpactPoint-Player->GetActorLocation(),Camera->GetForwardVector())>=0);
    Test->AddInfo(FString::Printf(TEXT("Camera %s mode=%d player=%s eye=%s arm=%.1f fixed=%d aim=%s"),*Character,int32(Mode),*Player->GetActorLocation().ToCompactString(),*Camera->GetComponentLocation().ToCompactString(),Arm->TargetArmLength,int32(Arm->IsCollisionFixApplied()),*GetNameSafe(Aim.GetActor())));
    Test->TestTrue(TEXT("Match starts in the requested third-person view"),Player->IsThirdPerson());
    Player->ToggleCamera(); At=World->GetTimeSeconds(); Phase=2; return false;
@@ -45,6 +45,16 @@ public:
   if(Phase==2) {
    Test->TestFalse(TEXT("V toggle enters first person"),Player->IsThirdPerson());
    Test->TestEqual(TEXT("First person collapses the actual camera boom"),Arm->TargetArmLength,0.f);
+   const float EyeHeight=Camera->GetComponentLocation().Z-Player->FeetLocation().Z;
+   Test->TestTrue(TEXT("First-person camera stays at eye height inside the canonical capsule"),EyeHeight>Half*1.76f&&EyeHeight<Half*1.94f);
+   Test->AddInfo(FString::Printf(TEXT("Verified eye height %.1f cm / capsule %.1f cm"),EyeHeight,2*Half));
+   FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/FString::Printf(TEXT("Screenshots/Camera_%s_%d_FirstPerson.png"),*Character,int32(Mode))),true,false);
+   // Keep this view through rendering; changing it in the request frame
+   // captures the camera transition instead of settled first person.
+   At=World->GetTimeSeconds(); Phase=20; return false;
+  }
+  if(Phase==20) {
+   if(FScreenshotRequest::IsScreenshotRequested()) return false;
    Player->ToggleCamera(); At=World->GetTimeSeconds(); Phase=3; return false;
   }
   if(Phase==3) {

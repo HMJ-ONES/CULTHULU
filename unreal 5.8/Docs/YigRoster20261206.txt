@@ -1,0 +1,45 @@
+Yig #15 / Domination roster checkpoint
+Checkpoint identifier retained from dispatch: YigRoster20261206.
+
+Outcome: fork muzzle correction COMPILED. Physical RMB coil NOT complete: selected-rig bone-name mismatch discovered after the single permitted build. No second compile or post-build C++ edits.
+
+Actual projectile change
+- Original Pair launch spawns directly at Origin +/-80 cm without checking the intervening lateral segment. Ordinary first flight sweep begins at that offset, so it cannot prove the muzzle did not start across a thin wall. This was not redundant with existing collision.
+- Authority / yig / RMB slot -1 / actual Secondary Pair / Bolt / Domination only. Each fork now checks original central origin -> original side using the actual post-profile collision sphere (31*1.25=38.75 cm radius). Clear central origin, clear segment and clear endpoint retain EXACT original side start. No unrelated launch or resolver change.
+- On obstruction, choose the earliest visibility or hostile shield hit along that same segment and tuck that side before it by a 2 cm longitudinal margin. New position is always on the original center-to-side segment. Recheck shortened path/end without ignoring the wall/shield/blocker; failure suppresses that fork. Blocked center suppresses both. Invalid origin/candidate/radius/time data fail closed.
+- Friendly living body/guard ignore rules mirror existing SkillSweep (friendly structures are NOT newly ignored). Existing FirstHostile handles hostile panels and solid shells consistently. No target magnet, wall-ignore grace, pass-through or spawn beyond an accepted blocker. No global resolver edits.
+- Bolts remains 2 for all damage division even when a fork is suppressed; HitSpell.effectPower/=Bolts and ImpactPower split remain original. No damage redistribution or extra hit. If both suppress, the original cast/cooldown still resolves, with no damaging projectiles. No stamina debit/reward added.
+- Both directions still aim at the SAME original committed Aim using (Aim-actual Start).GetSafeNormal. Actual existing per-attack charge/trail representation starts at that actual actor Start; no extra tracer actor or geometry needed. Speed 7100, reach 4550, profile radius31, .14 windup, corrosion and cooldown unchanged. Other modes/slots/characters unchanged.
+- No provable anatomical fang origin was introduced. Existing honest body/local muzzle computation remains; this is physical fork clearance, not a claim that projectiles originate at mapped mouth bones.
+- Domination secondary metadata adds FORKED VENOM while retaining original profile name/cooldown and all control text. No HUD panel or unverified guarantee.
+
+Motion work and concrete remaining blocker
+- Current selected model is nine SK_YigLizardman skeletal pieces. Each mesh_skeletons mapping points to imported Object_7_Skeleton, NOT the historical top-level skeleton. Registry, art, actual provisional Take001 bindings and source provenance untouched.
+- Initialization attaches UCultFluidAnimInstance. Existing code detects BIP001 names to choose Rig8; its proxy consumes Anim->Attack and has torso/arm/head channels. A bounded Domination Yig Heavy-only Coil hook now feeds those channels at actual .14 contact and existing .36 recovery, with death/incapacitation/dash/air priority. No pose geometry, keys, camera/root movement, hand-side or limb path changes.
+- However, a post-build static read of the actual 16277-byte Object_7_Skeleton package proved serialized names are Bip001-Spine2_05, Bip001-Neck_06, Bip001-Neck1_07, Bip001-L-UpperArm_09, Bip001-R-UpperArm_022, Bip001-L-Forearm_010, Bip001-R-Forearm_023, Bip001-Head_052. Existing Rotate lookup tries space-separated and underscore-separated versions only. Those original names were not present in package; all listed hyphenated names were present.
+- Consequently the new pose DATA hook is compiled but physical coil/recoil on the selected rig is blocked by that preexisting name-resolution path. Do not report it as working animation. Initial source-path checks were insufficient; repeatable test/evidence now explicitly surfaces the mismatch. Name presence is still not a rendered bone/weight test.
+- The first authorized compile had completed successfully before this inspection confirmed the mismatch. Task permits one compile and retries for concrete own compile failure; this was a binding issue, not a compile failure. No second build/source binding edits were made. Next scoped fix should use verified hyphenated labels only for the new RMB pose path, preserving other move/limb behavior; it needs a subsequent authorized compile.
+- Actual FP file, geometry sourcing, side correction, camera, world StrikeLimb/AimStrike paths and existing nine meshes remain unchanged. No historical skeleton rebound, made-up fangs or surrogate arms. No claim of owner-view recoil completion.
+
+Exact files
+Modified: Source/CultUlhu/Private/CultKitSpatial.cpp
+Modified: Source/CultUlhu/Private/CultCombatGesture.cpp
+Modified: Source/CultUlhu/Private/UI/CultCharacterSelectWidget.cpp
+Added: Source/CultUlhu/Private/CultYigPolicy.h
+Added: Source/CultUlhu/Private/CultYigFork.h
+Added: Source/CultUlhu/Private/CultYigFork.cpp
+Added: Tests/YigOffline.cpp
+Added: Tests/test_yig_roster.py
+Added: Docs/YigRoster20261206.txt
+
+Verification / build
+- 397 existing Source/Config/Tests baseline hashes; only three intended existing files changed. Before copies/scoped diffs in Saved/YigRoster20261206.
+- Yig policy: 5029 portable assertions for clear offsets, left/right/both obstruction, center blocked suppression, clipped offset never beyond blocker fraction, negative/nonfinite inputs, preserved half-power model and bounded .14/.5 pose windows. These do NOT execute engine sweeps, shield objects, rig evaluation or rendered animation.
+- Prior kernels passed: Shub 4013 (presentation fallback; no wedge), Shogg 6821, Rhan 66083, Nyar 2119, Nodens 3026 (presentation-only; no refund), Hydra 71171, MiGo 2291, Ghatan 45461, Dagon 29659, Cthulhu 3437, Bokrug 3037, Hastur 5041, Sghllor 12036, TwinAcid 185. Total 259409 portable assertions.
+- Source guards: exact mode/character/slot/delivery, post-profile Radius, unchanged common Aim, split/power/hit/corrosion and entire real resolver; conservative center/end/segment/hostile-panel queries, no ignored blockers, current nine Object_7 mappings, existing fluid-proxy route, truthful copy. Bone audit adds explicit motion_binding_blocker, not a motion success result.
+- Canonical validator and original offline first-person hand regression passed before one canonical CultUlhuEditor Win64 Development incremental build. Process-local Saved/YigRoster20261206 TEMP/TMP/UBA_ROOT, explicit same -UBARootDir, -NoUBA, -MaxParallelActions=1, finite 480 s. No editor process found/stopped.
+- Build exit 0, 84.22 seconds, seven actions, no retry. Module mtime advanced from 1796533915400900800 to 1796535170062083700 ns; module_updated true. UBA noted some action-result store tasks did not succeed; compilation/link/metadata succeeded. No C++ changed after this build.
+
+Evidence / limits
+Saved/YigRoster20261206: offline_result.json (motion binding blocker), offline_precompile_result.json, bone_name_evidence.json, before.json/copies, scoped diffs, RunCompile.py, compile_only.log and compile_only_result.json.
+No editor/game/PIE/commandlet/render, physical muzzle-wall/seam/shield test, packet session or playtest. Live clear-equivalence, collision tolerances, defender opportunity, actual starts/charge cue and both-view animation remain unverified. No comparative fun, full animation or networking claim. No assets/downloads/art overwrite, resource changes, paid credits, process stops, package/push/merge/publish. Stop at Yig; do not begin Yog-Sothoth. First next candidate is the verified RMB-only hyphenated bone binding correction, not a roster-wide rename.

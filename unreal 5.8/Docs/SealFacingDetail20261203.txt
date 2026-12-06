@@ -1,0 +1,66 @@
+CULT-ULHU seal-facing detail checkpoint -- December 3, 2026
+
+Closed keep panels: replaced repeated pointed-arch outlines and24 repeated crests
+with chipped masonry courses, shallow dark weathering plates and one restrained
+waymark per face. Two outer pilasters/face retain the original raised wall rhythm.
+Existing M_DominationStone_v2 sections provide rough masonry wash, worn cut edges
+and tarnished non-emissive marks. No new material, parameter, shader or texture.
+
+Seal-facing walls at (+/-4300,+/-5830): six shallow patches each, irregular broken
+courses and one waymark. Both Home approaches get distinct broken motifs with
+four beams and the same maximum envelope. Home mirrors patch placement; the
+perpendicular facade facing and crypt-end rotation are explicit. No red/blue team
+colour assumptions. Decorative marks never change team rules or objective cues.
+
+Crypt thresholds: original ribs and centre caps preserved verbatim. Two small
+weathered stamps and a rotated waymark sit entirely on each solid header slab
+(5000..6000cm). Nothing extends into the real passage below5000. Closed panels
+have no new pointed doorway outline. No ground clutter: protected-margin safety
+was less certain than these attached-face details, so none was introduced.
+
+Bounds / safety
+Keep additions stay within X +/-4950 around each keep and the preexisting applied
+facade depth envelope, below4580cm. Seal patches stay within the solid wall's
+horizontal footprint and outside capture Y +/-3700. New header projections stay
+inside the old applied cap extent +/-5060 relative to keep X. The offline check
+evaluates112 conservative patch/header envelopes for both Home and Side values;
+beam half-thickness is bounded14cm, tapered-box tops only shrink bounds.
+Detail is cosmetic: no collision/overlap/navigation, no cast shadows or occluder
+role. Existing perpendicular perch/ramp and central inlay remain byte-equivalent.
+No capture/spawn/route/rotation rules, Feral Slash, other kits or other modes edited.
+Lighting, exposure, surfaces and perimeter sanctuary layout are unchanged.
+
+Source resources (not native renderer measurement)
+Refinement boxes464->424; triangles5568->5088; vertices11136->10176, based on
+GenerateBoxMesh24vertices/12triangles and Beam emitting one box. One batched mesh,
+three sections and three existing material slots before/after. No new actor,
+light, asset bytes or texture. All1301 Content file sizes/timestamps unchanged.
+New source table has10keep patches and6seal patches; fixed compile-time layout.
+
+Checks and build
+PASS Tests/test_seal_facing_detail.py: source bounds, equal motif budgets, original
+crypt ribs retained, perch/ramp and central detail unchanged, Domination gate,
+safety flags and topology accounting. PASS sanctuary and first-person offline
+regressions. PASS canonical path validator. Existing routes/lighting/materials,
+shared assembly, combat and camera source hashes remained unchanged during build.
+One canonical CultUlhuEditor Win64 Development incremental compile succeeded,
+exit0,16.41seconds,4actions (one changed TU, links, metadata). Module updated.
+Process-local TEMP/TMP and UBA_ROOT and explicit UBARootDir point to separate
+writable directories under this checkpoint Saved folder. Nonfatal UBA result-store
+warning; no retry or second build. Prior compile evidence preserved.
+
+Limits / recommendation
+No editor/game/commandlet/PIE/render launch. Bounds and source checks do not prove
+on-screen appearance, material contrast, fighter readability or FPS. Existing
+solid walls supply occlusion; attached cosmetic depth is kept inside prior
+applied-detail envelopes, not asserted invisible in every possible camera pose.
+Next useful step is a shared visual check of the two approach motifs and crypt
+headers from the usual seal route before adding more geometry or darkness.
+
+Changed files: Private/CultDominationFinish.cpp, Private/CultFacadeDetail.inl,
+Tests/test_seal_facing_detail.py and this document. Existing dirty work retained.
+No push/merge, downloads, dependency, engine or persistent settings changes.
+Evidence: Saved/SealFacing20261203/offline_check.json, seal_facing.diff,
+compile_only.log, compile_only_result.json and protected_hashes.json.
+
+Module UTC timestamp: 2026-12-03T18:40:41.425191+00:00

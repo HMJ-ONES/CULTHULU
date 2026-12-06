@@ -16,7 +16,7 @@ void ACultWorldDirector::SelectFollowers(const TArray<ACultPopulation*>& Units)
 bool ACultWorldDirector::IsSelected(const ACultPopulation* P) const { return State_&&Commandable(P)&&State_->Selected.Contains(P); }
 int32 ACultWorldDirector::SelectedCount() const { int N=0; if(State_) for(auto& P:State_->Selected) N+=Commandable(P.Get()); return N; }
 bool ACultWorldDirector::BattlePrepared() const { return State_&&State_->PreparedActive; }
-int32 ACultWorldDirector::PreparedCount() const { int N=0; if(State_) for(auto& P:State_->Prepared) N+=Commandable(P.Get()); return N; }
+int32 ACultWorldDirector::PreparedCount() const { if(!HasAuthority()) return State_?State_->RemotePrepared:0; int N=0; if(State_) for(auto& P:State_->Prepared) N+=Commandable(P.Get()); return N; }
 FString ACultWorldDirector::CommandSummary() const
 {
  if(!State_) return TEXT("");
@@ -36,7 +36,7 @@ FString ACultWorldDirector::PlayerOrder(int32 Action,AActor* Target,FVector Poin
   if(State_->PreparedActive) { State_->PreparedActive=false; State_->Prepared.Reset(); return TEXT("Battle preparation disengaged. Existing fronts continue; all unassigned followers are available."); }
   if(!SelectedCount()) return TEXT("Select your followers with ALT + drag first.");
   State_->Prepared=State_->Selected; State_->PreparedActive=true;
-  return FString::Printf(TEXT("%d prepared. ALT + click an enemy or city, then Attack / Raze."),PreparedCount());
+  return FString::Printf(TEXT("%d prepared. Press M to select a distant region, or ALT + click a local target."),PreparedCount());
  }
  TArray<ACultPopulation*> Units;
  if(Action==GlobalRetreat) {

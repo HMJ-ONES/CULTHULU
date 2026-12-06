@@ -1,0 +1,43 @@
+Mi-Go / Domination roster checkpoint
+Checkpoint identifier retained from dispatch: MiGoRoster20261206.
+
+Implemented
+- Only mi_go / Q slot 0 / nerve_needle / Bolt in Domination sets bNeedleBank. Default false; initial-only replicated configuration. One intentional shallow bank using the SAME authoritative projectile after its accepted blocking sweep, after existing earlier hostile-shield/body/guard ordering.
+- Clean vertical stationary WorldStatic cover only: abs(normal.Z)<=0.1, inward incidence 0.15..0.65 (~49.5..81.4 degrees from normal), normal/impact-normal agreement >=.98, fraction >.001 and <1, nonpenetrating, finite direction/normal/location, positive remaining time and >1 cm remaining distance. Normalized specular reflection, no aim assist.
+- Reject floors/slopes/ceilings, initial penetration, expiry, gravity/arcs, wards/rocks, all fighter/unit/creature/destructible actors (including dead ones), chaos shields and guards. A second contact cannot bank. Failed bank takes the original terminal impact/callback/destruction path.
+- Source finding: BuildArena's fixed AStaticMeshActor cover uses Movable mobility during runtime assembly. Exception is narrowly restricted to MatchArena-tagged, actors without tick capability (or with tick disabled) whose static-mesh component is the hit component, WorldStatic object channel, no simulated physics and zero actor/component velocity. Normal Static-mobility environment is also accepted. Untagged movable props remain terminal. No map collision, mobility, tag or layout edits. This uses existing arena identity, not an arbitrary stationary-prop whitelist.
+- Restart center is accepted sweep center plus 1 cm outward normal. A same-radius sweep to that center must be clear without ignoring the wall. No penetration teleport or wall-ignore grace. Travel retains the actually traveled fraction plus that 1 cm; the unused frame segment is discarded. Age/duration/reach/falloff are not reset, so banking never grants more time or range and may conservatively lose some travel distance on that frame.
+- Reflected body damage is 75% of the normal existing distance-falloff result before original resolver. Shield/guard ImpactPower also scales once by .75. Original first-leg power and all speed/range/fade/flight setup remain unchanged. No cloned projectile, splash, added status or repeated damage path. Original enemy/evasion/Struck/cover rules remain in place.
+- One small existing Contact FX at actual wall impact, size 45; existing owner multicast/FX lifetime machinery, no asset/material/light added. Native replicated reflected direction plus ForceNetUpdate; client presentation uses that direction over any delayed generic body snapshot direction. Existing movement replication supplies projectile location; same small needle/trail turns along reflected flight.
+- Domination Q selection metadata says ONE GLANCING WALL BANK / 75% IMPACT. Other modes and Q/F/R names unchanged.
+
+Actual motion / art
+- Original active MiGo imported skeletal mesh, source provenance and .48 melee contact remain unchanged. Original Primary fold/recoil and all non-Q controls/tuning preserved.
+- Actual cast role is Gameplay20261030_v1/A_MiGo_cast, not the newer melee set. BuildApprovedGameplayAnimations.py uses CultRigMotion.py: cast sin(pi*t)^2 drives shoulder/bicep/forearm pitch, lesser secondary limbs and wingbase; it does NOT author separate new claw/pincer keys. The actual source rig includes Bicep.l/r, Forearm.l/r and Claw.l/r as evidenced by AuthorMiGoMotion.py's weighted-chain authoring. No bone names guessed or assets modified.
+- Domination Q role migo_needle reuses that cast binding; smooth phase remap reaches its actual .5 cast peak at the existing .12 release clock, then returns to ready. The .48 registry melee contact remains .48; it is not substituted for this older cast recipe's peak. Dash/fall/flight/incapacitation retain priority. No capsule/root movement or animation lock.
+- Existing owner-only weighted FP sections follow the same posed source skeleton. FP file, hand-side mappings and camera unchanged. No fake arms, extra view mesh or new remote anatomy. Anatomy naming is limited to evidenced source labels; physical left/right certification is not newly claimed.
+
+Exact files
+Modified: Source/CultUlhu/Private/CultKitSpatial.cpp
+Modified: Source/CultUlhu/Private/CultSkillAttack.cpp
+Modified: Source/CultUlhu/Public/CultSkillAttack.h
+Modified: Source/CultUlhu/Private/CultCharacterModel.cpp
+Modified: Source/CultUlhu/Private/UI/CultCharacterSelectWidget.cpp
+Added: Source/CultUlhu/Private/CultMiGoPolicy.h
+Added: Source/CultUlhu/Private/CultMiGoNeedle.cpp
+Added: Tests/MiGoOffline.cpp
+Added: Tests/test_migo_roster.py
+Added: Docs/MiGoRoster20261206.txt
+
+Verification
+- 371 existing Source/Config/Tests hash baseline; only the five intended existing files changed. Before copies and five scoped diffs saved in matching Saved checkpoint.
+- MiGo portable policy: 2291 assertions: scope/state/static/moving/actor/penetration gates; vertical/incidence/fraction/expiry boundaries, finite fallback, reflection unit norm and tangential preservation, one-bank model, unchanged age/duration and consumed-distance model, .75 factor and cast contact.
+- Prior portable kernels: Ghatan 45461, Dagon 29659, Cthulhu 3437, Bokrug 3037, Hastur 5041, Sghllor 12036, TwinAcid 185. Total 101147 assertions. These do NOT execute engine collision, shader/FX, material contact or network packets.
+- Source guards verify hard Q/mode/default scope; unchanged nerve_needle 4800 base/.12/14 and long-flight setup; original budget configuration and Area unchanged; shield priority and terminal callback ordering; clear restart, static arena identity, replicated state and reflected direction, preserved falloff computation, actual mesh/contact/cast binding, selection copy, unchanged FP/Primary paths through baseline.
+- Canonical validator and existing offline first-person hand check passed before incremental build. During early dependent compilation, the new bank method's parameter was renamed Contact to avoid shadowing the existing Impact callback member, before that new file's compile action. Installed engine inspection also showed IsActorTickEnabled alone can report true for a tick-incapable actor; fixed-arena eligibility therefore checks tick capability or disabled state. Offline checks reran and passed. No behavior change or build restart.
+- One canonical CultUlhuEditor Win64 Development incremental compile succeeded: exit 0, 326.86 seconds, 59 actions, no retry. Module mtime advanced from 1796525518854682100 to 1796527291334612400 ns; module_updated true. UBA reported some action-result store tasks did not succeed; compilation/link/metadata succeeded.
+- Known Saved-local TEMP/TMP/UBA_ROOT, explicit -UBARootDir and -NoUBA, -MaxParallelActions=1, finite 480 s. No editor process found and none stopped. Final offline rerun after the two narrow source preflight corrections passed; final baseline scope check preserved all other existing Source/Config/Tests files.
+
+Evidence / limits
+Saved/MiGoRoster20261206 contains offline_result.json, before.json/before copies, scoped diffs, RunCompile.py, compile_only.log and compile_only_result.json.
+No game/editor/PIE/commandlet, asset download/overwrite, render, networking, publication, merge or package. No live claim that a specific arena wall qualifies or that the conservative restart always succeeds. Wall seams/ledge ordering, sphere contact precision, shield timing, client correction/FX arrival, cast silhouette/reticle clearance and actual fun require later live review. Strict rejection is intentional rather than risking overlap pass-through. No comparative fun or finished animation claim. Stop after Mi-Go; recommended later check is one direct and one shallow wall-bank Q in FP/TP against a shield and a moving defender.

@@ -12,6 +12,7 @@
 
 #include "CoreMinimal.h"
 #include "CultControlProjection.h"
+#include "CultAttackMotion.h"
 namespace cultulhu { struct SpellDef; }
 #include "GameFramework/Character.h"
 
@@ -21,6 +22,14 @@ class USpringArmComponent;
 class UCameraComponent;
 
 struct FCultImpactText { FVector Point; float Amount=0,Age=0; bool Killed=false; uint32 TargetId=0; };
+struct FCultCastArea {
+ int Slot=INDEX_NONE;
+ FVector Center=FVector::ZeroVector;
+ float Radius=0;
+ FVector ShieldNormal=FVector::ZeroVector;
+ bool Valid=false, OutOfRange=false;
+};
+enum class ECultPlayerInput : uint8 { Jump, Primary, Heavy, Q, F, R, Interact, Stats, Command, Taunt, Count };
 struct FCultCombatHUDData {
  FString Name,AbilityNames[3],RmbHint; float Health=0,MaxHealth=1,Stamina=0,MaxStamina=100,Cooldowns[3]={},DashCooldown=0; bool Swinging=false;
 };
@@ -30,7 +39,36 @@ class CULTULHU_API ACultUlhuPlayerPawn : public ACharacter
 	GENERATED_BODY()
 
 public:
-	ACultUlhuPlayerPawn();
+ virtual void CalcCamera(float DeltaTime,FMinimalViewInfo& OutResult) override;
+ virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out) const override;
+ void ConfigurePlayer(const FString& Id,int32 Team=0) { CharacterId_=Id; Faction_=Team; bBotControlled_=false; }
+ UFUNCTION(Server,Reliable) void ServerCombatInput(uint8 Action,bool Down,FVector_NetQuantize Origin,FVector_NetQuantizeNormal Direction);
+ UFUNCTION(Client,Reliable) void ClientAbilityCommitted(uint8 Slot,float Cooldown);
+ bool HoldingRock() const;
+ bool CanFly() const;
+ FLinearColor TeamColorFor(int ViewerFaction) const;
+ void UpdateTeamAura();
+ class UCapsuleComponent* CombatCapsule() const;
+ bool RecentlyInCombat() const;
+ bool PrimaryInReach(AActor* Target) const;
+ void ApplyPrimaryCorrosion(AActor* Target);
+ UFUNCTION(Server,Reliable) void ServerDash(FVector_NetQuantizeNormal Direction);
+ UFUNCTION(Server,Reliable) void ServerSprint(bool Sprint);
+ UFUNCTION(NetMulticast,Unreliable) void MulticastMotionCue(uint8 Kind,float Seconds);
+ UFUNCTION(NetMulticast,Reliable) void MulticastAttackMotion(uint8 Move,uint8 Variant,float Contact,float Seconds,float ServerStart);
+ UFUNCTION(NetMulticast,Unreliable) void MulticastAbilityBurst(uint8 Look,uint8 Event,FVector_NetQuantize Location,
+                                                          FVector_NetQuantizeNormal Heading,float Size);
+ void EmitAbilityBurst(uint8 Look,uint8 Event,FVector Location,FVector Heading,float Size);
+ void PlayAttackMotion(CultAttackMotion::EMove Move,float Contact,float Seconds,uint8 Variant=0);
+ const CultAttackMotion::FPlayback& AttackPlayback() const { return AttackPlayback_; }
+ bool HasAttackHold(CultAttackMotion::EMove Move) const { return HeldAttack_.Move==Move; }
+ CultAttackMotion::FFrame AttackFrame() const;
+ ACultUlhuPlayerPawn(const FObjectInitializer& ObjectInitializer=FObjectInitializer::Get());
+ // Optional Enhanced Input and zero-asset keys share one physical press/release.
+ void RoutePlayerInput(ECultPlayerInput Action,bool Down);
+ bool IsHoldingInteract() const { return InputHeld_[static_cast<int32>(ECultPlayerInput::Interact)]; }
+ void SetEnhancedMove(FVector2D Value) { EnhancedMove_=Value; }
+ void SetEnhancedSprint(bool Down) { EnhancedSprint_=Down; }
 
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void BeginPlay() override;
@@ -38,13 +76,16 @@ public:
 	FVector FeetLocation() const;
 	FRotator AimRotation() const;
 	FHitResult CameraAim(float RangeCm = 25000.f, bool bCursor = false) const;
+ FCultCastArea CastAreaPreview() const;
 	int32 GetFaction() const { return Faction_; }
+ const FString& GetCharacterId() const { return CharacterId_; }
 	void ConfigureBot(const FString& Id, int32 Faction);
  void SetControlState(bool Stop,bool Fear,float Speed,FVector Origin,bool Stun=false,int32 Source=0) { Control_.Set(Source,Stop,Fear,Speed,Origin,Stun); }
 	void SetBotAim(AActor* Target) { BotAim_ = Target; }
  AActor* GetBotAim() const { return BotAim_.Get(); }
 	bool IsBot() const { return bBotControlled_; }
 	bool IsRmbHeld() const;
+ bool IsAimingSecondary() const { return CastPreviewSlot_==3; }
 	void Notify(const FString& Text);
 	FString GetNotice() const { return NoticeTime_>0?Notice_:FString(); }
 	float GetMaxHealth() const;
@@ -58,12 +99,15 @@ public:
  bool TryDash(FVector Direction);
  bool CanDash() const;
  float DashTravelDistance() const;
- void AbilityDash(FVector Direction,float Distance);
  void ResolveSkillHit(const cultulhu::SpellDef& Spell,AActor* Target,FVector Point,int Slot);
  bool IsEvading() const { return EvadeTime_>0; }
+ bool IsDashing() const { return DashTime_>0; }
+ float BotRangedReach() const;
  bool IsSwinging() const { return SwingTime_>0; }
+ bool FallbackStrikeLimb(int Index,FVector& Elbow,FVector& Hand) const;
  FCultCombatHUDData CombatHUD() const;
- void StartMelee(float Damage,float Range=0,float Windup=.12f,float Duration=.20f);
+
+ void StartMelee(float Damage,float Range=0,float Windup=CultAttackMotion::MeleeWindup,float Duration=CultAttackMotion::MeleeActive);
  void HitConfirm() { HitConfirmTime_=.15f; }
  void RecordCombatHit(AActor* Target,FVector Point,float Damage,bool Killed);
  void ConfirmEvade();
@@ -96,6 +140,7 @@ public:
  float HitConfirmTime() const { return HitConfirmTime_; }
 	bool StatsVisible() const { return bStats_; }
  void ToggleFaith();
+ void ToggleRegionMap();
  void FaithScrollUp();
  void FaithScrollDown();
 
@@ -136,16 +181,28 @@ public:
 	void AddCameraKick(float Strength);
 
 protected:
+ bool InputHeld_[static_cast<int32>(ECultPlayerInput::Count)]={};
+ FVector2D EnhancedMove_=FVector2D::ZeroVector;
+ FVector ReadMovementIntent() const;
+ float FlightReadyAt_=0;
+ bool EnhancedSprint_=false;
 	virtual void SetupPlayerInputComponent(UInputComponent* InputComponent) override;
 
 private:
+ friend class FCultKitRuntime;
+ friend struct FCultSaveAccess;
  friend struct FCultCombatFeelTestAccess;
  friend struct FCultMatchTestAccess;
+ friend struct FCultPlayabilityAccess;
+ friend struct FCultTacticsTestAccess;
  friend struct FCultMobaMechanicsTestAccess;
 	bool PlaceOnWalkableGround();
 	void GuardTerrainBoundary();
 	void AreaAttack(FVector Center, float Radius, float Damage);
 	void PollMoveKeys(float DeltaSeconds);
+ void UseAbility(int Slot,bool Held);
+ void CommitAbility(int Slot);
+ int CastPreviewSlot_=INDEX_NONE;
 
 	UPROPERTY(VisibleAnywhere, Category = "CultUlhu|Camera")
 	USpringArmComponent* SpringArm_ = nullptr;
@@ -153,6 +210,12 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "CultUlhu|Camera")
 	UCameraComponent* Camera_ = nullptr;
 	UPROPERTY() class UStaticMeshComponent* VesselBody_ = nullptr;
+ UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> VesselArms_;
+ void CreateVesselArms();
+ TArray<TPair<TWeakObjectPtr<UStaticMeshComponent>,FTransform>> VesselRest_;
+ CultAttackMotion::FPlayback AttackPlayback_;
+ CultAttackMotion::FPlayback HeldAttack_;
+ void UpdateVesselMotion(float DeltaSeconds);
 
 	float DashSpeed_=0;
  TArray<FCultImpactText> ImpactTexts_;
@@ -172,11 +235,22 @@ private:
 	FVector HomeLocation_ = FVector::ZeroVector;
 	float WalkSpeed_ = 600.f;
  float LastCombatAt_=-100.f;
-	float Health_ = 1000.f;
+ float NextTauntAt_=0;
+	UPROPERTY(Replicated) float Health_ = 1000.f;
 	class FCultKitRuntime* Kit_ = nullptr;
-	int32 Faction_ = 0;
- bool bBotControlled_=false,bMatchDead_=false;
-	FString CharacterId_;
+	UPROPERTY(Replicated) int32 Faction_ = 0;
+ UPROPERTY(Replicated) bool bBotControlled_=false;
+ UPROPERTY(ReplicatedUsing=OnRep_MatchDead) bool bMatchDead_=false;
+ UFUNCTION() void OnRep_MatchDead();
+	UPROPERTY(Replicated) FString CharacterId_;
+ UPROPERTY(Replicated) TObjectPtr<class ACultSkillAttack> ActiveRock_;
+ FVector NetworkAimOrigin_=FVector::ZeroVector,NetworkAimDirection_=FVector::ForwardVector;
+ float NetworkAimAt_=-100;
+ bool NetworkSprinting_=false;
+ void UpdateFlight(bool Held,bool Boost,float DeltaSeconds);
+ bool FlightNeedsRelease_=false;
+ UPROPERTY() TObjectPtr<class UCapsuleComponent> TorsoCollision_;
+ int AuraRelation_=-2;
 	TWeakObjectPtr<AActor> BotAim_;
 	FString Notice_; float NoticeTime_=0;
 	bool bStats_ = false;

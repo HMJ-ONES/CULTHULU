@@ -1,0 +1,105 @@
+{
+  "character": "yog_sothoth",
+  "revision": "v001",
+  "source": "assets/retopology/yog_sothoth_retopology.obj",
+  "sourceSha256": "c7b5455bc95bb9dd48da36b2810eac95216d165ae6ce5625b543fe4f5f002446",
+  "blend": "assets/character_animation/yog_sothoth/v001/YogSothoth_BasicMotion.blend",
+  "blendSha256": "448fe413dacb2634c9ecd3a3188b3d128b16e9b7ccbe97cbf16e39b9a629bedd",
+  "skinning": {
+    "method": "surface-geodesic anatomical regions / joint proximity",
+    "regions": [
+      "core",
+      "column_00",
+      "column_01",
+      "column_02",
+      "column_03",
+      "column_04",
+      "column_05",
+      "column_06",
+      "column_07"
+    ],
+    "maxInfluences": 4,
+    "vertices": 38047,
+    "disconnectedFallbackVertices": 437,
+    "surfaceSmoothingIterations": 10,
+    "anatomicalRegionMasks": true,
+    "regionProximityFraction": 0.5,
+    "normalizationMaxError": 2.220446049250313e-16
+  },
+  "boneCount": 52,
+  "sampleRate": 60,
+  "actions": {
+    "idle": {
+      "frames": 265,
+      "seconds": 4.4,
+      "minimumSurfaceZ": 0.03620877116918564,
+      "worstP995EdgeStretch": 1.168818416703472,
+      "endpointMaxVertexDistance": 0.0
+    },
+    "walk": {
+      "frames": 109,
+      "seconds": 1.8,
+      "minimumSurfaceZ": 0.012734690681099892,
+      "worstP995EdgeStretch": 1.305034893187242,
+      "endpointMaxVertexDistance": 0.0
+    },
+    "run": {
+      "frames": 67,
+      "seconds": 1.1,
+      "minimumSurfaceZ": 0.039452556520700455,
+      "worstP995EdgeStretch": 1.65267185495405,
+      "endpointMaxVertexDistance": 0.0
+    },
+    "melee_1": {
+      "frames": 46,
+      "seconds": 0.75,
+      "minimumSurfaceZ": 0.0352092944085598,
+      "worstP995EdgeStretch": 1.234967378002032,
+      "endpointMaxVertexDistance": 0.0
+    },
+    "melee_2": {
+      "frames": 52,
+      "seconds": 0.85,
+      "minimumSurfaceZ": 0.0300290510058403,
+      "worstP995EdgeStretch": 1.3602145290374552,
+      "endpointMaxVertexDistance": 0.0
+    },
+    "melee_3": {
+      "frames": 61,
+      "seconds": 1.0,
+      "minimumSurfaceZ": 0.03316444531083107,
+      "worstP995EdgeStretch": 1.847270299761632,
+      "endpointMaxVertexDistance": 0.0
+    },
+    "jump": {
+      "frames": 67,
+      "seconds": 1.1,
+      "minimumSurfaceZ": 0.016462024301290512,
+      "worstP995EdgeStretch": 1.284580231240494,
+      "endpointMaxVertexDistance": 0.21600523591041565
+    },
+    "dash": {
+      "frames": 32,
+      "seconds": 0.5166666666666667,
+      "minimumSurfaceZ": 0.020117251202464104,
+      "worstP995EdgeStretch": 1.682455376814061,
+      "endpointMaxVertexDistance": 0.0
+    },
+    "taunt": {
+      "frames": 205,
+      "seconds": 3.4,
+      "minimumSurfaceZ": 0.020497756078839302,
+      "worstP995EdgeStretch": 2.2298013636048353,
+      "endpointMaxVertexDistance": 0.0
+    },
+    "land": {
+      "frames": 26,
+      "seconds": 0.4166666666666667,
+      "minimumSurfaceZ": 0.001999950036406517,
+      "worstP995EdgeStretch": 1.2454875961321892,
+      "endpointMaxVertexDistance": 0.0
+    }
+  },
+  "abilities": false,
+  "status": "anatomical motion study; visual/deformation review required; not game integrated"
+}

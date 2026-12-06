@@ -1,0 +1,35 @@
+Ghatanothoa / Domination roster checkpoint
+Checkpoint identifier retained from dispatch: GhatanothoaRoster20261206.
+
+Implemented
+- On an already accepted Petrifying Gaze Q hit, only Domination Ghatanothoa vs a living enemy hero can alter base stun duration. Facing the incoming flight bearing preserves original base (currently 1.25 s); turning clearly more than 60 degrees away reduces base to min(original, 0.65 s). Horizontal bearing is negative projectile flight direction, not the attacker's later location or camera position.
+- Zero/near-vertical/nonfinite bearing, uncertain aim, absent controller and stale remote movement data preserve original duration. No new aiming RPC or input. Non-hero targets and other modes retain original duration. Only the copied hit spell's effectPower is modified before the original resolver. Cover, enemy filtering, Struck/body blocking, evasion, immunity/resistance/refresh limits and existing CC publication remain on their original paths.
+- Server human view uses Controller.GetControlRotation, independent of FP/TP position. Installed UE5.8 CharacterMovementComponent.cpp ServerMove_PerformMovement sets this from accepted ClientControlRotation. Remote use additionally requires existing server prediction data with a received server-move timestamp no older than 0.30 s and not in the future. Local authoritative controller is trusted directly. Bots use their existing authoritative AimRotation only with a valid BotAim; otherwise original duration. Combat-input NetworkAimDirection is intentionally not used because it may remain stale after a defender turns.
+- Visible Domination Q metadata now says LOOK AWAY: SHORTER STUN. It does not claim avoidance, immunity or negation.
+- Selected single static CousinNoGround/SM_GhatanCousin stays unchanged: skeletal=false, no animation_sets. Q-only coherent mesh transform gathers by 2 degrees/2 cm, holds its gathered silhouette during the final fifth of the actual .34 s anticipation, then smoothly releases/settles up to 3 degrees/2 cm before returning to normal gestures. Existing playback/contact clock; no synthetic bones, camera/hitbox/root movement or control lock. Death/incapacitation/dash/airborne states suppress the accent.
+- Existing Q volcanic signal/release/contact FX retained. No special short-hit FX added: the current hit callback does not expose final CC duration after resistance/refresh, so an averted-duration calculation would not prove a shortened resolved stun. No false outcome cue, flash or camera effect.
+- First-person anatomy left unchanged. This static asset has no existing verified arm/organ view path or labeled supported near-body crop. No new generic arms or unverified anatomical crop was introduced. Owner view remains as before; full FP art polish is not claimed.
+- Medusa's Lesson verified as passiveId/passiveDesc metadata only in CharacterDef and parser; no medusas_lesson binding found in current canonical Source/core runtime. No passive implementation or rebalance added.
+
+Exact files
+Modified: Source/CultUlhu/Private/CultKitSpatial.cpp
+Modified: Source/CultUlhu/Private/CultCombatGesture.cpp
+Modified: Source/CultUlhu/Private/UI/CultCharacterSelectWidget.cpp
+Added: Source/CultUlhu/Private/CultGhatanPolicy.h
+Added: Source/CultUlhu/Private/CultGhatanGaze.h
+Added: Source/CultUlhu/Private/CultGhatanGaze.cpp
+Added: Tests/GhatanOffline.cpp
+Added: Tests/test_ghatan_roster.py
+Added: Docs/GhatanothoaRoster20261206.txt
+
+Verification
+- Baseline hashes cover 366 existing Source/Config/Tests files. Only the three listed existing files changed. Before copies and three scoped diffs saved in Saved/GhatanothoaRoster20261206.
+- Ghatan native policy: 45461 assertions across incoming bearings/view angles, exact 60-degree conservative boundary, .65/1.25 s bases, lower base never increased, degenerate/nonfinite cases, freshness/future/stale cases and bounded cast pose timing/stillness/reset.
+- Prior portable kernels passed: Dagon 29659, Cthulhu 3437, Bokrug 3037, Hastur 5041, Sghllor 12036, TwinAcid 185. Total 98856 assertions. These are portable math/policy checks, not Unreal physics or network tests.
+- Source checks: exact Q id/slot/stun gate; actual flight direction; authority, mode, hero, enemy and life gates; trusted controller/server timestamp path; original ResolveSpatial byte-preserved (evasion and CC application untouched); original speed 4300, radius 85 and .34 windup; visible mode-correct copy; original static asset and unchanged FP path. Canonical project validator and existing first-person hand offline test passed before compilation.
+- One canonical CultUlhuEditor Win64 Development incremental build succeeded, exit 0, 28.52 seconds, seven actions, no corrective retry. Module mtime advanced from 1796524278927372200 to 1796525518854682100 ns; module_updated true. UBA noted some action-result store tasks did not succeed, but compilation/link/metadata succeeded.
+- Finite Saved-local TEMP/TMP/UBA_ROOT with explicit -UBARootDir, -NoUBA, -MaxParallelActions=1. Get-Process found no editor process; none stopped.
+
+Evidence and limits
+Saved/GhatanothoaRoster20261206: offline_result.json, before.json, before copies, scoped diffs, RunCompile.py, compile_only.log and compile_only_result.json.
+No editor/game/PIE/commandlet, render, live match or networking launched. Actual controller packet freshness under latency/loss, replicated stun shortening, existing resistance/refresh interactions, visual readability, motion feel and FP view need later live verification. Multiple/preexisting stuns may retain a longer duration under existing refresh rules; averted gaze is not guaranteed to shorten an already active longer stun. No comparative fun claim, no new assets/downloads, art overwrite, paid usage or publication. Stop at Ghatanothoa; next live review should check turn-away timing in both views and with stale remote updates before further tuning.

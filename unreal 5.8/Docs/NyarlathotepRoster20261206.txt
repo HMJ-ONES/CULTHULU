@@ -1,0 +1,39 @@
+Nyarlathotep / Domination roster checkpoint
+Checkpoint identifier retained from dispatch: NyarlathotepRoster20261206.
+
+Implemented Borrowed Face
+- Exact nyarlathotep / F slot 1 / borrowed_face / GroundDisk hook runs only after the original attack FinishSpawning. Cosmetic spawn additionally requires authority, Domination and a living valid match caster. No change to actual center, aim, floor checks, radius, .5 delay, .06 active disk, damage, cooldown, immunity, cover, Struck or once-only area path.
+- One ACultBorrowedFace cosmetic actor per caster, replacing only an older cosmetic likeness. It references the REAL attack and caster; immutable initial-only source/attack references and absolute server-clock start/contact/end. No movement replication or per-frame pose/state updates. <=.56 s normal lifetime tied to attack; extra server lifespan fail-safe. Death, invalid/destroying parent attack, wrong/reselected character, wrong mode, match end and deadline remove it.
+- Actual selected ReviewedMotion_v005 mesh pose is copied ONCE with the existing corpse-path CopyPoseFromSkeletalComponent pattern into one UPoseableMeshComponent. No synthesized anatomy or magic boxes. Locked impact point plus original mesh-to-feet offset; original scale and captured pose/rotation. It gathers at .96..~.992 original scale, then contracts/fades through original contact/expiry. Caster's own mesh and collision remain normal and visible to other players; nothing hides, teleports, cleanses, shields or duplicates damage.
+- Existing M_CompetitiveTeamRim reused as a violet spectral outline. Its authoring script explicitly supports skeletal meshes, additive blend and depth testing. Runtime rejects absent material, disabled depth testing, wrong blend or missing skeletal usage. Render budget rejects unavailable LOD data, >20000 vertices, >30000 faces or >8 sections. One frozen pose, component ticking disabled; local lightweight material/scale changes only at 30 Hz. No new asset/material/shader edit, light or shadow.
+- Mesh is hidden while constructed and revealed only after pose/transform/material are ready. No collision, overlaps, navigation, custom-depth outline or shadow, no health/AI/aim/nameplate or gameplay ghost interface. Actor derives plain AActor, not a pawn/unit/creature, and cannot qualify as an existing Enemy/Alive target. No new target filter needed.
+- Late guests require a valid server clock and absolute active window; a likeness is never constructed with <50 ms anticipation left or after contact. No resurrected decoy from a late snapshot. Missing source/model/material/budget support simply skips the optional likeness; the original disk warning and new real-caster feint still work. Network reference timing and actual budget eligibility remain live-test limits, not claimed successful rendering.
+- Existing warning is untouched and depth-tested spectral rim does not replace it. Original Sigil release/impact is the ONLY effect; the likeness ruptures by local fade/contraction at that same contact. No second blast or special damage callback. The caster can move/be hit as before.
+- Domination F metadata: SPECTRAL FEINT / REAL MARKED ERUPTION; no new input, resource or HUD panel.
+
+Caster animation / source evidence
+- Original ReviewedMotion_v005 skeletal art, full bindings and .48 melee contact remain unchanged. New F-only role nyarla_face safely reuses the original taunt clip, not a guessed cast animation. AuthorNyarlathotepMotion.py's taunt has slow chest/upper-arm/forearm opening and head_00..04 bends with flare peak at .23. Runtime phase remap brings that authored .23 posture to actual F .5 contact, then settles to ready over original recovery. No new keys, bones or literal mask-jaw articulation claimed.
+- No root/capsule/aim/camera changes or control locks. Dash, fall, flight and incapacitation keep priority. Existing FP anatomical correction and Y/hand framing file untouched; it uses the same posed source skeleton where already supported. No extra owner/remote hands introduced. Actual FP silhouette/reticle clearance is NOT visually verified.
+- LMB Maskbreak, RMB Black Pharaoh's Step, Q, R and other modes unchanged. Abilities remain stamina-independent; no debit/refund/status/extra inventory or passive added.
+
+Exact files
+Modified: Source/CultUlhu/Private/CultKitSpatial.cpp
+Modified: Source/CultUlhu/Private/CultCharacterModel.cpp
+Modified: Source/CultUlhu/Private/UI/CultCharacterSelectWidget.cpp
+Added: Source/CultUlhu/Private/CultBorrowedFace.h
+Added: Source/CultUlhu/Private/CultBorrowedFace.cpp
+Added: Source/CultUlhu/Private/CultNyarPolicy.h
+Added: Tests/NyarOffline.cpp
+Added: Tests/test_nyar_roster.py
+Added: Docs/NyarlathotepRoster20261206.txt
+
+Verification
+- 383 existing Source/Config/Tests baseline hashes; only three intended existing files changed. Before copies/scoped diffs in Saved/NyarlathotepRoster20261206.
+- Spatial source is byte-identical after removing the single cosmetic include and spawn hook; real resolver, attack/warnings/FX, resource paths and safeguards unchanged. Source gates cover mode/cast trigger, one active/caster, attack/clock/lifecycle, no collision/target operations, initial-only replication, depth/material/mesh limits, late-copy cutoff, actual bindings and FP preservation.
+- Both selected SK_nyarlathotep_v005.uasset and M_CompetitiveTeamRim.uasset exist. No commandlet/editor material or vertex inspection run. Runtime validation is implemented, not claimed observed.
+- Nyar policy: 2119 portable assertions for contact/expiry/reset, validity/nonfinite/late arrival, fade bounds, no after-contact creation and authored posture/contact remap. Prior native kernels passed: Nodens 3026 (presentation-only; no refund), Hydra 71171, MiGo 2291, Ghatan 45461, Dagon 29659, Cthulhu 3437, Bokrug 3037, Hastur 5041, Sghllor 12036, TwinAcid 185. Total 177463 portable assertions; not engine collision/render/network tests.
+- Canonical validator and first-person hand offline regression passed before one incremental compile. Saved-local TEMP/TMP/UBA_ROOT, explicit -UBARootDir, -NoUBA, -MaxParallelActions=1 and finite 480 s. No editor process found or stopped.
+- One canonical CultUlhuEditor Win64 Development incremental compile succeeded, exit 0, 42.28 seconds, eight actions, no retry. Module mtime advanced from 1796529436983111400 to 1796530899439471400 ns; module_updated true. One C4996 advisory: UMaterial::bUsedWithSkeletalMesh should migrate to GetUsageByFlag on a later scoped cleanup. This is a compiled material guard, not an error; no extra rebuild performed. UBA also noted some action-result store tasks did not succeed; compilation/link/metadata succeeded.
+
+Limits / next live review
+Compiled source is not rendered proof. No editor/game/PIE/commandlet/render, online session, asset edits/downloads, process stops, paid usage, package/push/merge/publication. Runtime selected-mesh budget/material eligibility, actual spectral readability/occlusion, attack-relative placement, caster/FP pose, network-reference arrival and late-join cleanup need a live check. Strict guards can intentionally suppress likeness; that must not be reported as a verified visible ghost. No comparative fun claim. Next review: one F in both views, then an intervening wall and late guest/death/reselection, confirming the original warning and single impact remain legible. Stop after this hero.

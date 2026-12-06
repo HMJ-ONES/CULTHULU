@@ -1,0 +1,109 @@
+CULT-ULHU / SPRINT 5 OF 5 / Trial of the Deep / 2026-12-05
+Checkpoint: Saved/TrialDeep20261205 (before files, manifests, scoped diffs,
+offline_result.json, RunCompile.py and compile-only logs/result).
+STATUS: compiled and linked successfully in the explicitly authorized
+verification-only retry. Initial failed attempt retained below and in Saved.
+No runtime/visual verification; no feature/source changes during this retry.
+
+Entry and actual scope
+ Existing desktop game/menu -> Domination -> PRACTICE / OFFLINE -> character
+ selection -> match. Existing Offline() calls BeginRoomAction(None). Drill
+ additionally requires NM_Standalone, selected AND actual Domination, room
+ actionNone, no RoomHosting/HostedRoomLobby, local human fighter. A listen
+ host is explicitly ineligible, as are clients, dedicated servers, Free Roam,
+ DOTGOO and unresolved online room actions. No menu/network path was changed.
+
+Intended drill use after a later successful compilation
+ A bounded12-visible-second offer appears when higher-priority notices clear.
+ Press K to opt in. This is separate from unchanged generic route hints.
+ 1/3: move at least400cm and briefly dwell on an actual own-side approach:
+ low ground, high walk/ramp/overlook, or crypt entrance/catacomb. Existing
+ RouteHint supplies special-route identity; low-ground bounds are explicit.
+ Ground contact is required so merely flying over a route does not count.
+ 2/3: actually enter InsideCapture at its valid floor/altar height and hold
+ allied control or a real contest for750ms. Air/overlook/underground presence
+ cannot count. Hints respond to actual height, holder and contested truth.
+ 3/3: leave the point and return grounded to either own-side low perch ramp,
+ within1800cm of existing (Home*9000, +/-5000,0), height tolerance150cm, for
+ 650ms. Shows nearest ramp distance and warns when on another height.
+ This practices withdrawal/regroup position; it does not pretend allies are
+ there or that the position is safe from fire. No bot behavior was changed.
+
+ K dismisses an active attempt for the round. Completed/interrupted attempts
+ offer explicit K retry for6 visible seconds; no automatic completion/retry.
+ Death,90s unblocked stage timeout or >3s missed observation ends an attempt.
+ Warnings/rituals/menus/stats reset dwell and pause drill timers/progress; they
+ cannot grant success. No elapsed-time-only progress, scoring or match reward.
+ Match end hides it; round warmup/elapsed rollback or new owner resets it.
+ cult.Practice.Trial 0 disables the drill and its input. No INI/global/user
+ settings are written; existing hint fade/guidance and controls remain.
+
+Exact touched files (all canonical)
+ Source/CultUlhu/Private/CultPracticeTrial.h (new): portable local state owner.
+ Source/CultUlhu/Private/CultMatchState.h: local owner member/include only.
+ Source/CultUlhu/Private/CultMatchHUD.cpp: offline adapter, K polling, context
+ copy and reuse of ObjectiveAlert slot. Ritual/ownership/rally/ward warnings
+ have priority. Existing ObjectiveAlert reservation protects hero plates;
+ map, score, result inputs and warnings after this block remain byte-identical.
+ Tests/TrialDeepOffline.cpp (new): actual portable drill model.
+ Tests/test_trial_deep.py (new): native drill/ritual and source/scope guards.
+ Docs/TrialDeep20261205.txt (new): this note.
+
+Checks / budget
+ PASS160 native drill assertions, six mirror-side/route runs. Includes no-
+ opt-in/time-only success, enemy-side rejection, airborne/wrong-height cases,
+ no real seal state, blocked dwell, actual contested influence, valid regroup,
+ timeout/death/gap, explicit retry/dismissal, round reset, disable switch and
+ all16 eligibility combinations (only offline standalone Domination enabled).
+ PASS515 existing RitualArcOffline assertions recompiled against actual header.
+ Source guard over334 existing Source/Config/Tests files: only two existing
+ files above changed. All previous combat/hand/map/ritual policy sources and
+ network serializer preserved. Existing room entry and perch coordinates
+ verified. Content1478 files unchanged, new asset bytes0; new actors0, lights0,
+ meshes0, sounds0, network fields0. One reused alert panel, no extra world
+ marker. No arena scan, bot-order change, teleport or persistent progress.
+
+ Existing Drowned Crown, sanctuary and seal-facing tests PASS; canonical
+ ValidateCultUlhu.py and all16 first-person hand-side cases PASS before build.
+ One canonical CultUlhuEditor Win64 Development attempt: exit6,81.19s, no
+ linking or module update. Failure owned by this pass, NOT a preexisting
+ blocker: IsInputKeyJustPressed is not an APlayerController member (C2039;
+ following Observe C2660 was cascading). Corrected to WasInputKeyJustPressed,
+ directly verified at installed UE5.8 PlayerController.h:1598. Added that API
+ contract to the cheap preflight; final offline tests pass after correction.
+ No second UE build attempted. DLL timestamp unchanged1796507941886660100ns.
+ Known per-process Saved TEMP/TMP and UBA_ROOT plus explicit -UBARootDir,
+ -NoUBA, MaxParallelActions=1 and480s finite wrapper used. No permission or
+ preexisting link error. Next authorized compile must still validate C++.
+
+Limits
+ No editor/game/commandlet, PIE, captures, packages, push or merge. Tests model
+ the actual portable state owner with source-verified geometry/truth adapters;
+ they do not execute UE collision, keyboard polling or real route traversal.
+ Rendered copy/clipping, actual flight/ground transitions on all rigs, human
+ discoverability and live online absence remain visually/runtime unverified.
+ No claim of comparative fun, FPS or completed playtesting.
+ Original intent: Henrique asked for "player convenience" and a "cleaner and
+ more professionally looking UI" with the "dark lovecraftian theme". This
+ explicit fifth-pass delegation supplies the optional three-beat practice
+ scope; it does not authorize changes to other modes or bot tactics.
+ Recommended later check: actual shortcut -> offline Domination, K opt-in,
+ low/crypt/high route, valid contest then own-side ramp, K dismiss and one
+ listen-host absence check. Stop after this fifth checkpoint; no new pass.
+
+Authorized verification-only retry (after initial pass)
+ Corrected WasInputKeyJustPressed call verified before retry. No running
+ UnrealEditor/UnrealEditor-Cmd process found; none stopped. Existing
+ RunCompile.py reused with process-local test-run filtering to omit already-
+ passed portable/broad tests (wrapper PASS labels are not new test runs).
+ Mandatory canonical path validator ran and passed. No source/helper edits.
+ One incremental CultUlhuEditor Win64 Development retry: exit0, Succeeded,
+ 15.69s elapsed, four actions (HUD compile, DLL/lib links, metadata).
+ Module timestamp1796507941886660100 ->1796509959631806300ns; updated=true.
+ Known local TEMP/TMP/UBA_ROOT and explicit -UBARootDir settings reused.
+ UBA result-store warning remained nonfatal; no compile/link diagnostic.
+ Original failure preserved as first_failed_compile_only.log and
+ first_failed_compile_only_result.json; retry saved as retry_compile_only.log
+ and retry_compile_only_result.json, with current compile_only files matching.
+ This supersedes the historical compilation-pending statements above. No
+ engine/game/commandlet launched, no additional improvement or rebuild.

@@ -1,0 +1,133 @@
+{
+  "blend": "assets/character_animation/cthulhu_avatar/v006/Cthulhu_BasicMotion.blend",
+  "sourceSha256": "baef9734a315ea2d6895027a0929b23311d1c912eeb42f46f1640055f4c64766",
+  "requiredRoles": [
+    "idle",
+    "walk",
+    "run",
+    "melee_1",
+    "melee_2",
+    "melee_3",
+    "jump",
+    "dash",
+    "taunt"
+  ],
+  "actions": {
+    "idle": {
+      "sampleStepFrames": 0.5,
+      "samples": 481,
+      "minimumSurfaceZ": 0.0020000310614705086,
+      "maximumVertexHalfFrameTravel": 0.00034504854980728713,
+      "loop": true,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": true,
+      "durationSeconds": 4.0,
+      "reviewMovie": "assets/character_animation/cthulhu_avatar/v006/review/idle.mp4"
+    },
+    "walk": {
+      "sampleStepFrames": 0.5,
+      "samples": 193,
+      "minimumSurfaceZ": 0.0018084438052028418,
+      "maximumVertexHalfFrameTravel": 0.012050391881796024,
+      "loop": true,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": true,
+      "durationSeconds": 1.6,
+      "reviewMovie": "assets/character_animation/cthulhu_avatar/v006/review/walk.mp4"
+    },
+    "run": {
+      "sampleStepFrames": 0.5,
+      "samples": 109,
+      "minimumSurfaceZ": 0.0010551074519753456,
+      "maximumVertexHalfFrameTravel": 0.0352531771038949,
+      "loop": true,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": true,
+      "durationSeconds": 0.9,
+      "reviewMovie": "assets/character_animation/cthulhu_avatar/v006/review/run.mp4"
+    },
+    "melee_1": {
+      "sampleStepFrames": 0.5,
+      "samples": 87,
+      "minimumSurfaceZ": 0.0019995016045868397,
+      "maximumVertexHalfFrameTravel": 0.10815843902860403,
+      "loop": false,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": null,
+      "durationSeconds": 0.7166666666666667,
+      "reviewMovie": "assets/character_animation/cthulhu_avatar/v006/review/melee_1.mp4"
+    },
+    "melee_2": {
+      "sampleStepFrames": 0.5,
+      "samples": 103,
+      "minimumSurfaceZ": 0.0019998555071651936,
+      "maximumVertexHalfFrameTravel": 0.12002958275423109,
+      "loop": false,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": null,
+      "durationSeconds": 0.85,
+      "reviewMovie": "assets/character_animation/cthulhu_avatar/v006/review/melee_2.mp4"
+    },
+    "melee_3": {
+      "sampleStepFrames": 0.5,
+      "samples": 115,
+      "minimumSurfaceZ": 0.00196168408729136,
+      "maximumVertexHalfFrameTravel": 0.06984587655098404,
+      "loop": false,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": null,
+      "durationSeconds": 0.95,
+      "reviewMovie": "assets/character_animation/cthulhu_avatar/v006/review/melee_3.mp4"
+    },
+    "jump": {
+      "sampleStepFrames": 0.5,
+      "samples": 127,
+      "minimumSurfaceZ": 0.00152398063801229,
+      "maximumVertexHalfFrameTravel": 0.02708887922240902,
+      "loop": false,
+      "endpointMaxVertexDistance": 0.2783894525341968,
+      "loopClosurePass": null,
+      "durationSeconds": 1.05,
+      "reviewMovie": "assets/character_animation/cthulhu_avatar/v006/review/jump.mp4"
+    },
+    "dash": {
+      "sampleStepFrames": 0.5,
+      "samples": 59,
+      "minimumSurfaceZ": 0.0019962952937930822,
+      "maximumVertexHalfFrameTravel": 0.018759316492019434,
+      "loop": false,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": null,
+      "durationSeconds": 0.48333333333333334,
+      "reviewMovie": "assets/character_animation/cthulhu_avatar/v006/review/dash.mp4"
+    },
+    "taunt": {
+      "sampleStepFrames": 0.5,
+      "samples": 385,
+      "minimumSurfaceZ": 0.0020000310614705086,
+      "maximumVertexHalfFrameTravel": 0.021452685025450814,
+      "loop": false,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": null,
+      "durationSeconds": 3.2,
+      "reviewMovie": "assets/character_animation/cthulhu_avatar/v006/review/taunt.mp4"
+    },
+    "land": {
+      "sampleStepFrames": 0.5,
+      "samples": 47,
+      "minimumSurfaceZ": 0.001997919986024499,
+      "maximumVertexHalfFrameTravel": 0.01139834627300477,
+      "loop": false,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": null,
+      "durationSeconds": 0.38333333333333336,
+      "reviewMovie": "assets/character_animation/cthulhu_avatar/v006/review/land.mp4"
+    }
+  },
+  "abilitiesAuthored": false,
+  "status": "independent sampling and native rendered review; artistic acceptance pending",
+  "reviewCamera": {
+    "orthographicScale": 3.0627377033233643,
+    "fit": "all sampled skinned geometry across every required role"
+  }
+}

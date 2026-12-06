@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 #include "Misc/AutomationTest.h"
+#include "CultMatchBalance.h"
 #include "CultAutomationPIE.h"
 #include "CultUlhuGameInstance.h"
 #include "UI/CultCharacterSelectWidget.h"
@@ -94,14 +95,14 @@ struct FCultCharacterSelectionTestAccess {
   for(int Slot=0;Slot<3;++Slot) {
    T->TestEqual(TEXT("Selected ability name matches original source"),Menu->AbilityNames_[Slot]->GetText().ToString(),FString(UTF8_TO_TCHAR(Spells[Slot]->name.c_str())));
    const auto Meta=Menu->AbilityMeta_[Slot]->GetText().ToString();
-   T->TestTrue(TEXT("Ability cooldown and stamina match source values"),Meta.Contains(FString::Printf(TEXT(" / %gs /"),double(Spells[Slot]->cooldownSec)))&&Meta.Contains(FString::Printf(TEXT("/ %g STAMINA"),double(Spells[Slot]->staminaCost))));
+   T->TestTrue(TEXT("Ability displays the authored cooldown without a stamina cost"),Meta.Contains(FString::Printf(TEXT(" / %gs COOLDOWN"),double(Spells[Slot]->cooldownSec)))&&!Meta.Contains(TEXT("STAMINA")));
    if(Mode==ECultPlayMode::Domination&&Spells[Slot]->effectKind=="summon") T->TestTrue(TEXT("Domination explains its existing invocation strike"),Meta.Contains(TEXT("AREA STRIKE")));
    if(Mode!=ECultPlayMode::FreeRoam&&Spells[Slot]->effectKind=="heal") T->TestTrue(TEXT("Competitive healing explains its hero-only target rule"),Meta.Contains(TEXT("ALLIED HEROES")));
   }
-  T->TestTrue(TEXT("Health display respects source versus competitive normalization"),Menu->DetailStats_->GetText().ToString().Contains(FString::Printf(TEXT(" / HP %.0f /"),Mode==ECultPlayMode::FreeRoam?Definition.maxHp:100.f)));
+  T->TestTrue(TEXT("Health display uses the selected mode's budget"),Menu->DetailStats_->GetText().ToString().Contains(FString::Printf(TEXT(" / HP %.0f /"),CultMatchBalance::HeroHealth(Mode,Definition.maxHp))));
   if(Mode==ECultPlayMode::Dotgoo&&Roster[Index].Id==TEXT("cthulhu_avatar")) {
    T->TestEqual(TEXT("MOBA Cthulhu explains the actual alternate attack"),Menu->AbilityNames_[3]->GetText().ToString(),FString(TEXT("Minion Sling")));
-   T->TestTrue(TEXT("Minion sling shows its actual cooldown"),Menu->AbilityMeta_[3]->GetText().ToString().Contains(TEXT("20s")));
+   T->TestTrue(TEXT("Minion sling shows its actual cooldown"),Menu->AbilityMeta_[3]->GetText().ToString().Contains(TEXT("13s")));
   } else T->TestEqual(TEXT("Alternate attack name matches original source"),Menu->AbilityNames_[3]->GetText().ToString(),FString(UTF8_TO_TCHAR(Definition.rightClick.name.c_str())));
   T->TestTrue(TEXT("Belief guidance appears only in Free Roam"),Menu->ModeHint_->GetText().ToString().Contains(TEXT("beliefs"))==(Mode==ECultPlayMode::FreeRoam));
  }

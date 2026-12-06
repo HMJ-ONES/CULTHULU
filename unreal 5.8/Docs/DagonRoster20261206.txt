@@ -1,0 +1,42 @@
+Dagon / Domination roster checkpoint
+Checkpoint identifier retained from dispatch: DagonRoster20261206.
+
+Implemented scope
+- Only Domination Dagon F Tidal Surge opts into bTideCrest; default false, replicated InitialOnly. Requires exact character, Slot 1, tidal_surge and Bolt. Other attacks/modes keep original collision and presentation branches.
+- One fixed oriented box: depth 45, lateral 105, height 45 cm half-extents (90 x 210 x 90 cm full). Its longitudinal axis follows original aim pitch. Lateral axis follows world up crossed with aim; finite zero/vertical fallback. No physics expansion at spawn, second projectile, AOE, status, displacement or delayed damage.
+- The same Collision and SweepRotation feed visibility sweeps and hostile chaos-shield queries. Existing rock guards use that accepted visibility sweep. Existing body blocking, Struck set, hit callback, evade/damage resolver and destruction logic remain unchanged.
+- A second conservative environment-only sphere sweep retains the original 85 cm wall/floor/lip stopping margin. Live bodies and shields/guards are ignored ONLY by this conservative query, never by the true crest/shield sweep. Sorted contact times prevent passing earlier world cover. Consequently floor/wall clearance remains conservative; this does not promise a narrower environment clearance benefit.
+- Presentation reuses the existing attack visual component, Engine BasicShapes Cube and existing Tide material/filaments/contact FX: low broad envelope, same orientation, existing charge/fade. No additional actors, components, draw sections, textures, lights or downloaded assets. Charging visual grows; physical extents are fixed. A visible authored water-surface crest is NOT claimed: this is an envelope-matched material/mesh treatment requiring later visual review.
+- Preserved original direction, origin, 3500 competitive F base speed and common multipliers, .28 release, range, flight/fade, damage and cooldown. Riptide Fan name, three directions and 4800 competitive base speed unchanged. LMB/Q/R gameplay unchanged in every mode.
+
+Motion / actual asset evidence
+- Live registry remains skeletal ReviewedMotion_v006, authored contact .44. No model, registry, source clip or provenance edits.
+- F-only dagon_crest role reuses existing melee_3. AuthorDagonMotion.py actually raises both hands, gathers, reaches forward and settles; it has no authored cast role. Smooth phase remap reaches authored .44 at the real F playback contact, then recovers to ready. Dash/falling/flight/incapacitation retain priority. No new root movement, hit origin, control lock or invented jaw bone.
+- FP adds small F-only gather/exhale framing to existing extracted skeletal sections. Heavy preparation expressions, anatomical side correction and camera Y placement remain unchanged. Existing Dagon torso separation untouched. No camera change, extra remote limbs or claim that mouth animation was authored.
+- No selection text/control changes were necessary.
+
+Exact files
+Modified: Source/CultUlhu/Private/CultKitSpatial.cpp
+Modified: Source/CultUlhu/Private/CultSkillAttack.cpp
+Modified: Source/CultUlhu/Public/CultSkillAttack.h
+Modified: Source/CultUlhu/Private/CultAttackPresentation.cpp
+Modified: Source/CultUlhu/Private/CultCharacterModel.cpp
+Modified: Source/CultUlhu/Private/CultFirstPersonView.cpp
+Added: Source/CultUlhu/Private/CultDagonCrest.h
+Added: Source/CultUlhu/Private/CultDagonPolicy.h
+Added: Tests/DagonOffline.cpp
+Added: Tests/test_dagon_roster.py
+Added: Docs/DagonRoster20261206.txt
+
+Offline verification
+- 362-file pre-edit Source/Config/Tests hash baseline: only six intended existing files changed. Six before copies and scoped diffs saved under Saved/DagonRoster20261206.
+- Dagon native policy: 29659 assertions, including yaw/pitch basis orthogonality, lateral vs vertical/depth boundaries, finite zero/vertical/nonfinite fallback, monotonic contact remap and pose windows.
+- Prior native kernels passed: Cthulhu 3437, Bokrug 3037, Hastur 5041, Sghllor 12036, TwinAcid 185. Total 53395 assertions. Historical whole-tree checkpoint guards were not rerun as current scope tests.
+- Source guards verify exact mode/slot defaults, shared shield geometry, sorted conservative stopping query, unchanged accepted-hit/destruction path and Tick, original evasion resolver, .28 windup and both prior Dagon speed values, actual .44 mesh binding and FP Heavy/hand-side invariants.
+- Canonical validator and existing offline first-person hand test passed before the incremental build.
+- One canonical CultUlhuEditor Win64 Development incremental build succeeded, exit 0, 318.14 seconds, 57 actions, no corrective retry. Module mtime advanced from 1796523374888424000 to 1796524278927372200 ns; module_updated true. UBA reported some action-result store tasks did not succeed, but compilation/link/metadata succeeded.
+- Saved-local TEMP/TMP/UBA_ROOT, explicit -UBARootDir, -NoUBA, -MaxParallelActions=1; finite 480-second wrapper. No engine process launched. Get-Process editor check showed none; richer CIM process inventory was unavailable, and no process was stopped.
+- Build evidence: Saved/DagonRoster20261206/compile_only_result.json, compile_only.log and RunCompile.py. Offline evidence: offline_result.json. Added policy/adapter/test source totals 7830 bytes; new asset bytes zero.
+
+Evidence limits
+Native tests cover portable geometry/pose math, not Unreal collision. Wall/shield/dodge/one-shot behavior is checked by source contracts, not a live physics simulation. Actual shallow-angle wall contact, jumping over crest, shield seam handling, client corrections, replicated cue arrival, FP reticle clearance, cloth/body feel and rendered quality remain unverified. No editor/game/PIE/commandlet, networking, captures or playtest performed. No comparative fun/balance claim. New assets: zero bytes. Existing compiled module is the sole local build output; no package/push/merge/publication. Stop after Dagon; next review should check this F encounter in both views and with cover/vertical escape before further tuning.

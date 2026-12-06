@@ -1,4 +1,5 @@
 #include "CultWorldDirector.h"
+#include "CultReplicatedBody.h"
 #include "CultStructurePlacement.h"
 #include "CultActorLabels.h"
 #include "ProfilingDebugging/CsvProfiler.h"
@@ -39,9 +40,9 @@ ACultPopulation* PersonAt(UWorld* W,FVector Ground) {
  if(W->OverlapBlockingTestByChannel(P,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(42,88),Q)) return nullptr;
  FActorSpawnParameters Params; Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn; return W->SpawnActor<ACultPopulation>(P,FRotator::ZeroRotator,Params);
 } }
-ACultWorldDirector::ACultWorldDirector() { PrimaryActorTick.bCanEverTick=true; }
+ACultWorldDirector::ACultWorldDirector() { bReplicates=true; bAlwaysRelevant=true; CreateDefaultSubobject<UCultReplicatedBody>(TEXT("NetworkBody")); PrimaryActorTick.bCanEverTick=true; }
 ACultWorldDirector* ACultWorldDirector::Find(UWorld* W) { for(TActorIterator<ACultWorldDirector> It(W);It;++It) return *It; return nullptr; }
-void ACultWorldDirector::BeginPlay() { Super::BeginPlay(); State_=new FState; InitializeFaith(); if(ACultMatchDirector::IsMatch(GetWorld())) { return; } for(TActorIterator<ACultPopulation> It(GetWorld());It;++It) if(It->IsCultist()) Register(*It); BuildTemples(); SpawnRivals(); for(int I=0;I<7;++I) NewCity(); PopulateSociety(); }
+void ACultWorldDirector::BeginPlay() { Super::BeginPlay(); State_=new FState; InitializeFaith(); if(!HasAuthority()) return; if(ACultMatchDirector::IsMatch(GetWorld())) { return; } for(TActorIterator<ACultPopulation> It(GetWorld());It;++It) if(It->IsCultist()) Register(*It); BuildTemples(); SpawnRivals(); for(int I=0;I<10;++I) NewCity(); PopulateSociety(); }
 void ACultWorldDirector::EndPlay(const EEndPlayReason::Type R) { delete State_; State_=nullptr; Super::EndPlay(R); }
 cultulhu::EventBus& ACultWorldDirector::Bus(int32 F) { return State_->Faiths[FMath::Clamp(F,0,2)]->Bus; }
 cultulhu::BeliefSystem& ACultWorldDirector::Beliefs(int32 F) { return State_->Faiths[FMath::Clamp(F,0,2)]->Beliefs; }
@@ -95,10 +96,10 @@ void ACultWorldDirector::BuildTemples()
 void ACultWorldDirector::NewCity()
 {
  if(!State_ || CityCount()>=12) return;
- const TArray<FVector> Founding={FVector(18000,8000,0),FVector(-30000,-18000,0),FVector(45000,-12000,0),FVector(65000,35000,0),FVector(-65000,35000,0),FVector(8000,70000,0),FVector(-15000,-65000,0)};
+ const TArray<FVector> Founding={FVector(18000,8000,0),FVector(-30000,-18000,0),FVector(45000,-12000,0),FVector(65000,35000,0),FVector(-65000,35000,0),FVector(8000,70000,0),FVector(-15000,-65000,0),FVector(-155000,-125000,0),FVector(155000,125000,0),FVector(120000,-150000,0)};
  FVector Center; bool Valid=false;
  for(int Try=0;Try<100;++Try) {
-  FVector C=State_->Cities.size()<size_t(Founding.Num())?Founding[State_->Cities.size()]+FVector(State_->Random.FRandRange(-3000.f,3000.f),State_->Random.FRandRange(-3000.f,3000.f),0):FVector(State_->Random.FRandRange(-140000.f,140000.f),State_->Random.FRandRange(-140000.f,140000.f),0);
+  FVector C=State_->Cities.size()<size_t(Founding.Num())?Founding[State_->Cities.size()]+FVector(State_->Random.FRandRange(-3000.f,3000.f),State_->Random.FRandRange(-3000.f,3000.f),0):FVector(State_->Random.FRandRange(-ACultLivingLandscape::Extent*.82f,ACultLivingLandscape::Extent*.82f),State_->Random.FRandRange(-ACultLivingLandscape::Extent*.82f,ACultLivingLandscape::Extent*.82f),0);
   if(!Ground(C,Center)) continue; bool Clear=true;
   for(auto& Town:State_->Cities) if(FVector::Dist2D(Town.Center,Center)<14000) Clear=false;
   for(auto& Temple:State_->Temples) if(FVector::Dist2D(Temple,Center)<20000) Clear=false;
@@ -139,14 +140,14 @@ void ACultWorldDirector::NewCity()
   UE_LOG(LogTemp,Log,TEXT("[CultUlhu] Clustered settlement: %d buildings, %d residents near %s"),Used.Num(),Residents,*Center.ToString());
  }
 }
-int32 ACultWorldDirector::CityCount() const { int N=0; if(State_) for(auto& C:State_->Cities) { for(auto& B:C.Buildings) if(B.IsValid()&&!B->IsDestroyed()) { ++N; break; } } return N; }
+int32 ACultWorldDirector::CityCount() const { if(!HasAuthority()) return State_?State_->RemoteCities:0; int N=0; if(State_) for(auto& C:State_->Cities) { for(auto& B:C.Buildings) if(B.IsValid()&&!B->IsDestroyed()) { ++N; break; } } return N; }
 void ACultWorldDirector::AdvancePopulation()
 {
  if(!State_) return; int Civs=0,Beasts=0;
  for(TActorIterator<ACultPopulation> It(GetWorld());It;++It) if(!It->IsCultist()) ++Civs;
  for(TActorIterator<ACultFeralBeast> It(GetWorld());It;++It) if(!It->IsDead()) ++Beasts;
- FVector P; if(Civs<100 && Ground(FVector(State_->Random.FRandRange(-145000.f,145000.f),State_->Random.FRandRange(-145000.f,145000.f),0),P)) PersonAt(GetWorld(),P);
- if(Beasts<36 && Ground(FVector(State_->Random.FRandRange(-145000.f,145000.f),State_->Random.FRandRange(-145000.f,145000.f),0),P)) {
+ FVector P; if(Civs<100 && Ground(FVector(State_->Random.FRandRange(-ACultLivingLandscape::Extent*.85f,ACultLivingLandscape::Extent*.85f),State_->Random.FRandRange(-ACultLivingLandscape::Extent*.85f,ACultLivingLandscape::Extent*.85f),0),P)) PersonAt(GetWorld(),P);
+ if(Beasts<36 && Ground(FVector(State_->Random.FRandRange(-ACultLivingLandscape::Extent*.85f,ACultLivingLandscape::Extent*.85f),State_->Random.FRandRange(-ACultLivingLandscape::Extent*.85f,ACultLivingLandscape::Extent*.85f),0),P)) {
   const TArray<FString> Names={TEXT("skittering_ghoul"),TEXT("charnel_imp"),TEXT("pale_wight"),TEXT("ossified_brute")}; FTransform T(P+FVector(0,0,100)); auto* B=GetWorld()->SpawnActorDeferred<ACultFeralBeast>(ACultFeralBeast::StaticClass(),T,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn); B->SetSpecies(Names[State_->Random.RandRange(0,3)]); B->FinishSpawning(T); }
  SpawnRivals();
 }
@@ -179,6 +180,8 @@ void ACultWorldDirector::FactionOrder(int Faction,const FString& Verb,FVector Po
 FString ACultWorldDirector::Execute(int32 Action,AActor* Target,FVector Point)
 {
  if(!State_) return TEXT("The cult is unavailable"); using A=cultulhu::MenuAction; using D=cultulhu::DirectiveType; A Order=static_cast<A>(Action); if(Order==A::Cancel) return TEXT("");
+ if(Action>=ExploreRegion&&Action<=RaidRegion) return RegionOrder(Action,Point);
+ if(Action>=RestFollowers&&Action<=PunishCultist) return FaithOrder(Action,Target,Point);
  if(Action>=100||Order==A::Follow||Order==A::AttackTarget||Order==A::RaidAt||Order==A::MoveTo||Order==A::ScoutAt||Order==A::BuildAt||Order==A::BuildAltarAt||Order==A::CaptureOrder||Order==A::ConvertOrder) return PlayerOrder(Action,Target,Point);
  auto& F=*State_->Faiths[0];
  if(Order==A::RitualSacrifice) { auto Outcome=F.Commands.issueCommand(D::MassSacrifice,CP(Point)); if(Outcome.outcome==cultulhu::CommandOutcome::Refused||Outcome.outcome==cultulhu::CommandOutcome::SparksInsurrection) return UTF8_TO_TCHAR(Outcome.detail.c_str()); return FaithAction(TEXT("Sacrifice"),Target,Point); }
@@ -190,7 +193,7 @@ FString ACultWorldDirector::Execute(int32 Action,AActor* Target,FVector Point)
 void ACultWorldDirector::Tick(float Dt)
 {
  CSV_SCOPED_TIMING_STAT(CultRuntime, WorldTick);
- Super::Tick(Dt); if(!State_) return;
+ Super::Tick(Dt); if(!HasAuthority()) return; if(!State_) return;
  if(ACultMatchDirector::IsMatch(GetWorld())) return; // Beliefs and exertion are Free Roam only.
 
  { CSV_SCOPED_TIMING_STAT(CultRuntime, FaithTick); TickFaith(Dt); }
@@ -252,7 +255,7 @@ void ACultWorldDirector::Tick(float Dt)
    for(TActorIterator<ACultUlhuPlayerPawn> It(GetWorld());It;++It) if(AtWar(F,It->GetFaction())) { float D=FVector::Dist2D(It->GetActorLocation(),Bot->GetActorLocation()); if(D<Best) { Best=D; Enemy=*It; } }
    for(TActorIterator<ACultPopulation> It(GetWorld());It;++It) if(AtWar(F,It->GetFaction())) { float D=FVector::Dist2D(It->GetActorLocation(),Bot->GetActorLocation()); if(D<Best) { Best=D; Enemy=*It; } }
    for(TActorIterator<ACultFeralBeast> It(GetWorld());It;++It) if(!It->IsDead()) { float D=FVector::Dist2D(It->GetActorLocation(),Bot->GetActorLocation()); if(D<Best&&D<12000) { Best=D; Enemy=*It; } }
-   if(Enemy) { if(Bot->GetBotAim()!=Enemy) FactionOrder(F,TEXT("Attack"),Enemy->GetActorLocation(),Enemy); Bot->SetBotAim(Enemy); if(Best<9000) { Bot->AbilityQ(); Bot->AbilityF(); Bot->AbilityR(); if(Best<2500) Bot->Smash(); } }
+   if(Enemy) { if(Bot->GetBotAim()!=Enemy) FactionOrder(F,TEXT("Attack"),Enemy->GetActorLocation(),Enemy); Bot->SetBotAim(Enemy); if(Best<9000) { Bot->AbilityQ(); Bot->AbilityF(); Bot->AbilityR(); if(Bot->PrimaryInReach(Enemy)) Bot->Smash(); } }
    if(Timer<=0) {
     Timer=State_->Random.FRandRange(18.f,35.f); int Choice=State_->Random.RandRange(0,4); FVector Home=State_->Temples[F];
     if(Choice==0) {
@@ -278,6 +281,7 @@ void ACultWorldDirector::Tick(float Dt)
 }
 FString ACultWorldDirector::Status() const
 {
+ if(!HasAuthority()) return State_?State_->RemoteStatus:FString();
  if(!State_) return TEXT(""); auto& F=*State_->Faiths[0]; int Live=0; for(auto& P:State_->People) if(P.Faction==0&&P.Actor.IsValid()) ++Live;
  FString Creeds; for(auto B:F.Beliefs.active()) Creeds+=FString(UTF8_TO_TCHAR(cultulhu::beliefName(B)))+TEXT(" ");
  return FString::Printf(TEXT("Cultists %d | Risk %.0f%% | Power %.0f | Wars %d | New towns %d | %s"),Live,F.Cult.insurrectionRisk(),F.Power.value(),F.Wars.warCount(),CityCount(),*Creeds);

@@ -1,0 +1,261 @@
+{
+  "models": [
+    {
+      "model": "dagon",
+      "source_triangles": 1095375,
+      "source_bounds": [
+        -0.5861701369285583,
+        -0.6621642708778381,
+        0.009442450478672981,
+        0.4997619688510895,
+        0.48390141129493713,
+        1.9115228652954102
+      ],
+      "input_sha256": "e26df674b0cac709aa90435dd561425504c489b5a54be0b1580468fec2a92895",
+      "output": "assets/instant_meshes/remeshed/dagon_remeshed.obj",
+      "solver_face_goal": 7500,
+      "collapsed_zero_area_faces_removed": 89,
+      "orphan_vertices_removed": 36,
+      "raw_output_sha256": "02806660b7fae865600266fe7acf7a0c85a3bdb1649f55f34fd5abf74868155f",
+      "vertices": 21806,
+      "faces": 19029,
+      "quads": 19029,
+      "triangles_after_triangulation": 38058,
+      "bounds": [
+        -0.563932,
+        -0.657704,
+        0.0106638,
+        0.490876,
+        0.458039,
+        1.88393
+      ],
+      "bytes": 1106281,
+      "sha256": "0c5c3ae1bfd37b3ab3d65212d16d5a615e4e2a51d3be14d5e478edb12d4e8354",
+      "quality": {
+        "new_vertices_to_original": {
+          "mean": 3.639726272030871e-05,
+          "p95": 2.4103343321257853e-06,
+          "max": 0.01720978133380413,
+          "mean_percent_diagonal": 0.001472400276584973,
+          "p95_percent_diagonal": 9.750669891183953e-05,
+          "max_percent_diagonal": 0.6961975956978005
+        },
+        "original_surface_to_new": {
+          "mean": 0.008460452945222914,
+          "p95": 0.03151869419962167,
+          "max": 0.08296053111553192,
+          "mean_percent_diagonal": 0.34225577215260194,
+          "p95_percent_diagonal": 1.2750446211776698,
+          "max_percent_diagonal": 3.35605207179463
+        },
+        "surface_samples": 15000,
+        "topology": {
+          "boundary_edges": 6340,
+          "nonmanifold_interior_edges": 0,
+          "loose_vertices": 0,
+          "zero_area_faces": 0
+        },
+        "shape_check_passed": false
+      },
+      "blend": "assets/instant_meshes/remeshed/dagon_remeshed.blend",
+      "blend_bytes": 787653,
+      "comparison": "assets/instant_meshes/remeshed/dagon_comparison.png",
+      "blend_sha256": "a3db7124ef5f8e05a89a15c97406f41ce3cd3d87b7a6b21d575746e9d7462714"
+    },
+    {
+      "model": "cthulhu_avatar",
+      "source_triangles": 1532947,
+      "source_bounds": [
+        -0.5117146968841553,
+        -0.6186015009880066,
+        0.0010339024011045694,
+        0.5246688723564148,
+        0.5736002326011658,
+        1.9305733442306519
+      ],
+      "input_sha256": "4e4ef2f117ae470f686b3a34d4b581bf86f1587fc739a2f13db925652523878e",
+      "output": "assets/instant_meshes/remeshed/cthulhu_avatar_remeshed.obj",
+      "solver_face_goal": 10000,
+      "collapsed_zero_area_faces_removed": 216,
+      "orphan_vertices_removed": 71,
+      "raw_output_sha256": "2e7eae4872671e499077d315f7a4622e7bbd3f55142bc893da15d1f236985c34",
+      "vertices": 27128,
+      "faces": 22986,
+      "quads": 22986,
+      "triangles_after_triangulation": 45972,
+      "bounds": [
+        -0.494609,
+        -0.606521,
+        0.00492604,
+        0.51918,
+        0.571979,
+        1.88942
+      ],
+      "bytes": 1361366,
+      "sha256": "a366ad11854aa80f89a6809c1046b4272c518ad1b8b46ccb218366689a6a82de",
+      "quality": {
+        "new_vertices_to_original": {
+          "mean": 6.250099239135178e-05,
+          "p95": 2.732827283580262e-06,
+          "max": 0.019239967688918114,
+          "mean_percent_diagonal": 0.002506351850392035,
+          "p95_percent_diagonal": 0.00010958908741984997,
+          "max_percent_diagonal": 0.7715418071549748
+        },
+        "original_surface_to_new": {
+          "mean": 0.008946929188359796,
+          "p95": 0.03021821165457368,
+          "max": 0.06123840808868408,
+          "mean_percent_diagonal": 0.35878074361063905,
+          "p95_percent_diagonal": 1.211780290171179,
+          "max_percent_diagonal": 2.455720966270186
+        },
+        "surface_samples": 15000,
+        "topology": {
+          "boundary_edges": 9144,
+          "nonmanifold_interior_edges": 0,
+          "loose_vertices": 0,
+          "zero_area_faces": 0
+        },
+        "shape_check_passed": false
+      },
+      "blend": "assets/instant_meshes/remeshed/cthulhu_avatar_remeshed.blend",
+      "blend_bytes": 923284,
+      "comparison": "assets/instant_meshes/remeshed/cthulhu_avatar_comparison.png",
+      "blend_sha256": "a8057222fd7bf072e208aaae0c03ae494a40373fd9547f1341894250a4f41490"
+    },
+    {
+      "model": "nyarlathotep",
+      "source_triangles": 648390,
+      "source_bounds": [
+        -7.630360126495361,
+        -28.10930061340332,
+        -0.8354492783546448,
+        7.630030155181885,
+        4.726681232452393,
+        28.32472801208496
+      ],
+      "input_sha256": "67faf99ad5a46dc2f4b16094760e7576cd162e946a580cc421663595a5106f09",
+      "output": "assets/instant_meshes/remeshed/nyarlathotep_remeshed.obj",
+      "solver_face_goal": 6500,
+      "collapsed_zero_area_faces_removed": 0,
+      "orphan_vertices_removed": 0,
+      "raw_output_sha256": "b3ddf58caaba9fde5be452b893ac3be06ad8ce194dc9e536dccb5e260b1ef0c9",
+      "vertices": 25836,
+      "faces": 25813,
+      "quads": 25813,
+      "triangles_after_triangulation": 51626,
+      "bounds": [
+        -7.62312,
+        -28.0823,
+        -0.833985,
+        7.60621,
+        4.72553,
+        28.3123
+      ],
+      "bytes": 1335293,
+      "sha256": "7286ab398b4ce88f4b2afa9c5bc08cbd219ab3bfbf01778b8a343d574af93bfe",
+      "quality": {
+        "new_vertices_to_original": {
+          "mean": 6.24984416385006e-05,
+          "p95": 3.30831953760935e-05,
+          "max": 0.16080044209957123,
+          "mean_percent_diagonal": 0.0001344317628959994,
+          "p95_percent_diagonal": 7.11606907315477e-05,
+          "max_percent_diagonal": 0.34587561448228205
+        },
+        "original_surface_to_new": {
+          "mean": 0.006462196473588081,
+          "p95": 0.016746872104704366,
+          "max": 0.4859495759010315,
+          "mean_percent_diagonal": 0.013899938004047775,
+          "p95_percent_diagonal": 0.03602188280231262,
+          "max_percent_diagonal": 1.0452589929329665
+        },
+        "surface_samples": 15000,
+        "topology": {
+          "boundary_edges": 34,
+          "nonmanifold_interior_edges": 0,
+          "loose_vertices": 0,
+          "zero_area_faces": 0
+        },
+        "shape_check_passed": true
+      },
+      "blend": "assets/instant_meshes/remeshed/nyarlathotep_remeshed.blend",
+      "blend_bytes": 970049,
+      "comparison": "assets/instant_meshes/remeshed/nyarlathotep_comparison.png",
+      "blend_sha256": "29d42d9c66523157ad37080971bacca8d60e2eb3b2d4f7a0d85316354651bc6e"
+    },
+    {
+      "model": "yog_sothoth",
+      "source_triangles": 1516875,
+      "source_bounds": [
+        -0.4963299036026001,
+        -0.5598024129867554,
+        0.012287202291190624,
+        0.5213072896003723,
+        0.6170679926872253,
+        1.9148006439208984
+      ],
+      "input_sha256": "d3b0388368a9b2b75e81581fb8437435790e8482e4cf647641ceee13fc126d21",
+      "output": "assets/instant_meshes/remeshed/yog_sothoth_remeshed.obj",
+      "solver_face_goal": 10000,
+      "collapsed_zero_area_faces_removed": 4,
+      "orphan_vertices_removed": 6,
+      "raw_output_sha256": "49dba43f1b74a222b070bb4e3cfc065c58b3dcf12fc4bf78af6a879fcfacf0e7",
+      "vertices": 38083,
+      "faces": 37757,
+      "quads": 37757,
+      "triangles_after_triangulation": 75514,
+      "bounds": [
+        -0.49578,
+        -0.559286,
+        0.0126639,
+        0.521036,
+        0.616953,
+        1.91435
+      ],
+      "bytes": 2068585,
+      "sha256": "0bce813f676ef15dcde2ae49423ee515e10ebe81bcdd472ab6259018b2ad39e4",
+      "quality": {
+        "new_vertices_to_original": {
+          "mean": 6.432888210551821e-05,
+          "p95": 3.0764601888222404e-06,
+          "max": 0.015219763852655888,
+          "mean_percent_diagonal": 0.0026174690561091484,
+          "p95_percent_diagonal": 0.0001251776664389317,
+          "max_percent_diagonal": 0.6192748827854737
+        },
+        "original_surface_to_new": {
+          "mean": 0.0021343009860493958,
+          "p95": 0.009199832146987314,
+          "max": 0.07667393982410431,
+          "mean_percent_diagonal": 0.08684227993025116,
+          "p95_percent_diagonal": 0.37433070773154087,
+          "max_percent_diagonal": 3.1197754155027106
+        },
+        "surface_samples": 15000,
+        "topology": {
+          "boundary_edges": 1050,
+          "nonmanifold_interior_edges": 0,
+          "loose_vertices": 0,
+          "zero_area_faces": 0
+        },
+        "shape_check_passed": true
+      },
+      "blend": "assets/instant_meshes/remeshed/yog_sothoth_remeshed.blend",
+      "blend_bytes": 1431732,
+      "comparison": "assets/instant_meshes/remeshed/yog_sothoth_comparison.png",
+      "blend_sha256": "6764871f77090bcd75b3c20fd3c285fd77ccb77afaa93c0ffbe85b8259b6e4bd"
+    }
+  ],
+  "errors": [],
+  "untouched": [
+    "mi_go",
+    "yig"
+  ],
+  "already_lightweight": {
+    "shoggoths": 20302,
+    "nodens": 6260
+  }
+}

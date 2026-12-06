@@ -1,0 +1,72 @@
+NODENS AIRBORNE / HEIGHT CALIBRATION / SELECTION FRAMING - 2026-12-03
+
+Actual implemented local changes
+Approved FREE [Trident] GameReady by BAMEN now replaces the original temporary
+trident in Nodens AirborneV2. CC-BY-4.0 source hash/metadata checked against the
+user's downloaded GLB. Exact attribution and derivative modifications appended to
+Content/CharacterModels/CREDITS.md. The NC Golden Trident remains unused.
+
+New reversible Nodens mesh has 45 joints: original rider, actual right-hand prop
+attachment, two wing joints and sixteen hip/knee joints for eight legs. Added
+sampled flap/gallop tracks to retained four-second rider Alert. Polygon-region
+weighting is provisional, not a professionally hand-painted rig. Source ground
+remains removed. 68490 triangles, six material sections, <=1024 textures.
+Source original model and published first assembly are retained on disk.
+
+Native visual code adds six local-cm hover amplitude and damped turn roll capped
+at 12 degrees, scaled by movement. Only the render actor banks; pawn/camera and
+collision remain unchanged. Flight loop continues during cast/jump states and
+is not reversed while moving backwards. No ability, damage or movement changes.
+
+Original character heights are preserved exactly against the original approved
+character-integration branch: 20 definitions, with release filtering unchanged.
+Yig remains canonically 24m; no arbitrary new roster sizes were invented.
+Concrete size bug: Yig, Bokrug, Rhan-Tegoth and Ghatanothoa retained incompatible
+reference_bounds from replaced models. Removed those obsolete calibrations and
+fixed their importers to clear stale calibration on replacement. Render-only
+meshes normalize to 180 local cm then inherit pawn's original HeightM/1.8 scale.
+Other existing calibrations and all models retained. Actual in-game heights
+still require measurement after linking and restart.
+
+Selection camera now centers on actual assembled model bounds, fits BOTH
+horizontal and vertical extent for the 512x256 target, leaves 25% framing margin
+and places camera beyond model depth. Removes fixed-origin/width-only framing.
+No selection controls or kit labels changed.
+
+Evidence
+Asset-only Unreal import exited 0. Saved-asset validation exited 0: 59843
+vertices, six materials, matching skeleton/clip, right-hand parenting and 18
+pegasi animation tracks. Five sampled hand poses finite and rotation changes.
+Offline GLB verifies normalized skin weights, actual weighted wing/leg geometry,
+finite poses and nonzero quarter-second deformation. Textured offline geometry
+review inspected the new trident assembly; it is not a game screenshot.
+Seven focused offline checks passed (original/new Nodens, user models, hand sides,
+Leviathan, sanctuary, seal-facing detail). Original sources/art preserved.
+
+Build blocker
+Canonical serial compile reached linking, then LNK1104: game window was holding
+UnrealEditor-CultUlhu.dll open. Existing module timestamp unchanged. Final loop
+continuity source edit also needs that final incremental compile. User asked to
+save/close the running game; nothing force-closed. Final module/desktop deployment
+is pending that link. Do not claim a completed build or tested game appearance.
+Failure log/result retained in Saved/NodensAirborne20261203/compile_module_locked*.
+No publication of this unlinked revision, no gameplay/PIE/multiplayer/FPS test.
+
+Next steps
+Close/save game; run Saved/NodensAirborne20261203/RunCompile.py with the known
+process-local TEMP/TMP and explicit writable UBA root wrapper. It is incremental,
+serial and bounded. Then reopen the existing Cult-Ulhu desktop shortcut. Check
+Nodens wings/legs/turns in both POVs, Yig beside Dagon, and all 16 card previews.
+Inspect thigh/wing-root transitions and cut hoof tips before declaring polish.
+
+Editable Blender source
+Content/CharacterModels/Authoring/NodensAirborne20261203.glb
+Import glTF 2.0 and save edits under a new filename. Previous authoring GLB retained.
+Metadata: Config/ApprovedNodensAirborne20261203.json. Current active binding is the
+versioned /Game/CultUlhu/Characters/UserSelections20261203/nodens/AirborneV2 path.
+
+Original user directions used
+Use BAMEN's trident for Nodens; pegasi gallop in air and flap wings; full model
+hovers and banks in turns; preserve original heights, fix oversized Yig and
+character selection previews. Earlier explicit requirement to remove pegasi
+base and preserve working systems remains honored.

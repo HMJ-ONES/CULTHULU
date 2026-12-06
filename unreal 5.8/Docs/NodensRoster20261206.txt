@@ -1,0 +1,40 @@
+Nodens / Domination roster checkpoint
+Checkpoint identifier retained from dispatch: NodensRoster20261206.
+
+Outcome: authorized PRESENTATION-ONLY fallback. Stamina refund NOT implemented.
+
+Concrete refund blocker
+- Live CommitAbility -> FCultKitRuntime::Cast -> LaunchSpatial does NOT spend stamina for Hunter's Wake, before or after launch. The 30 value exists only as character.def stamina_cost metadata. Cast contains no staminaCost/SpendStamina/Stamina.value operation. The live stamina API exposes spending and locomotion regeneration, not an existing capped authority refund operation.
+- Returning 8 would therefore award free stamina, not refund paid stamina. Adding a debit or hand-editing resources would violate this pass's preservation rules and Henrique's original instruction: "make abilities independent of stamina use. stamina should be used only for dashes and running." Later flight behavior is also preserved. No resource API, debit, cap, prediction or meter was added or changed.
+- No refund report, success credit or refund UI is shown. Refund-on-confirmed-damage / once / paid-cap / reselection eligibility is NOT implemented or claimed tested. All original hit/miss/dodge/guard behavior remains unchanged.
+
+Actual edits
+- Domination Nodens F only gains a small procession-body dip, lift to the unchanged real .5-second contact, and settle during original recovery. It composes on the existing mesh presentation transform, preserving authored AirborneV2 wing/rider/chariot loop, hover and actor turn banking. No root/capsule movement, collision, camera/aim origin, clip role or art change.
+- After a successful spatial launch, authority snapshots a COSMETIC committed variant for exact nodens / slot 1 / hunters_wake / GroundDisk / Domination. Uses actual planar velocity >= half original base walk speed, alignment >=.85 to locked aimed location, distance >= max(300 cm, 2 body radii), ground locomotion, no dash/incapacitation, and nonzero current movement acceleration aligned >=.5 with velocity. This is a restrained visual distinction, NOT a gameplay eligibility/refund signal. Forced/coasting velocity without matching locomotion intent does not qualify; this is not a comprehensive forced-motion detector and has no resource consequences.
+- Original base speed formula verified against Pawn: Def.moveSpeed*100*sqrt(CharScale)*(1.25*WalkIncrease), with CharScale equal to actor scale X. No facing/controller-pose inference and no persistent pursuit buff.
+- Existing motion multicast carries variant 1, without a new network field or event. F's basic accent is <=4 cm dip / 3 cm lift / 2 degrees; the qualified cosmetic accent is 1.25 times that (<=5 cm dip /3.75 cm lift /2.5 degrees). Actual pose evaluates the existing contact/duration clock and resets outside it. Death/incapacitation/dash/fall/flight suppresses the accent. Stationary F retains the same actual aimed disk gameplay.
+- Original warning and impact FX unchanged; no extra success/failure blast, status, light, actor, resource message or permanent HUD added. Domination F metadata clarifies AIMED ERUPTION / 0.5s IMPACT, not a refund promise.
+- LMB Abyssal Harpoon profile 6800 and RMB Abyssal Spear profile 8300, Q spell distinct from LMB, F disk/delay/radius/damage/aim and R untouched. Free Roam and DOTGOO unchanged.
+- Selected AirborneV2/SK_NodensProcession, existing Pegasus_1_Wing idle loop override, hover and bank code, bindings and provenance unchanged. FP file unchanged: no proven local rim/reins representation was established under no-render constraints, so no rider hands or unverified crop was invented. No claim of first-person anatomy completion.
+- lord_of_the_hunt remains definition metadata; no new passive/pursuit-speed binding added.
+
+Exact files
+Modified: Source/CultUlhu/Private/CultKitSpatial.cpp
+Modified: Source/CultUlhu/Private/CultCombatGesture.cpp
+Modified: Source/CultUlhu/Private/UI/CultCharacterSelectWidget.cpp
+Added: Source/CultUlhu/Private/CultNodensPolicy.h
+Added: Tests/NodensOffline.cpp
+Added: Tests/test_nodens_roster.py
+Added: Docs/NodensRoster20261206.txt
+
+Verification
+- Baseline covers 380 existing Source/Config/Tests files. Only three intended existing files changed; before copies and scoped diffs in Saved/NodensRoster20261206.
+- Nodens portable cosmetic policy passed 3026 assertions: ground/dash/disabled, speed/distance/alignment/locomotion-intent boundaries, degenerate/nonfinite cases, bounded dip/lift, exact contact and reset. These are cosmetic direction/pose tests, NOT stamina-refund tests.
+- Prior kernels passed: Hydra 71171, MiGo 2291, Ghatan 45461, Dagon 29659, Cthulhu 3437, Bokrug 3037, Hastur 5041, Sghllor 12036, TwinAcid 185. Total 175344 portable assertions.
+- Source guards verify all original LaunchSpatial construction/hit/gameplay before presentation timing unchanged, ResolveSpatial unchanged, exact F/id/mode/authority scope, actual acceleration/velocity sampling, original no-debit Cast path and absent refund API, honest mode-specific copy, AirborneV2 selected model, Pegasus loop, original hover/bank formulas. Entire Pawn/runtime/resource/model/FP/attack/profile files stay byte-identical through baseline.
+- Canonical validator and original offline first-person hand test passed before one incremental compile. Saved-local TEMP/TMP/UBA_ROOT, explicit -UBARootDir and -NoUBA, -MaxParallelActions=1, finite 480 seconds. No editor process found, none stopped.
+- One canonical CultUlhuEditor Win64 Development incremental compile succeeded, exit 0, 24.92 seconds, six actions, no retry. Module mtime advanced from 1796528427838679100 to 1796529436983111400 ns; module_updated true. UBA noted some action-result store tasks did not succeed; compilation/link/metadata succeeded.
+
+Evidence / limits
+Saved/NodensRoster20261206: offline_result.json (refund_implemented=false and blocker), before.json/copies, scoped diffs, RunCompile.py, compile_only.log and compile_only_result.json.
+No editor/game/PIE/commandlet, render, online match, viewport anatomy, physics/FX/performance or packet test. Visual procession clearance, both-view readability, committed cue consistency on guests and subjective feel remain unverified. No comparative fun claim. No assets/downloads/art overwrite, paid usage, resource edits, process stops, publish/push/merge or package. Stop at Nodens. A future pursuit gameplay payoff requires an explicitly chosen non-stamina design or a separately authorized change to free-ability policy; this pass does not invent either.

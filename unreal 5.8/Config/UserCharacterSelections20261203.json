@@ -1,0 +1,97 @@
+{
+  "approved_by": "Henrique, original messages December 3, 2026",
+  "characters": {
+    "rhan_tegoth": {
+      "title": "Spider Lizard creature 3D Model",
+      "creator": "joanatrevino816",
+      "source": "https://skfb.ly/pJOnq",
+      "license": "CC-BY-4.0",
+      "source_file": "Downloads/spider_lizard_creature_3d_model.glb",
+      "first_person_cache_policy": "retire_previous_source",
+      "replacement_path_prefix": "/Game/CultUlhu/Characters/UserSelections20261203/rhan_tegoth/SM_RhanSpider",
+      "animation_status": "source static; existing procedural presentation, no supplied rig/clips"
+    },
+    "yig": {
+      "title": "Lizardman gameready free",
+      "creator": "pashtetuser",
+      "source": "https://sketchfab.com/3d-models/lizardman-gameready-free-f88c7d0371d34cd9bbacecb52605279a",
+      "license": "CC-BY-4.0",
+      "source_file": "Downloads/lizardman_gameready_free.glb",
+      "first_person_cache_policy": "retire_previous_source",
+      "replacement_path_prefix": "/Game/CultUlhu/Characters/UserSelections20261203/yig/SK_YigLizardman",
+      "animation_status": "source skeleton and1.67s Take001 retained; provisional loop pending visual review"
+    },
+    "bokrug": {
+      "title": "Lamia Lizard",
+      "creator": "Gibril_Sanha",
+      "source": "https://skfb.ly/pPKWq",
+      "license": "CC-BY-4.0",
+      "source_file": "Downloads/lamia_lizard.glb",
+      "animation_status": "source static; existing procedural presentation, no supplied rig/clips"
+    },
+    "ghatanothoa": {
+      "title": "Lovecraft Cousin (low plinth removed)",
+      "creator": "alexalbinyana",
+      "source": "https://skfb.ly/op8NV",
+      "license": "CC-BY-4.0",
+      "source_file": "Downloads/lovecraft_cousin.glb",
+      "animation_status": "static; trimmed plinth and reduced topology, cut edge and seams need visual check",
+      "fallback_preserved": "Axinovium FREE Eldritch horror Inspired Creature"
+    },
+    "mother_hydra": {
+      "title": "Fishman",
+      "creator": "leoart",
+      "source": "https://sketchfab.com/3d-models/fishman-98fe3e1289b74ee292ede1f75f9b1c2b",
+      "license": "Sketchfab Standard (not CC-BY)",
+      "source_file": "Downloads/fishman.glb",
+      "distribution": "local licensed derivative; no standalone art publication",
+      "animation_status": "static source; procedural presentation only"
+    },
+    "nodens": {
+      "title": "Nodens - Abyssal Procession",
+      "sources": [
+        {
+          "file": "C:\\Users\\H\\Downloads\\pegasi_for_flying_chariot.glb",
+          "sha256": "c4d9e942120343a20e1dcc75c46cffbd239c5d89eb4470a01b5685867935ac3c",
+          "author": "Miniatures Collectors Club (https://sketchfab.com/miniatures.collectors.club)",
+          "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+          "source": "https://sketchfab.com/3d-models/pegasi-for-flying-chariot-ce24e03425104034923e96dc49ed8687",
+          "title": "Pegasi for Flying Chariot"
+        },
+        {
+          "file": "C:\\Users\\H\\Downloads\\roman_race_chariot.glb",
+          "sha256": "413c66105b6125d21ab832b2c27b9a3903579486dd94d623442259f09f1e34dc",
+          "author": "marquestomas.work (https://sketchfab.com/marquestomas.work)",
+          "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+          "source": "https://sketchfab.com/3d-models/roman-race-chariot-6423c7b7dd3d40558be92a1b7f65e9ac",
+          "title": "Roman Race Chariot"
+        },
+        {
+          "file": "C:\\Users\\H\\Downloads\\ancient_undead_egyptian_warrior_rigged_animated.glb",
+          "sha256": "92d8e704caba096cf64e3c016f3edd6d9366a01d5b4fdecabbeab9a4296c3c6d",
+          "author": "fabip (https://sketchfab.com/fabip)",
+          "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+          "source": "https://sketchfab.com/3d-models/ancient-undead-egyptian-warrior-rigged-animated-250d1e5c12ae413884813bb25860ef9d",
+          "title": "Ancient Undead Egyptian Warrior Rigged Animated"
+        },
+        {
+          "file": "C:\\Users\\H\\Downloads\\free_trident_gameready.glb",
+          "sha256": "3d597e20c64cd4cfd3d0282835365f77435addbd1068b2fe7610aa6f75a1cf24",
+          "author": "BAMEN (https://sketchfab.com/bamenwo05)",
+          "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+          "source": "https://sketchfab.com/3d-models/free-trident-gameready-ec8eceb10eb0461f997c9ee1f13ca9e6",
+          "title": "FREE [Trident] GameReady"
+        }
+      ],
+      "original_parts": [
+        "reins",
+        "collars",
+        "tow yoke"
+      ],
+      "excluded": "MightyPinecone Golden Trident CC-BY-NC-4.0 not imported or used",
+      "base_removed": true,
+      "animation_status": "Airborne V2: supplied rider Alert plus two wing and sixteen leg joints with original procedural gallop/flap tracks; game appearance unverified",
+      "prepared_sha256": "c8f5b82e4cba94d8d5ea108113754a39cdd70aa309e304a5d24de0402631a1f8"
+    }
+  }
+}

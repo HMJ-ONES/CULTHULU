@@ -1,0 +1,9 @@
+Publication checkpoint — roster and Domination update
+
+Desktop: Cult-Ulhu.lnk in the user's OneDrive desktop points to the canonical Unreal 5.8 project, L_MainMenu -game. Existing compiled UnrealEditor-CultUlhu.dll updated by the successful final combined build; no second copy, packaging or shortcut modification required. No game launched or gameplay verified in this publication pass.
+
+GitHub: source, configuration, tests, tools, documentation and eligible authored game assets are layered onto the live Nodens publication branch in a new codex/domination-roster-2026-12-06 branch. Working checkout and index are not reset or committed; no main merge.
+
+Exceptions: the locally selected Fishman Mother Hydra and derivatives are excluded from standalone GitHub redistribution under their recorded Sketchfab Standard License. The published registry omits that local-only binding (as did the prior published registry); local files remain unchanged. GitHub therefore does not reproduce that local Hydra appearance. Rejected/candidate raw download archives, raw GLB interchange, build caches, Saved, binaries and duplicate project folders are excluded. Existing remote files are retained. This is not a packaged public release or fresh-checkout certification.
+
+Validation: canonical project validator passed. Final roster compile exit 0, module updated. No new game/editor run, network match, visual or performance claim. Full reviewed manifest and publication results remain under Saved/PublishRoster20261206 locally.

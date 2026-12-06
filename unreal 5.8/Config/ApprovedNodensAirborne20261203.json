@@ -1,0 +1,322 @@
+{
+  "sources": [
+    {
+      "file": "C:\\Users\\H\\Downloads\\pegasi_for_flying_chariot.glb",
+      "sha256": "c4d9e942120343a20e1dcc75c46cffbd239c5d89eb4470a01b5685867935ac3c",
+      "author": "Miniatures Collectors Club (https://sketchfab.com/miniatures.collectors.club)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/pegasi-for-flying-chariot-ce24e03425104034923e96dc49ed8687",
+      "title": "Pegasi for Flying Chariot"
+    },
+    {
+      "file": "C:\\Users\\H\\Downloads\\roman_race_chariot.glb",
+      "sha256": "413c66105b6125d21ab832b2c27b9a3903579486dd94d623442259f09f1e34dc",
+      "author": "marquestomas.work (https://sketchfab.com/marquestomas.work)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/roman-race-chariot-6423c7b7dd3d40558be92a1b7f65e9ac",
+      "title": "Roman Race Chariot"
+    },
+    {
+      "file": "C:\\Users\\H\\Downloads\\ancient_undead_egyptian_warrior_rigged_animated.glb",
+      "sha256": "92d8e704caba096cf64e3c016f3edd6d9366a01d5b4fdecabbeab9a4296c3c6d",
+      "author": "fabip (https://sketchfab.com/fabip)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/ancient-undead-egyptian-warrior-rigged-animated-250d1e5c12ae413884813bb25860ef9d",
+      "title": "Ancient Undead Egyptian Warrior Rigged Animated"
+    },
+    {
+      "file": "C:\\Users\\H\\Downloads\\free_trident_gameready.glb",
+      "sha256": "3d597e20c64cd4cfd3d0282835365f77435addbd1068b2fe7610aa6f75a1cf24",
+      "author": "BAMEN (https://sketchfab.com/bamenwo05)",
+      "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+      "source": "https://sketchfab.com/3d-models/free-trident-gameready-ec8eceb10eb0461f997c9ee1f13ca9e6",
+      "title": "FREE [Trident] GameReady"
+    }
+  ],
+  "prepared": "Content/CharacterModels/Authoring/NodensAirborne20261203.glb",
+  "prepared_sha256": "c8f5b82e4cba94d8d5ea108113754a39cdd70aa309e304a5d24de0402631a1f8",
+  "triangles": 68490,
+  "pegasi_source_triangles": 985646,
+  "pegasi_base_faces_removed": 259740,
+  "base_plane_source_y": 0.36,
+  "parts": [
+    {
+      "name": "Pegasi0",
+      "triangles": 5871,
+      "bounds": [
+        [
+          0.7652721405029297,
+          0.35746472167968746,
+          1.3663938522338865
+        ],
+        [
+          2.373509645462036,
+          1.8214891343116761,
+          2.613961029052734
+        ]
+      ]
+    },
+    {
+      "name": "Pegasi1",
+      "triangles": 6028,
+      "bounds": [
+        [
+          0.5089855194091797,
+          0.2207543640136719,
+          1.2739242047071455
+        ],
+        [
+          1.1424903869628906,
+          2.024164894104004,
+          3.403007835149765
+        ]
+      ]
+    },
+    {
+      "name": "Pegasi2",
+      "triangles": 5361,
+      "bounds": [
+        [
+          0.3057537078857422,
+          0.2224938659667969,
+          1.281067657470703
+        ],
+        [
+          1.120692253112793,
+          2.02454541015625,
+          3.3576705932617186
+        ]
+      ]
+    },
+    {
+      "name": "Pegasi3",
+      "triangles": 4815,
+      "bounds": [
+        [
+          0.09841775894165039,
+          0.22039196777343753,
+          1.391163635253906
+        ],
+        [
+          0.8648948669433594,
+          2.058585968494415,
+          2.916851806640625
+        ]
+      ]
+    },
+    {
+      "name": "Pegasi4",
+      "triangles": 4167,
+      "bounds": [
+        [
+          -1.0299301147460938,
+          0.31755039978027344,
+          0.8964927673339842
+        ],
+        [
+          0.3675060272216797,
+          2.0521600036621095,
+          2.876946601271629
+        ]
+      ]
+    },
+    {
+      "name": "Pegasi5",
+      "triangles": 5159,
+      "bounds": [
+        [
+          -1.7796735763549805,
+          0.22082684326171878,
+          0.8893254756927489
+        ],
+        [
+          -0.49233341217041016,
+          2.029256561279297,
+          2.937725830078125
+        ]
+      ]
+    },
+    {
+      "name": "Pegasi6",
+      "triangles": 6489,
+      "bounds": [
+        [
+          -2.3744885683059693,
+          0.31610081481933594,
+          0.8988344132900237
+        ],
+        [
+          -0.4903855323791504,
+          2.0868327169418337,
+          2.942292022705078
+        ]
+      ]
+    },
+    {
+      "name": "Pegasi7",
+      "triangles": 5493,
+      "bounds": [
+        [
+          -0.7131233215332031,
+          0.22137043762207034,
+          0.9101188659667967
+        ],
+        [
+          -0.3009239286184311,
+          2.087566116333008,
+          3.034829449653625
+        ]
+      ]
+    },
+    {
+      "name": "Pegasi8",
+      "triangles": 3791,
+      "bounds": [
+        [
+          -0.4601707458496094,
+          0.22437832641601566,
+          0.702077943086624
+        ],
+        [
+          0.19322967529296875,
+          2.0075281887054444,
+          2.504952239990234
+        ]
+      ]
+    },
+    {
+      "name": "Chariot0",
+      "triangles": 10682,
+      "bounds": [
+        [
+          -0.9432816522598266,
+          0.2200012836425781,
+          -1.8471714508056643
+        ],
+        [
+          0.9429207067489624,
+          1.3118624103515626,
+          2.21420986328125
+        ]
+      ]
+    },
+    {
+      "name": "UndeadRider",
+      "triangles": 10000,
+      "bounds": [
+        [
+          -0.4529267955498367,
+          0.6355066831158778,
+          -2.9860000369209656
+        ],
+        [
+          0.40292687794729576,
+          1.0044930204261655,
+          -1.150000094598696
+        ]
+      ]
+    },
+    {
+      "name": "BAMENTrident",
+      "triangles": 318,
+      "bounds": [
+        [
+          -0.5530275863151397,
+          1.3064364932894876,
+          -1.0632443521701784
+        ],
+        [
+          -0.2010996514991293,
+          3.2264364932894876,
+          -0.9917659790513035
+        ]
+      ]
+    },
+    {
+      "name": "Rein-1",
+      "triangles": 60,
+      "bounds": [
+        [
+          -0.8357073292361106,
+          1.104000142425416,
+          -1.2447546649887538
+        ],
+        [
+          0.40188460791593406,
+          1.8567277397448894,
+          2.623921990453239
+        ]
+      ]
+    },
+    {
+      "name": "HorseCollar-1",
+      "triangles": 76,
+      "bounds": [
+        [
+          -1.0732214702708434,
+          1.067052953938986,
+          2.5252685024354418
+        ],
+        [
+          -0.5667785297291568,
+          1.486,
+          2.696
+        ]
+      ]
+    },
+    {
+      "name": "Rein1",
+      "triangles": 60,
+      "bounds": [
+        [
+          -0.04595492691613162,
+          1.104000142425416,
+          -1.2433924110060934
+        ],
+        [
+          0.8357073292361106,
+          1.8567277397448894,
+          2.623921990453239
+        ]
+      ]
+    },
+    {
+      "name": "HorseCollar1",
+      "triangles": 76,
+      "bounds": [
+        [
+          0.5667785297291568,
+          1.067052953938986,
+          2.5252685024354418
+        ],
+        [
+          1.0732214702708434,
+          1.486,
+          2.696
+        ]
+      ]
+    },
+    {
+      "name": "TowYoke",
+      "triangles": 44,
+      "bounds": [
+        [
+          -0.9518930595268781,
+          0.9349999999999999,
+          1.7550000000000001
+        ],
+        [
+          0.9518930595268781,
+          1.064960163763355,
+          1.845
+        ]
+      ]
+    }
+  ],
+  "material_sections": 6,
+  "joints": 45,
+  "clips": 1,
+  "trident_right_hand_node": 26,
+  "limits": "Provisional region-weighted pegasi wings and two-joint legs; supplied rider Alert retained. No game/visual motion certification; hoof edges, texture seams and deformation transitions need art review.",
+  "articulated_pegasi_bones": 18
+}

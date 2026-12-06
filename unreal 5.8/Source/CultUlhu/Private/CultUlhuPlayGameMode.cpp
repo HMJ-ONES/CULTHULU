@@ -1,12 +1,15 @@
 #include "CultUlhuPlayGameMode.h"
+#include "CultMatchSpawn.h"
 // CULT-ULHU play game mode implementation.
 #include "CultActorLabels.h"
 #include "CultWildsPresentation.h"
+#include "CultSceneLighting.h"
 
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
 
 #include "CultUlhuGameInstance.h"
+#include "CultLobbySubsystem.h"
 #include "CultUlhuPlayerPawn.h"
 #include "CultUlhuPlayerController.h"
 #include "CultPlayHUD.h"
@@ -44,16 +47,6 @@ void ACultUlhuPlayGameMode::InitGame(const FString& MapName,const FString& Optio
  if(!MapName.Contains(TEXT("L_DarkWilds"))) return;
  // A fixed sky environment keeps moving creatures readable in the vessel's shadow.
  // Capturing the runtime blockout can otherwise produce nearly black ambient light.
- auto* Ambient=LoadObject<UTextureCube>(nullptr,TEXT("/Engine/MapTemplates/Sky/DaylightAmbientCubemap.DaylightAmbientCubemap"));
- bool HasSky=false;
- auto ConfigureSky=[&](USkyLightComponent* Sky) {
-  HasSky=true; Sky->SetMobility(EComponentMobility::Movable);
-  if(Ambient) {
-   Sky->SetRealTimeCaptureEnabled(false); Sky->SourceType=SLS_SpecifiedCubemap;
-   Sky->SetCubemap(Ambient); Sky->SetIntensity(.10f); Sky->SetLightColor(FLinearColor(.72f,.82f,1.f));
-   Sky->SetLowerHemisphereColor(FLinearColor(.025f,.035f,.055f));
-  } else Sky->SetRealTimeCaptureEnabled(true);
- };
  // Runtime replacement keeps the authored level and all imported art recoverable.
  for(TActorIterator<AActor> It(GetWorld());It;++It) {
   if(It->IsA<AReflectionCapture>()) { It->Destroy(); continue; }
@@ -63,13 +56,12 @@ void ACultUlhuPlayGameMode::InitGame(const FString& MapName,const FString& Optio
   for(auto* C:Components) { C->SetVisibility(false); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
   TArray<UTextRenderComponent*> Labels; It->GetComponents(Labels); for(auto* Label:Labels) Label->SetVisibility(false);
   TArray<ULightComponent*> Lights; It->GetComponents(Lights); for(auto* Light:Lights) Light->SetMobility(EComponentMobility::Movable);
-  TArray<USkyLightComponent*> Skies; It->GetComponents(Skies); for(auto* Sky:Skies) ConfigureSky(Sky);
   if(It->IsA<APlayerStart>()) It->SetActorLocation(FVector(0,0,2000));
  }
- if(!HasSky) if(auto* Sky=GetWorld()->SpawnActor<ASkyLight>()) ConfigureSky(Sky->GetLightComponent());
+ CultSceneLighting::Ambient(GetWorld(),.10f,FLinearColor(.72f,.82f,1.f));
  if(auto* GI=Cast<UCultUlhuGameInstance>(GetGameInstance())) if(GI->SelectedMode!=ECultPlayMode::FreeRoam) { ACultMatchDirector::BuildArena(GetWorld(),GI->SelectedMode); return; }
  CultWildsPresentation::Apply(GetWorld());
- auto* Land=GetWorld()->SpawnActor<ACultLivingLandscape>(); Land->Generate(FMath::Rand());
+ auto* Land=GetWorld()->SpawnActor<ACultLivingLandscape>(); auto* GI=Cast<UCultUlhuGameInstance>(GetGameInstance()); Land->Generate(GI?GI->FreeRoamSeed:FMath::Rand());
 }
 
 void ACultUlhuPlayGameMode::BeginPlay()
@@ -106,7 +98,7 @@ void ACultUlhuPlayGameMode::BeginPlay()
     It->SetActorEnableCollision(false); TArray<UStaticMeshComponent*> Parts; It->GetComponents(Parts);
     for(auto* C:Parts) { C->SetVisibility(false); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); }
    }
-   GetWorld()->SpawnActor<ACultWorldDirector>(); if(ACultMatchDirector::IsMatch(GetWorld())) GetWorld()->SpawnActor<ACultMatchDirector>(); else PopulateCultWilds(GetWorld()); }));
+   GetWorld()->SpawnActor<ACultWorldDirector>(); if(ACultMatchDirector::IsMatch(GetWorld())) { GetWorld()->SpawnActor<ACultMatchDirector>(); if(auto* G=Cast<UCultUlhuGameInstance>(GetGameInstance())) if(G->HostedRoomLobby) G->ShowHostedRoomLobby(); } else { PopulateCultWilds(GetWorld()); if(auto* G=Cast<UCultUlhuGameInstance>(GetGameInstance())) G->BeginFreeRoamSession(); } }));
 }
 
 AActor* ACultUlhuPlayGameMode::ChoosePlayerStart_Implementation(AController* Player)
@@ -133,5 +125,24 @@ APawn* ACultUlhuPlayGameMode::SpawnDefaultPawnFor_Implementation(
 {
 	if (GetWorld() && GetWorld()->GetName().Contains(TEXT("L_MainMenu")))
 		return nullptr;
-	return Super::SpawnDefaultPawnFor_Implementation(NewPlayer, StartSpot);
+ if(auto* G=Cast<UCultUlhuGameInstance>(GetGameInstance())) if(G->HostedRoomLobby&&NewPlayer&&NewPlayer->IsLocalController()) return nullptr;
+	if(auto* G=Cast<UCultUlhuGameInstance>(GetGameInstance())) {
+  FTransform Transform=StartSpot?StartSpot->GetActorTransform():FTransform(FVector(0,0,2500));
+  if(G->SelectedMode!=ECultPlayMode::FreeRoam) Transform=FTransform(FRotator::ZeroRotator,CultMatchSpawn::Feet(G->SelectedMode,0)+FVector(0,0,2000));
+  if(G->SelectedMode==ECultPlayMode::FreeRoam&&GetWorld()->GetNetMode()==NM_ListenServer) for(FConstPlayerControllerIterator It=GetWorld()->GetPlayerControllerIterator();It;++It) if(auto* Other=It->Get()) if(Other!=NewPlayer&&Other->GetPawn()) { Transform.SetLocation(Other->GetPawn()->GetActorLocation()+FVector(0,5000,0)); break; }
+  auto* Body=GetWorld()->SpawnActorDeferred<ACultUlhuPlayerPawn>(ACultUlhuPlayerPawn::StaticClass(),Transform,NewPlayer,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+  if(Body) { Body->ConfigurePlayer(G->SelectedCharacterId); Body->FinishSpawning(Transform); } return Body;
+ }
+ return Super::SpawnDefaultPawnFor_Implementation(NewPlayer, StartSpot);
 }
+
+void ACultUlhuPlayGameMode::PreLogin(const FString& Options,const FString& Address,const FUniqueNetIdRepl& Id,FString& Error) {
+ Super::PreLogin(Options,Address,Id,Error); if(!Error.IsEmpty()) return;
+ if(auto* G=Cast<UCultUlhuGameInstance>(GetGameInstance())) {
+  G->ValidateRoomLogin(Options,Error); int Players=0; for(FConstPlayerControllerIterator It=GetWorld()->GetPlayerControllerIterator();It;++It) if(It->Get()) ++Players;
+  const auto* Lobby=G->GetSubsystem<UCultLobbySubsystem>();
+  const int Limit=Lobby&&Lobby->HasActiveLobby()?10:(G->SelectedMode==ECultPlayMode::FreeRoam?8:10);
+  if(Players>=Limit) Error=TEXT("This room is full. Ask the host for another match.");
+ }
+}
+void ACultUlhuPlayGameMode::Logout(AController* Exiting) { if(auto* M=ACultMatchDirector::Find(GetWorld())) M->RemoveHumanPlayer(Exiting); Super::Logout(Exiting); }

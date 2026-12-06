@@ -1,0 +1,106 @@
+CULT-ULHU: first-person hand-side checkpoint, December 3, 2026
+
+Scope and evidence
+Henrique's current instruction requires anatomical right on screen-right at rest,
+independent of serialized labels; preserve intentional crossing, third-person
+pose, aiming, hitboxes, damage and character feel. Earlier original instruction:
+"first-person view ... see the slashes and swooshes and the actual body of the
+characters moving." This pass adds no new animation, ability or world behavior.
+
+The CVP2 baker stores Side=-1 for L-labeled weighted forearms/hands and +1 for R.
+Dagon's active source is ReviewedMotion_v006/SK_dagon_v006, not an older model.
+AuthorDagonMotion.py places forearm_L at positive source X and forearm_R at
+negative source X. Actual baked vertex centroids are (+42.75,-23.08,69.91) and
+(-43.10,-24.92,69.14); dominant weighted forearm indices are 11 and 21 respectively.
+The active registry rotates this source +90 yaw: the L-labeled section is model
++Y, anatomically right, while the old consumer put it at camera-Y -26 (left).
+The camera is attached to the control-rotation spring arm, without a hand-side
+reflection. The view mesh attaches directly to that camera, with absolute scale.
+Its positive local Y is camera-right independent of world heading/pitch.
+
+Static audit found the same reversed-label/bind-position relationship in the
+exact active Cthulhu v008, Nyarlathotep v005 and Shoggoths v005_r2 sources. Their
+authored forelimb paths and weighted baked centroids agree with the +90-yaw frame.
+This is not a global character flip or a guess from a front-facing screenshot.
+
+Edits
+- Source/CultUlhu/Private/CultFirstPersonView.cpp: use resolved physical side for
+  camera offset, view-only roll and matching local trail path. Leave serialized
+  Side for Lead selection, StrikeLimb lookup and anchor keys. Existing crossing
+  amplitude/timing preserved; no vertex reflection or world-skeleton change.
+- Source/CultUlhu/Public/CultViewHandSources.inl: four exact-asset polarity rules,
+  shared by all loads and future bakes. A different source does not inherit a
+  character-wide override. Update the rule and audit if replacing those assets.
+- Source/CultUlhu/Public/CultViewHandIdentity.h: distinguish bone-label side from
+  physical placement. Explicit known labels, including Yig weapon IDs; unknown
+  limb names return zero and the baker warns instead of silently assuming right.
+  CVP2 schema/labels/bone indices remain unchanged; no migration/rebake required.
+- Tests/test_first_person_hand_sides.py: one standalone offline check parses all
+  real CVP2 sections, vertex budgets, source bindings, normalized bone weights and
+  triangles; verifies Dagon weighted forearm indices, authored label convention,
+  corrected source-frame signs, neutral camera side and retained inward crossing.
+  It checks 14 label cases from the helper predicates and 15 rigid camera bases.
+  Source-contract checks retain original attack-hand/StrikeLimb selection.
+  This is Python/static evidence, not execution of the native helper or GPU pose.
+
+All 16 release entries by ACTUAL first-person render path
+Weighted skeletal sections (7):
+  Dagon, Cthulhu avatar, Nyarlathotep, Shoggoths: evidenced correction above.
+  Mi-Go, Yig, Rhan-Tegoth: existing placement retained. Their imported metadata
+  provides L/R labels (and ApprovedRigMotion weapon/hand mappings for Yig), but
+  this pass cannot independently certify the creature's physical hand identity.
+  Bind-space placement is consistent with their -90-yaw frame; animated poses,
+  multiple hand pairs and asymmetric weapons are not safe anatomical classifiers.
+Procedural organs (4):
+  Bokrug, Mother Hydra, Shub-Niggurath: one view-only organ, no anatomical hand pair.
+  Nug & Yeb: two view-only organs; presentation sides are not L/R arm identities.
+  Skeletal world meshes do not imply skeletal first-person arms on this path.
+No first-person arm/organ path (5):
+  Ghatanothoa (skeletal world body), Hastur (static), Nodens (static), Sghllor
+  (procedural world light/mist), Yog-Sothoth (skeletal world body). No applicable
+  first-person side correction; this does not claim these bodies have no limbs.
+
+Checks actually run
+PASS: canonical ValidateCultUlhu.py.
+PASS: Tests/test_first_person_hand_sides.py, all16 entries,7 baked files,4 organ IDs.
+PASS: Python syntax and focused diff review; all7 .viewmesh SHA256 hashes unchanged.
+No asset edits/rebakes, third-person code edits, gameplay changes, push or merge.
+Preexisting Domination polish hunks in CultFirstPersonView.cpp retained.
+
+Original pass compile limitation (resolved by compile-only checkpoint below)
+No successful native compilation in this pass. The permitted canonical
+CultUlhuEditor Win64 Development incremental build could not reach compiler
+actions. Initial Build.bat wrapper waited on an inaccessible temporary lock;
+after routing process-local TEMP/TMP under project Saved, UBT started but its
+build storage repeatedly failed to create ProgramData/Epic/UnrealBuildAccelerator
+session directories (Access denied), even with -NoUBA. Both precompiler loops
+were stopped; no machine settings or engine files were changed. No further
+build attempt, editor/game launch, PIE, visual probe, screenshot or packaging.
+At the end of that original pass the source was pending incremental compilation.
+
+Evidence and later visual check
+Saved/FirstPersonHandSides20261203 contains pre-edit consumer snapshot, focused
+hand_sides.diff, offline_audit.json, original baked hashes and build diagnostics.
+Later: after compiling, inspect Dagon's actual palms/thumbs and forearms at rest
+in first person, then alternating/cross-body attacks and RMB/F return-to-ready;
+rotate/pitch camera, confirm third-person unchanged. Review the other3 corrected
+sources and resolve imported Mi-Go/Yig/Rhan anatomical metadata with artist/rig
+evidence before changing them. No visual correctness or multiplayer playtest
+claim is made by this offline pass. Routine future turns should batch source
+work and offline checks, not launch runtime probes without specific need.
+
+Compile-only follow-up, December 3, 2026
+One canonical CultUlhuEditor Win64 Development incremental build succeeded,
+exit0,28.84seconds. Compiled CultFirstPersonView.cpp, linked the game module and
+wrote target metadata (4 actions). UnrealEditor-CultUlhu.dll timestamp changed;
+exact before/after nanosecond timestamps are in compile_only_result.json.
+Process-local TEMP/TMP and UBA_ROOT plus explicit -UBARootDir were routed to
+separate writable directories under this checkpoint's Saved folder. No global
+or user settings, ACLs, engine edits or cleanup. A nonfatal UBA result-store
+warning remained; UBT reported Succeeded and linked the DLL. No build repeat.
+Canonical validation and existing hand-side regression passed. The latter is
+now stdout-only by default; --write-artifact explicitly opts into saving JSON.
+Default invocation preserved the existing audit artifact's bytes and timestamp.
+Reusable compile-only wrapper/invocation: Tools/CompileFirstPersonCheckpoint.py
+and Docs/FirstPersonCompileOnly.txt. No gameplay/rig/asset changes this checkpoint.
+No editor/game, PIE or visual checks were run; the visual limits above remain.

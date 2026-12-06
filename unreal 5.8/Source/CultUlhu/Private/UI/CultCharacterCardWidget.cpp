@@ -65,7 +65,7 @@ void UCultCharacterCardWidget::Setup(int32 InIndex, const FString& Name,
 	NameText_->SetAutoWrapText(false);
 
 	UTextBlock* Fl = NewObject<UTextBlock>(V);
-	Fl->SetText(FText::FromString(TEXT("MODEL PENDING")));
+	Fl->SetText(FText::FromString(TEXT("SELECT TO PREVIEW")));
 	FSlateFontInfo F2 = CultUI::Font(11);
 	Fl->SetFont(F2);
 	Fl->SetColorAndOpacity(FSlateColor(CultUI::Muted));

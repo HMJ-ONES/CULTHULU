@@ -1,0 +1,198 @@
+NUG & YEB / 2026-12-05 / UPDATED: COMPILED AND LINKED; runtime unverified
+
+The historical audit below is retained; it no longer describes current source.
+Exact original audit preserved in Saved/NugYebCombat20261205/first_audit.txt.
+Anatomy resolved with deliberately NEW acid vents, not guessed jaw bones.
+Original UHT failure and subsequent C++ diagnostics are preserved below.
+Explicitly authorized verification retries now compiled and linked the kit.
+This supersedes historical compilation-pending statements; no playtest claim.
+
+Implementation continuation
+ New Public/CultTwinAcid.h + Private/CultTwinAcid.cpp: replicated owner-scoped
+ Domination-only actor; Private/CultTwinAcidPolicy.h: portable policy used by
+ engine code. Six existing files edited:
+  Private/CultKitPrimary.cpp: twin authority LaunchPrimary diversion only.
+  Private/CultKitRuntime.cpp: spawn controller, special held RMB, charge hint,
+   bypass generic aimed-secondary/left-click state for this mode/ID only.
+  Private/CultCharacterModel.cpp: lower body138cm vs92, upper122cm vs92 and
+   separated offsets in Domination; actor also normalizes late-created bodies.
+  Private/CultFirstPersonView.cpp: suppress old generic twin organs in this
+   mode only, replaced by new actor's owner-only lip copies. Hand rules intact.
+  Private/CultUlhuPlayerPawn.cpp: only these twins reconcile lost local held
+   mouse releases/focus with existing input route. No new global control bind.
+  Private/UI/CultCharacterSelectWidget.cpp: Domination-only inhale/jet/splash
+   summary; original Q/F/R names and all other modes remain original.
+ New Tests/TwinAcidOffline.cpp and Tests/test_twin_acid.py. This doc updated;
+ earlier Tools/CheckNugYebAnatomy.py unchanged. No models/registry/assets edited.
+
+Authored anatomy / appearance (unviewed)
+ Two open organic lip tubes,144 triangles each, mounted to their respective
+ actual model part transforms at local bounds center+(0.88*Xextent,0,0.06*Zextent).
+ This is deliberately constructed new anatomy, NOT a claim about original
+ mouth bones. Mouth(Twin) drives both visible world lip and server attack
+ origin. No feet/capsule fallback if model is unavailable; firing waits.
+ Camera-only copies reuse exactly this constructed geometry, show only for
+ the local owner in FP, never supply authoritative origin and have no collision.
+ FP copies are purpose-built vents, NOT cropped native skeletal jaws. They
+ sit below and to either side of the reticle; actual framing is unverified.
+ Existing mesh art and independent idle drift retained. Nug compresses over
+ 300ms, fires, settles over600ms; Yeb inflates for collection, braces for jet,
+ interpolates recovery. No generic arm swipe called for these LMB/RMB actions.
+ Pool surface/stream/jet reuse engine sphere geometry and visceral material.
+ These are lightweight initial presentation, NOT claimed finished art polish.
+
+Core rules in source
+ LMB normal recovery1.76s retained. Actual release samples current Nug vent
+ and camera target after300ms preparation. Physical parabolic projectile,
+ 6500cm/s, gravity2200, radius65cm, reach8500cm; existing continuous sweep.
+ Once-only splash on body or world impact:10 damage, radius260cm, enemy and
+ cover checks. Original full primary was13*1.42=18.46 before match scaling;
+ new direct10 plus light pool is a deliberately conservative starting value.
+ Floor trace requires real WorldStatic ground, slope normalZ>=0.65. Pool
+ radius260cm, lifetime3s, light1damage/s (server damage intervals capped250ms).
+ No same-floor overlap within520cm and55cm height AND unobstructed connection;
+ overlap leaves original pool/expiry untouched, including other owners' pools.
+ Adjacent pools allowed; vertical floors/walls use height AND actual LOS.
+ Visual TTL evaluated against synchronized server clock even between snapshots.
+
+ Held RMB collects only live own pools within2600cm, on player's floor within
+ 150cm and visible from Yeb vent. Each pool removed atomically on claim;
+ cumulative0..6 survives successive placements. At six next available LMB
+ spends exactly once, stops collection, starts4.5s Yeb jet. Other LMB during
+ jet/cooldown rejected; no artificial bot charges. Bots use own real pools
+ after spit settling and can only earn the same six-charge threshold.
+ Jet is a very fast continuous ray with10Hz authoritative steering/contact,
+ reach18000cm, cover/team/dash checks and existing hostile chaos-shield helper.
+ Direct damage integrates2/s over exact4.5s window:9 total uninterrupted.
+ Corrosion0.5/s, refreshed2.5s without stacking; bounded twin-controller
+ registry prevents duplicate corrosion across casters. Knockback horizontal
+ velocity-change impulse40cm/s per second of contact; no stun or forced jump.
+ Corrosion already applied continues its short status window behind cover;
+ new pool/splash/jet applications do not acquire through walls/floors.
+
+Ownership/network/lifecycle
+ Server-only damage/pools/charges; replicated state/endpoints10Hz. New jet aim
+ RPC unreliable10Hz, validated origin/direction and server rate gate80ms;
+ stale steering ends jet after grace. Focus/disabled-input cancel uses one
+ reliable edge RPC; held collection uses existing RMB route/watchdog350ms.
+ Death, changed character/mode, match end/world destruction stop controller,
+ pools/dots and tracked shots. Counts, lists and queries bounded (24 own pools,
+ 32 dot targets,32 registered controllers; normal match max10 heroes).
+ No per-frame whole-world target scans; spatial overlap/LOS at server cadence.
+ Existing shield helper internally enumerates shield actors at contact steps.
+ No global profiles, collateral kit balance, scoring or collision changes.
+
+Evidence / remaining compile boundary
+ Native portable157 assertions PASS after final correction: overlap boundary,
+ adjacent/vertical exclusion, cumulative charge/spend, repeated spend rejection,
+ exact jet dose at10/30/60/144Hz and partial duration boundaries. Source/API
+ guards PASS over337 existing files; exactly six existing source files above
+ differ. These tests do NOT execute live actor physics, pooling, lifecycle,
+ network sessions, rendering or actual input. Engine source guards verify the
+ integration paths; they are not a substitute for engine behavioral tests.
+ Canonical validator and existing16-entry hand-side regression PASS.
+ One build attempt: CultUlhuEditor Win64 Development, exit6 after9.66s.
+ UHT error Public/CultTwinAcid.h:44, comma-delimited reflected properties.
+ This pass's error, not preexisting. Vents and ViewVents now separate UPROPERTY
+ declarations; new preflight rejects recurrence. No subsequent UE compile.
+ CPP compilation/linking NOT reached; additional compiler issues remain
+ possible. DLL timestamp unchanged1796509959631806300ns. Compile logs/result
+ retained under matching Saved checkpoint, writable TEMP/TMP/UBA overrides used.
+ No engine/game/PIE/commandlet, render, paid service, process stop or publication.
+
+Next verification requirement: incremental UHT/CPP/link of corrected source,
+ then a separately permitted engine check for actual vent alignment/POV,
+ ballistic cover, floor isolation, cumulative pool collection, jet steering,
+ shield behavior, respawn/reset and guest/host input cancellation. No viewport
+ feel, animation quality or network compatibility claim is made this turn.
+
+--- HISTORICAL FIRST AUDIT (superseded source status; preserved verbatim) ---
+
+Changed files: Tools/CheckNugYebAnatomy.py (new read-only preflight) and this
+document. Artifact: Saved/NugYebCombat20261205/anatomy_preflight.json.
+No gameplay/asset/registry edits. Existing playable kit remains unchanged.
+
+Verified source paths
+ CultKitPrimary.cpp LaunchPrimary uses feet/capsule muzzle, authority check,
+ CameraAim and physical sweeps; original primary is Twin Embers cannon.
+ CultKitRuntime.cpp HasAimedSecondary selects generic Crossing Fangs; Heavy
+ fires that secondary on release. Pawn has a distinct aimed-secondary input
+ branch and repeated held-input aim updates. A new inhalation action cannot
+ safely be implemented just by replacing the secondary spell profile.
+ CharacterModel.cpp splits selected parts at twin_split=1, fits both bodies
+ to92cm and stacks lower(35,-30,0)/upper(-30,32,88). FirstPersonView.cpp uses
+ procedural fallback organs. No physical mouth anchor contract is present.
+ Original character.def preserves Twin Fangs Q, Blasphemous Pact F, The Twins
+ Unite R, Twin Rend right-click and original lore. None renamed/overwritten.
+
+Selected source evidence (not anatomical proof)
+ Nug prepared.glb:9 nodes,0 skins,1 animation; no mouth/jaw/muzzle node names.
+ Yeb prepared.glb:37 nodes,1 skin,1 animation; generic Bone_* joint labels,
+ no mouth/jaw/muzzle names. Selected runtime packages are skeletal derivatives;
+ the source metadata alone does NOT establish the runtime bone correspondence
+ or identify a physical mouth. Absence of a named joint does NOT prove no
+ visible mouth. Authored per-source anchor coordinates are still needed.
+
+Unresolved work / why this is not a completed overhaul
+ Anatomical anchors and owner-only model-authored mouth crops have not been
+ authored/validated. Guessing a bounds-front offset would not meet the user's
+ requirement to align apparent anatomy and authoritative shots. Under this
+ no-render/no-engine pass no visual anatomical verification was performed.
+ This is an unresolved authoring/verification dependency, not a claim that
+ manual coordinates or offline mesh inspection could never resolve it.
+ No acid projectile/pool, collection, charge, jet, corrosion, knockback,
+ bot integration, new animation or description changes were implemented.
+ No success claims for damage/LOS/floors/lifecycle/network behavior.
+
+Checks
+ Read-only GLB chunk/version/length parsing and selected registry resolution
+ completed successfully. Preflight stdout explicitly reports unresolved
+ anatomy; writing artifact is opt-in. Existing first-person hand-side test
+ passed. No incremental build: gameplay C++ was not changed. No launches,
+ downloads, paid services, process termination, push, merge or reset.
+
+Next required implementation work: author evidence-backed mouth anchors for
+ these exact source hashes/parts, then integrate the requested bounded pool/
+ collection/jet state and anatomy presentation. This turn has not achieved
+ the requested playable overhaul; preserve that distinction in any handoff.
+
+--- AUTHORIZED CADENCE CORRECTION AND VERIFICATION CONTINUATION ---
+Direct jet damage means TWO discrete events per second, not 10Hz micro-damage.
+Changed only CultTwinAcid.cpp/.h, CultTwinAcidPolicy.h, TwinAcidOffline.cpp,
+test_twin_acid.py and this evidence document during this continuation.
+Ray/steering/replication cadence remains10Hz. Direct damage is1 per eligible
+half-second phase deadline, nine maximum at0.5,1.0,...4.5 seconds after channel
+start:9 total uninterrupted direct damage before scaling, corrosion separate.
+Hostile chaos shields use the same pulse budget; misses/cover consume deadlines.
+A new target must be present at consecutive observations before receiving a
+crossed deadline. Target switches cannot inherit the previous target's pulse.
+Observation gaps>250ms or skipped multiple deadlines discard pulses, not burst
+catch up. The final4.5s logical deadline may execute at the next ray sample
+(normal frame quantization); grace capped250ms and stable contact still required.
+No attack can accumulate banked pulses after end. The phase schedule stays
+fixed across cover and reacquisition, rather than resetting to grant extra hits.
+Corrosion remains2.5s refresh-only. Horizontal slight impulse once per second
+of qualified exposure (40 units each at1,2,3,4s); no stun/forced falling. Input,
+charge spending, channel duration, damage total and other kits not rebalanced.
+
+Actual checks:185 native assertions PASS: nine eligible pulses at10/30/60/144Hz,
+first/last boundaries, repeated same frame, blocked/miss then reacquire, target
+change without hitch, separate hitch suppression and four1Hz impulse events;
+prior overlap/charge/dose cases retained. Engine source/API and scope guards
+PASS; canonical path validation and existing16-character hand-side audit PASS.
+These are portable model/source checks, NOT UE collision or networking tests.
+No running UnrealEditor/UnrealEditor-Cmd process detected before either retry;
+no process was stopped. Same writable process-only TEMP/TMP/UBA setup used.
+
+Retry1: exit6,54.39s. UHT passed; C++ found replication macro parameter name
+OutLifetimeProps, const net-vector ternary conversion, and local Children hiding
+AActor::Children. Verified installed UnrealNetwork.h macro, NetSerialization.h
+vector type and Actor.h declaration; fixed only these narrow errors.
+Retry2: exit0, Succeeded,10.73s; CultTwinAcid.cpp compiled, DLL/lib linked and
+metadata written. Module timestamp1796509959631806300 ->1796514267005341600ns.
+Some UBA result-store tasks warned, but compile/link succeeded. No third build.
+Original first_failed_compile_only.* plus retry1_compile_only.* and
+retry2_compile_only.* retained; current compile_only.* match final success.
+Remaining visual, live input/physics, floor/shield traversal, lifecycle and
+host/guest sessions are unverified. No game/editor/PIE/commandlet, captures,
+packages, publication or unrelated hero changes. Stop at this linked checkpoint.

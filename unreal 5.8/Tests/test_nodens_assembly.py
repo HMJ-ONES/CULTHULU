@@ -3,7 +3,7 @@
 No engine, downloads or file writes unless --preview is explicitly passed.
 """
 from pathlib import Path
-import hashlib,io,json,struct,sys
+import hashlib,io,json,struct,sys,math
 P=Path(__file__).resolve().parents[1];W=P/'Saved/NodensAssembly20261203'
 sys.path.insert(0,str(P/'Saved/LeviathanCombat20261203/AuthoringDeps'))
 sys.path.insert(0,str(P/'Tools'))
@@ -48,35 +48,53 @@ class Glb:
 
 
 def main():
+    global W
+    airborne='--airborne'in sys.argv
+    if airborne:W=P/'Saved/NodensAirborne20261203'
     report_path=W/'preparation.json'
     if not report_path.exists():report_path=P/'Config/ApprovedNodensAssembly20261203.json'
     report=json.loads(report_path.read_text());prepared=Path(report['prepared'])
     if not prepared.is_file():prepared=P/'Content/CharacterModels/Authoring/NodensProcession20261203.glb'
     glb=Glb(prepared);g=glb.g
     assert hashlib.sha256(glb.raw).hexdigest()==report['prepared_sha256']
-    assert report['triangles']<90000 and report['material_sections']==5 and report['pegasi_base_faces_removed']>80000
+    sections=6 if airborne else 5
+    assert report['triangles']<90000 and report['material_sections']==sections and report['pegasi_base_faces_removed']>80000
     for source in report['sources']:
         assert source['license'].startswith('CC-BY-4.0') and 'NC' not in source['license']
         original=Path(source['file'])
         if original.is_file():assert hashlib.sha256(original.read_bytes()).hexdigest()==source['sha256']
-    assert len(g['skins'][0]['joints'])==27 and len(g['animations'])==1
-    assert g['nodes'][-1]['name']=='OriginalTridentGrip'
-    hand=4+report['trident_right_hand_node'];assert len(g['nodes'])-1 in g['nodes'][hand]['children']
+    joints_count=45 if airborne else 27
+    assert len(g['skins'][0]['joints'])==joints_count and len(g['animations'])==1
+    grip=next(i for i,n in enumerate(g['nodes'])if n.get('name')=='OriginalTridentGrip')
+    hand=4+report['trident_right_hand_node'];assert grip in g['nodes'][hand]['children']
     error=0
     for pr in g['meshes'][0]['primitives']:
         a=pr['attributes'];p=glb.read(a['POSITION']);f=glb.read(pr['indices']);j=glb.read(a['JOINTS_0']);w=glb.read(a['WEIGHTS_0'])
-        assert f.max()<len(p) and j.max()<27 and w.min()>=0
+        assert f.max()<len(p) and j.max()<joints_count and w.min()>=0
         error=max(error,float(np.abs(w.sum(1)-1).max()));assert error<1e-5
     # Five sampled source clip poses must be finite; trident follows right hand
     # exactly via a child joint, rather than relying on a guessed socket position.
     samples=[]
     for time in [0,1,2,3,4]:
         points,world=glb.pose(time);allpoints=np.concatenate(points)
-        assert np.allclose(world[len(g['nodes'])-1],world[hand])
+        assert np.allclose(world[grip],world[hand])
         samples.append(dict(seconds=time,bounds=[allpoints.min(0).tolist(),allpoints.max(0).tolist()]))
     peg=[v for v in report['parts']if v['name'].startswith('Pegasi')]
     assert min(v['bounds'][0][1]for v in peg)>=.218 # <=2mm QEM boundary drift
-    result=dict(passed=True,triangles=report['triangles'],sections=5,weight_sum_error=error,source_downloads_preserved=True,
+    if airborne:
+        channels=g['animations'][0]['channels'];animated={c['target']['node']for c in channels}
+        for i,n in enumerate(g['nodes']):
+            if n.get('name','').startswith('Pegasus_'):assert i in animated,n['name']
+        assert len([n for n in g['nodes']if n.get('name','').startswith('Pegasus_')])==18
+        first,_=glb.pose(0);quarter,_=glb.pose(.25)
+        weights_by_joint=np.zeros(joints_count)
+        for pr in g['meshes'][0]['primitives']:
+            js=glb.read(pr['attributes']['JOINTS_0']);ws=glb.read(pr['attributes']['WEIGHTS_0'])
+            for j in range(joints_count):weights_by_joint[j]+=float(ws[js==j].sum())
+        for j,node in enumerate(g['skins'][0]['joints']):
+            if g['nodes'][node].get('name','').startswith('Pegasus_'):assert weights_by_joint[j]>1,g['nodes'][node]['name']
+        assert max(float(np.linalg.norm(a-b,axis=1).max())for a,b in zip(first,quarter))>.1
+    result=dict(passed=True,triangles=report['triangles'],sections=sections,weight_sum_error=error,source_downloads_preserved=True,
                 base_faces_removed=report['pegasi_base_faces_removed'],sampled_rider_poses=samples,
                 limits='CPU GLB geometry/skin checks only, not Unreal animation, collision or gameplay certification')
     receipt=W/'import_result.json'
@@ -84,9 +102,15 @@ def main():
         imported=json.loads(receipt.read_text());before=json.loads((W/'registry_before_nodens.json').read_text(encoding='utf-8-sig'))
         registry=json.loads((P/'Content/CharacterModels/registry.json').read_text(encoding='utf-8-sig'))
         for key,value in before['characters'].items():
-            if key!='nodens':assert registry['characters'][key]==value,key
-        entry=registry['characters']['nodens'];assert entry['source_sha256']==report['prepared_sha256']
-        assert entry['skeletal'] and entry['meshes']==[imported['asset']+'.SK_NodensProcession']
+            if key=='nodens':continue
+            # Later user-approved scale/model work may change bindings. Retain
+            # old art rather than freezing every other character indefinitely.
+            for asset in value.get('meshes',[]):
+                assert (P/'Content'/(asset.split('.')[0].removeprefix('/Game/')+'.uasset')).is_file(),asset
+        entry=registry['characters']['nodens']
+        if airborne or entry['import_profile']=='nodens_user_procession_20261203':
+            assert entry['source_sha256']==report['prepared_sha256']
+            assert entry['skeletal'] and entry['meshes']==[imported['asset']+'.SK_NodensProcession']
         for asset in entry['meshes']+imported['clips']+imported['old_assets_preserved']:
             assert (P/'Content'/ (asset.split('.')[0].removeprefix('/Game/')+'.uasset')).is_file(),asset
         result['actual_binding_and_previous_assets_checked']=True

@@ -10,6 +10,10 @@
 #include <memory>
 #include "CultMobaRoute.h"
 #include "CultBotThreat.h"
+#include "CultMatchBalance.h"
+#include "CultDominationUpper.h"
+#include "CultRitualArc.h"
+#include "CultPracticeTrial.h"
 // Retain the source MOBA's objective damage, protection, wave stats and timeout rules.
 // Native movement / collision attacks replace its abstract DPS simulation.
 class FCultNativeMoba:public cultulhu::MobaDefense {
@@ -22,7 +26,7 @@ public:
    for(int I=0;I<=FCultMobaRoute::Segments;++I) { const auto P=FCultMobaRoute::Knot(Lane,I)/200; Points.push_back({float(P.X),0,float(P.Y)}); }
    addLane(Points);
   }
-  ensureTowers(); for(auto& T:towers_) T.hp=T.maxHp=3000.f;
+  ensureTowers(); for(auto& T:towers_) T.hp=T.maxHp=CultMatchBalance::LaneTowerHealth;
  }
  void Advance(float Dt) { elapsed_+=Dt; noteMatchTick("moba"); }
  const std::vector<Tower>& Towers() const { return towers_; }
@@ -50,13 +54,37 @@ struct ACultMatchDirector::FState {
  TArray<FCultMatchFighter> Fighters;
  TArray<TWeakObjectPtr<ACultMatchUnit>> Units;
  bool NexusDestroyed[2]={false,false};
+ float RemoteScores[2]={},RemoteCore[2]={}; int32 RemoteTowers[2]={},RemoteHolder=-1; bool RemoteContested=false,RemoteOvertime=false,LocalMenu=false,RemoteReady=false;
+ FBox2D RoomCopyBounds;
  bool Over=false,Paused=false; int Winner=-1,Wave=0; float Time=0,Warmup=5,NextWave=0,NoticeTime=0,BrainTime=0;
  FString Notice;
+ // Local HUD owner and receipt clock only; never serialized as match rules.
+ CultRitual::FArc Ritual;
+ CultPracticeTrial::FDrill PracticeTrial;
+ double RitualSnapshotAt=-1;
  TArray<FCultMatchElimination> Eliminations;
- FVector PingPoint=FVector::ZeroVector; float PingTime=0;
- struct FRelic { FVector Point; FString Name; int Tier=1; float Amp=.12f,Spawn=0,Channel=0,Need=0; int Claim=-1,ChannelSlot=-1; TWeakObjectPtr<AActor> Visual; };
+ int32 PingTeam=0; FVector PingPoint=FVector::ZeroVector; float PingTime=0;
+ struct FRelic {
+  FVector Point;
+  FString Name;
+  int Tier=1;
+  float Amp=.12f,Spawn=0,Channel=0,Need=0;
+  int Claim=-1,ChannelSlot=-1;
+  TWeakObjectPtr<AActor> Visual;
+  bool Contested=false;
+  bool IsRoving() const { return Tier==0; }
+  int RequiredLevel() const { return IsRoving()?1:Tier*10; }
+ };
  TArray<FRelic> Relics;
+ FString RelicNotice;
+ float RelicNoticeUntil=0;
  TArray<FBox2D> ResultButtons;
  float LastBotInvoke[10]={};
  FCultBotThreatMemory BotThreats[10];
+ struct FLaneStall {
+  FVector Sample=FVector::ZeroVector,Detour=FVector::ZeroVector;
+  float CheckAt=0,DetourUntil=0;
+  int Side=1;
+ } LaneStalls[10];
+ FCultDominationUpperMemory UpperRoutes[10];
 };

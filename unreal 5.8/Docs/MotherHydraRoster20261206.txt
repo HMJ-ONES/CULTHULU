@@ -1,0 +1,39 @@
+Mother Hydra / Domination roster checkpoint
+Checkpoint identifier retained from dispatch: MotherHydraRoster20261206.
+
+Implemented healing rule
+- Domination Mother Hydra F Brine Blessing only, using the explicitly permitted unused-budget variant. Original aimed allied hero heal runs first with original range, LOS, team/life checks, belief multiplier and pressure-dependent intake budget. No ally allocation is reduced.
+- Only after a positive actual allied hero heal, unused budget can return to living wounded Hydra: min(original budget minus actual ally healing, 25% original budget, Hydra missing health, Hydra's existing pressure intake cap). Self-casts, full allies, enemy/nonhero targets, dead sources/recipients, other modes and other spells produce zero share.
+- Original HealMatch is void and has no atomic accepted-share reservation API; reserving a portion before successful ally healing would require speculative mutation/rollback or a broader health API change. The unused-budget variant avoids either. No full-ally free trigger or new allocation state.
+- Return goes through the original authoritative HealMatch and uses actual before/after health, clamped to requested share. If that API refuses/clamps the heal, only real accepted healing is credited; no speculative FX. No protection/health cap bypass, persistent healing, revive, status, cooldown or cost change.
+- Exactly one existing HealPerformed event, now actual ally plus actual self gain; existing action/cooldown/EmitCast and original .61-second motion remain once per cast. No new secondary heal event. Notify reports actual ally/shared amounts only when sharing occurs. One small existing Mend Recovery cue at Hydra's body only when she actually gains; original ally cue remains. No new persistent actor or light.
+- Domination F metadata explains ALLY HEAL / UNUSED BUDGET SHARES UP TO 25%. Existing ability name and self-heal behavior remain unchanged.
+
+Actual selected model / presentation
+- Selected UserSelections20261203/mother_hydra/SwimmingV2/SK_HydraSwimming preserved, including actual idle/walk/run/jump roles, hydra_pelvis handling, nonreversing gait and active authored model/locomotion. Registry, assets and CultCharacterModel.cpp unchanged.
+- F still heals instantly (contact 0). New small whole-body breath follows that contact over existing playback duration: <=3 cm rise, <=1.5-degree rise tilt plus bounded settle, <=1.2% lateral and .8% vertical expansion. It composes on the existing mesh rest transform, while original skeletal swimming continues. No role replacement, playback freeze, gill bone invention, capsule/camera/attack-origin change or control lock. Dead/incapacitated/dashing/airborne states suppress F accent.
+- LMB/RMB gather/release formulas unchanged; Caustic Brine and Brood Volley gameplay/speeds/corrosion untouched. Other heroes/modes keep their original paths (Shared zero).
+- FP file and original local view fallback remain unchanged. No verified semantically useful crop or separate gill binding was available under no-render/no-engine constraints; no unproven crop or fictional hands introduced. This is whole-body breath presentation, not newly authored skeletal gill animation. Owner-view F polish remains a later art task.
+
+Exact files
+Modified: Source/CultUlhu/Private/CultKitRuntime.cpp
+Modified: Source/CultUlhu/Private/CultCombatGesture.cpp
+Modified: Source/CultUlhu/Private/UI/CultCharacterSelectWidget.cpp
+Added: Source/CultUlhu/Private/CultHydraPolicy.h
+Added: Source/CultUlhu/Private/CultHydraBrine.h
+Added: Source/CultUlhu/Private/CultHydraBrine.cpp
+Added: Tests/HydraOffline.cpp
+Added: Tests/test_hydra_roster.py
+Added: Docs/MotherHydraRoster20261206.txt
+
+Verification
+- Baseline hashes cover 375 existing Source/Config/Tests files; only the three intended existing files changed. Before copies and three scoped diffs in Saved/MotherHydraRoster20261206.
+- Hydra portable policy passed 71171 assertions covering full/partial/no actual ally healing, ineligible/self/full-source modeled gates, no ally budget reduction, cap/missing-health/intake, combined budget, actual vs requested acceptance, nonfinite input and bounded post-contact breath/reset.
+- Prior kernels passed: MiGo 2291, Ghatan 45461, Dagon 29659, Cthulhu 3437, Bokrug 3037, Hastur 5041, Sghllor 12036, TwinAcid 185. Total 172318 portable assertions. Not live Unreal healing/physics/animation tests.
+- Source guards verify original entire target/range/LOS/pressure/ally-heal/positive-result prefix unchanged; exact F/id/character/authority/mode/recipient/life gates; source intake clamp and actual delta; one combined report/cooldown; FX only on actual gain; contact remains 0; original Primary/Heavy formulas, SwimmingV2 bindings and nonreversing gait preserved. Initial guard test compared an insertion's trailing indentation literally; narrowed to rstrip on the boundary only, then passed. No gameplay change was required for that test correction.
+- Canonical validator and original first-person hand offline check passed before the one incremental build. Known Saved-local TEMP/TMP/UBA_ROOT, explicit -UBARootDir and -NoUBA, -MaxParallelActions=1, finite 480 s; no editor process found, none stopped.
+- One canonical CultUlhuEditor Win64 Development incremental build succeeded, exit 0, 29.70 seconds, seven actions, no retry. Module mtime advanced from 1796527291334612400 to 1796528427838679100 ns; module_updated true. UBA noted some action-result store tasks did not succeed, but compilation/link/metadata succeeded.
+
+Evidence / limits
+Saved/MotherHydraRoster20261206: offline_result.json, before.json/before copies, scoped diffs, RunCompile.py, compile_only.log and compile_only_result.json.
+No game/editor/PIE/commandlet, render, live heal/latency/packet test, art overwrite/download, paid usage, publication, package or merge. Actual health publication/score attribution under multiplayer, existing protection interactions, swim-body transform/render/reticle feel and return FX require later live review. Native tests model policy and source contracts; they do not establish rendered quality or comparative fun. Stop at Hydra; next live check should compare full and partly wounded allies, wounded/full Hydra and self-cast, in both views, before further tuning.

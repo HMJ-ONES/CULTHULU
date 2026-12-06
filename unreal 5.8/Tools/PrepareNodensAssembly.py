@@ -46,7 +46,9 @@ class Source:
                 for pr in self.g['meshes'][n['mesh']]['primitives']:yield i,pr
 
 
-def main():
+def main(airborne=False):
+    global W
+    if airborne:W=P/'Saved/NodensAirborne20261203'
     W.mkdir(exist_ok=True);out=W/'Prepared';out.mkdir(exist_ok=True)
     peg=Source('pegasi_for_flying_chariot');cart=Source('roman_race_chariot');rider=Source('ancient_undead_egyptian_warrior_rigged_animated')
     g=dict(asset=dict(version='2.0',generator='CultUlhu original assembly tool'),bufferViews=[],accessors=[],images=[],textures=[],samplers=[],materials=[],meshes=[],skins=[],animations=[])
@@ -84,6 +86,8 @@ def main():
     pm=materials(peg,[.60,.69,.65]);cm=materials(cart,[.61,.68,.65]);rm=materials(rider,[.73,.78,.66])
     bronze=len(g['materials']);g['materials'].append(dict(name='OriginalAbyssalBronze',pbrMetallicRoughness=dict(baseColorFactor=[.19,.29,.25,1],metallicFactor=.7,roughnessFactor=.49)))
     leather=len(g['materials']);g['materials'].append(dict(name='OriginalSaltWornReins',pbrMetallicRoughness=dict(baseColorFactor=[.06,.085,.075,1],metallicFactor=.05,roughnessFactor=.9)))
+    approved_trident=Source('free_trident_gameready') if airborne else None
+    tm=materials(approved_trident,[.72,.83,.77]) if airborne else None
     # glTF Y-up, procession faces +Z. Pegasi source faces +X; pole faces -Z.
     base_cut=.36
     Tpeg=np.eye(4);Tpeg[:3,:3]=np.array([[0,0,-.95],[0,.95,0],[.95,0,0]]);Tpeg[:3,3]=[0,-base_cut*.95+.22,2.05]
@@ -155,9 +159,24 @@ def main():
     nodes[offset+right].setdefault('children',[]).append(trident_node)
     inverse.append(np.linalg.inv(Trider@rider.world[right]));g['skins'][0]['joints'].append(trident_node)
     g['skins'][0]['inverseBindMatrices']=acc(np.array(inverse,dtype='<f4').transpose(0,2,1).reshape(-1,16),'MAT4')
-    tube('OriginalTridentShaft',[hand+[0,-.66,0],hand+[0,1.05,0]],.022,bronze,trident_joint)
-    for side in [-1,0,1]:
-        tube('OriginalTridentTine'+str(side),[hand+[0,.78,0],hand+[side*.17,.93,0],hand+[side*.19,1.25,0]],.028 if side else .035,bronze,trident_joint)
+    if not airborne:
+        tube('OriginalTridentShaft',[hand+[0,-.66,0],hand+[0,1.05,0]],.022,bronze,trident_joint)
+        for side in [-1,0,1]:
+            tube('OriginalTridentTine'+str(side),[hand+[0,.78,0],hand+[side*.17,.93,0],hand+[side*.19,1.25,0]],.028 if side else .035,bronze,trident_joint)
+    else:
+        gathered=[]
+        for ni,pr in approved_trident.primitives():
+            at=pr['attributes'];m=approved_trident.world[ni];pos=approved_trident.read(at['POSITION']);pos=pos@m[:3,:3].T+m[:3,3]
+            gathered.append((pr,pos,m))
+        allpos=np.concatenate([v[1]for v in gathered]);lo=allpos.min(0);hi=allpos.max(0);long=int(np.argmax(hi-lo));other=sorted([i for i in range(3)if i!=long],key=lambda i:hi[i]-lo[i],reverse=True)
+        handed=float(np.linalg.det(np.eye(3)[[other[0],long,other[1]]]))
+        # Tip has three distinct prongs: preserve source long-axis orientation;
+        # anatomical grip is placed 35% up the shaft, not at mesh center.
+        for pr,pos,m in gathered:
+            at=pr['attributes'];s=1.92/(hi[long]-lo[long]);q=np.column_stack(((pos[:,other[0]]-(lo[other[0]]+hi[other[0]])/2)*s,(pos[:,long]-lo[long])*s-.67,(pos[:,other[1]]-(lo[other[1]]+hi[other[1]])/2)*s*handed))+hand
+            norm=approved_trident.read(at['NORMAL'])@np.linalg.inv(m[:3,:3]);norm=norm[:,[other[0],long,other[1]]];norm[:,2]*=handed;norm/=np.maximum(np.linalg.norm(norm,axis=1)[:,None],1e-8)
+            joints=np.zeros((len(q),4),dtype='<u2');joints[:,0]=trident_joint;weights=np.zeros((len(q),4),dtype='<f4');weights[:,0]=1
+            add('BAMENTrident',q,norm,approved_trident.read(at['TEXCOORD_0']),approved_trident.read(pr['indices']).reshape(-1,3),tm+pr.get('material',0),joints,weights)
     # Reins and yoke are original assembly fittings, not sourced from NC art.
     for side in [-1,1]:
         neck=np.array([side*.82,1.30,2.62])
@@ -171,6 +190,44 @@ def main():
                 old=sampler[field];ac=rider.g['accessors'][old];sampler[field]=acc(rider.read(old),ac['type'],ac['componentType'])
         for channel in result['channels']:channel['target']['node']+=offset
         g['animations'].append(result)
+    if airborne:
+        motion=[]
+        def bone(name,pivot,parent=2,parent_pivot=None):
+            index=len(inverse);node=len(nodes);local=pivot if parent_pivot is None else pivot-parent_pivot
+            nodes.append(dict(name=name,translation=local.tolist()));nodes[parent].setdefault('children',[]).append(node)
+            inv=np.eye(4);inv[:3,3]=-pivot;inverse.append(inv);g['skins'][0]['joints'].append(node)
+            return index,node
+        def transform(p):return Tpeg[:3,:3]@np.array(p)+Tpeg[:3,3]
+        legs={};wings={}
+        for horse in [-1,1]:
+            pivot=transform([-.2,1.45,horse*.95]);wings[horse]=bone(f'Pegasus_{horse}_Wing',pivot)
+            motion.append((wings[horse][1],2,horse*math.radians(27),0,False))
+            for front in [-1,1]:
+                for side in [-1,1]:
+                    pivot=transform([front*.45,1.05,horse*.8+side*.17]);knee=transform([front*.45,.62,horse*.8+side*.17])
+                    upper=bone(f'Pegasus_{horse}_{front}_{side}_Hip',pivot);lower=bone(f'Pegasus_{horse}_{front}_{side}_Knee',knee,upper[1],pivot)
+                    legs[horse,front,side]=(upper[0],lower[0]);phase=(horse+1)*.52+(front+1)*math.pi/2+(side+1)*.32
+                    motion.extend([(upper[1],0,math.radians(30),phase,False),(lower[1],0,math.radians(48),phase+.65,True)])
+        for part in parts:
+            if not part['name'].startswith('Pegasi'):continue
+            source=(part['pos']-Tpeg[:3,3])@np.linalg.inv(Tpeg[:3,:3]).T
+            for i,(x,y,z) in enumerate(source):
+                horse=1 if z>=0 else -1
+                wing=np.clip((abs(z)-1.05)/.4,0,1)*np.clip((y-.90)/.35,0,1) if x<.45 else 0
+                if wing>0:
+                    part['joints'][i,:2]=[0,wings[horse][0]];part['weights'][i,:2]=[1-wing,wing]
+                elif y<1.18 and abs(x)<1.0:
+                    front=1 if x>=0 else -1;side=1 if z>horse*.8 else -1;upper,lower=legs[horse,front,side]
+                    amount=float(np.clip((1.18-y)/.30,0,1));knee=float(np.clip((.83-y)/.32,0,1))
+                    part['joints'][i,:3]=[0,upper,lower];part['weights'][i,:3]=[1-amount,amount*(1-knee),amount*knee]
+        g['skins'][0]['inverseBindMatrices']=acc(np.array(inverse,dtype='<f4').transpose(0,2,1).reshape(-1,16),'MAT4')
+        anim=g['animations'][0];anim['name']='Nodens_AirborneGallop';times=np.linspace(0,4,121,dtype='<f4');ti=acc(times[:,None],'SCALAR')
+        for node,axis,amplitude,phase,knee in motion:
+            values=[]
+            for t in times:
+                angle=amplitude*(.25+.75*(.5+.5*math.sin(t*math.tau*1.5+phase))) if knee else amplitude*math.sin(t*math.tau*(1 if axis==2 else 1.5)+phase)
+                q=[0,0,0,math.cos(angle/2)];q[axis]=math.sin(angle/2);values.append(q)
+            sampler=len(anim['samplers']);anim['samplers'].append(dict(input=ti,output=acc(np.array(values,dtype='<f4'),'VEC4'),interpolation='LINEAR'));anim['channels'].append(dict(sampler=sampler,target=dict(node=node,path='rotation')))
     primitives=[]
     # Batch the nine sculpt chunks sharing a material into one draw section.
     for material in range(len(g['materials'])):
@@ -182,14 +239,15 @@ def main():
             ('POSITION','pos','<f4','VEC3',5126),('NORMAL','norm','<f4','VEC3',5126),('TEXCOORD_0','uv','<f4','VEC2',5126),('JOINTS_0','joints','<u2','VEC4',5123),('WEIGHTS_0','weights','<f4','VEC4',5126)]}
         primitives.append(dict(attributes=attrs,indices=acc(np.concatenate(faces).astype('<u4').reshape(-1,1),'SCALAR',5125),material=material))
     g['meshes']=[dict(name='NodensProcession',primitives=primitives)];g['buffers']=[dict(byteLength=len(blob))]
-    provenance=[dict(file=str(s.path),sha256=hashlib.sha256(s.raw).hexdigest(),**s.g['asset']['extras'])for s in [peg,cart,rider]]
+    provenance=[dict(file=str(s.path),sha256=hashlib.sha256(s.raw).hexdigest(),**s.g['asset']['extras'])for s in [peg,cart,rider]+([approved_trident]if airborne else [])]
     # Unreal imports asset extras as string metadata, not nested JSON values.
-    g['asset']['extras']=dict(title='Nodens - Abyssal Procession',sources=json.dumps(provenance),original_parts='Trident, reins, collars, tow yoke',excluded='Golden Trident CC-BY-NC not read or used')
+    g['asset']['extras']=dict(title='Nodens - Abyssal Procession',sources=json.dumps(provenance),original_parts='Reins, collars, tow yoke' if airborne else 'Trident, reins, collars, tow yoke',excluded='Golden Trident CC-BY-NC not read or used')
     js=json.dumps(g,separators=(',',':')).encode();js+=b' '*((-len(js))%4);blob+=b'\0'*((-len(blob))%4)
     target=out/'NodensProcession.glb';target.write_bytes(struct.pack('<III',0x46546c67,2,28+len(js)+len(blob))+struct.pack('<II',len(js),0x4e4f534a)+js+struct.pack('<II',len(blob),0x004e4942)+blob)
     report=dict(sources=provenance,prepared=str(target),prepared_sha256=hashlib.sha256(target.read_bytes()).hexdigest(),triangles=sum(len(v['faces'])for v in parts),pegasi_source_triangles=peg_before,pegasi_base_faces_removed=removed,base_plane_source_y=base_cut,parts=part_report,material_sections=len(primitives),joints=len(inverse),clips=len(g['animations']),trident_right_hand_node=right,limits='No articulated pegasi flight. Base cutoff, UV transfer, hoof tips, rider deck/hand placement need visual review; supplied rider Alert clip retained, no new full locomotion suite.')
+    if airborne:report.update(articulated_pegasi_bones=18,limits='Provisional region-weighted pegasi wings and two-joint legs; supplied rider Alert retained. No game/visual motion certification; hoof edges, texture seams and deformation transitions need art review.')
     (W/'preparation.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps({k:v for k,v in report.items()if k not in ['sources','parts']},indent=2))
 
 
-if __name__=='__main__':main()
+if __name__=='__main__':main('--airborne' in sys.argv)

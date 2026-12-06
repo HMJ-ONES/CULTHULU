@@ -1,0 +1,123 @@
+{
+  "character": "shoggoths",
+  "revision": "v001",
+  "source": "unreal 5.8/Saved/CharacterSources/shoggoths/source.glb",
+  "sourceSha256": "d736cd045e730072390be58ab7f0a2586813fc7255599e1daf4a937968badce9",
+  "blend": "assets/character_animation/shoggoths/v001/Shoggoths_BasicMotion.blend",
+  "blendSha256": "1eadfea98981dde9fa1ad89f8c1df8bf375b6d54232f2cc0aff6798ce2100898",
+  "skinning": {
+    "method": "surface-geodesic anatomical regions / joint proximity",
+    "regions": [
+      "body",
+      "head",
+      "arm_L",
+      "leg_L",
+      "arm_R",
+      "leg_R",
+      "horn_L",
+      "loop_L",
+      "horn_R",
+      "loop_R"
+    ],
+    "maxInfluences": 4,
+    "vertices": 14175,
+    "disconnectedFallbackVertices": 9774,
+    "surfaceSmoothingIterations": 10,
+    "anatomicalRegionMasks": true,
+    "regionProximityFraction": 0.4,
+    "normalizationMaxError": 2.220446049250313e-16
+  },
+  "boneCount": 38,
+  "sampleRate": 60,
+  "actions": {
+    "idle": {
+      "frames": 229,
+      "seconds": 3.8,
+      "minimumSurfaceZ": 0.0019998163916170597,
+      "worstP995EdgeStretch": 1.0771660293464003,
+      "endpointMaxVertexDistance": 0.0
+    },
+    "walk": {
+      "frames": 97,
+      "seconds": 1.6,
+      "minimumSurfaceZ": 0.0019999193027615547,
+      "worstP995EdgeStretch": 1.4302462502074393,
+      "endpointMaxVertexDistance": 0.0
+    },
+    "run": {
+      "frames": 61,
+      "seconds": 1.0,
+      "minimumSurfaceZ": 0.001999957486987114,
+      "worstP995EdgeStretch": 1.8517401224328143,
+      "endpointMaxVertexDistance": 0.0
+    },
+    "melee_1": {
+      "frames": 48,
+      "seconds": 0.7833333333333333,
+      "minimumSurfaceZ": 0.0019999202340841293,
+      "worstP995EdgeStretch": 4.190339211490816,
+      "endpointMaxVertexDistance": 0.0
+    },
+    "melee_2": {
+      "frames": 55,
+      "seconds": 0.9,
+      "minimumSurfaceZ": 0.0019998669158667326,
+      "worstP995EdgeStretch": 1.6336476156439317,
+      "endpointMaxVertexDistance": 0.0
+    },
+    "melee_3": {
+      "frames": 52,
+      "seconds": 0.85,
+      "minimumSurfaceZ": 0.0019999209325760603,
+      "worstP995EdgeStretch": 1.3654331539066342,
+      "endpointMaxVertexDistance": 0.0
+    },
+    "jump": {
+      "frames": 67,
+      "seconds": 1.1,
+      "minimumSurfaceZ": 0.001999883446842432,
+      "worstP995EdgeStretch": 1.364390704375538,
+      "endpointMaxVertexDistance": 0.11948958039283752
+    },
+    "dash": {
+      "frames": 32,
+      "seconds": 0.5166666666666667,
+      "minimumSurfaceZ": 0.0019999686628580093,
+      "worstP995EdgeStretch": 1.579629662408834,
+      "endpointMaxVertexDistance": 0.0
+    },
+    "taunt": {
+      "frames": 169,
+      "seconds": 2.8,
+      "minimumSurfaceZ": 0.0019999269861727953,
+      "worstP995EdgeStretch": 3.214076241406746,
+      "endpointMaxVertexDistance": 0.0
+    },
+    "land": {
+      "frames": 25,
+      "seconds": 0.4,
+      "minimumSurfaceZ": 0.001999849686399102,
+      "worstP995EdgeStretch": 1.240976086010368,
+      "endpointMaxVertexDistance": 0.0
+    }
+  },
+  "abilities": false,
+  "sourceArt": {
+    "meshParts": 4,
+    "uvLayersPerPart": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "materialsPerPart": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "joinedUVLayers": 1,
+    "joinedMaterials": 4
+  },
+  "status": "anatomical motion study; visual/deformation review required; not game integrated"
+}

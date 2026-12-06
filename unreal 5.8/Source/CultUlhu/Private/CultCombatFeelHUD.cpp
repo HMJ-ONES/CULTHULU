@@ -6,6 +6,9 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/PlayerCameraManager.h"
+#include "CultWardWarning.h"
+#include "CultMatchDirector.h"
+#include "UI/CultUIStyle.h"
 
 void DrawCultCombatFeel(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C)
 {
@@ -13,6 +16,8 @@ void DrawCultCombatFeel(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C)
  const float S=FMath::Clamp(FMath::Min(C->SizeX/1600.f,C->SizeY/900.f),.55f,2.f);
  const float X=C->SizeX*.5f,Y=C->SizeY*.5f;
  const FLinearColor Coral(1.f,.3f,.18f),Gold(1.f,.75f,.3f),Blue(.15f,.85f,1.f);
+ const auto* Match=ACultMatchDirector::Find(P->GetWorld());
+ if(!Match) CultWardWarning::Draw(HUD,P,C);
  const float Hurt=P->HurtFeedbackTime()/.32f;
  if(Hurt>0) {
   const FLinearColor Edge(1.f,.1f,.08f,Hurt*.38f);
@@ -35,9 +40,20 @@ void DrawCultCombatFeel(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C)
  }
  if(P->KillConfirmTime()>0) CultCanvasLabel(C,TEXT("ELIMINATED"),Gold,X-55*S,Y+32*S,14*S);
  if(P->EvadeConfirmTime()>0) CultCanvasLabel(C,TEXT("DODGED"),Blue,X-34*S,Y+56*S,14*S);
+ // Cyan means aim/commit, never a confirmed hit. Gold hit markers still come
+ // exclusively from the existing authoritative impact confirmation path.
+ if(Match&&Match->Mode()==ECultPlayMode::Domination&&!HUD->Presentation().Expanded&&!P->MatchDead()) {
+  const auto& Motion=P->AttackPlayback();
+  const float Age=P->GetWorld()->GetTimeSeconds()-Motion.Began;
+  if(Motion.Move>=CultAttackMotion::EMove::Primary&&Motion.Move<=CultAttackMotion::EMove::R&&Age>=0&&Age<Motion.Contact&&Motion.Contact>0) {
+   const float Progress=FMath::Clamp(Age/Motion.Contact,0.f,1.f);
+   HUD->DrawRect(FLinearColor(.01f,.03f,.04f,.8f),X-24*S,Y+26*S,48*S,2*S);
+   HUD->DrawRect(Blue,X-24*S,Y+26*S,48*S*Progress,2*S);
+  }
+ }
  const float Recovery=FMath::Clamp(P->MeleeRecovery()/.62f,0.f,1.f);
- HUD->DrawRect(FLinearColor(.02f,.05f,.09f,.8f),X-45*S,C->SizeY-104*S,90*S,3*S);
- HUD->DrawRect(Recovery>0?FLinearColor(.55f,.65f,.7f):Blue,X-45*S,C->SizeY-104*S,90*S*(1.f-Recovery),3*S);
+ if(Recovery>0) HUD->DrawRect(FLinearColor(.02f,.05f,.09f,.8f),X-45*S,C->SizeY-104*S,90*S,3*S);
+ if(Recovery>0) HUD->DrawRect(FLinearColor(.55f,.65f,.7f),X-45*S,C->SizeY-104*S,90*S*(1.f-Recovery),3*S);
 
  // World geometry shows the real volume. Keep only two small timed labels here.
  TArray<ACultSkillAttack*> Threats;

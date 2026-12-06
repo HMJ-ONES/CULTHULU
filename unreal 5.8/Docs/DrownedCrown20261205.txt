@@ -1,0 +1,84 @@
+CULT-ULHU / THE DROWNED CROWN / SPRINT 1 CHECKPOINT / DECEMBER 5, 2026
+
+Implemented
+Active CultDominationFinish FAssembly now carries two heraldic forms on each of
+four upper ramp approaches: eight forms total. Negative-Home keeps carry paired
+broken crowns; positive-Home keeps carry paired hollow tide eyes. These are
+neutral architectural identities, never faction/objective colours. Existing
+skyline crown/hollow structures, sanctuary, seal/crypt detail and waymarks remain.
+
+Crown: two pentagonal stone fragments, four rising teeth and a diagonal central
+cleft at least90cm wide. Eye: an elongated hollow lozenge exposes the underlying
+stone through a490x150cm centre. Both use the same880x460cm outer glyph envelope
+and1040x580cm dark stone socket. Crown face area166750cm2, eye165650cm2:0.66%
+difference. Identical existing stone/material slots provide matched contrast;
+no new tint, emissive material or lighting. Worn stone fronts use section1,
+metal-coloured side/back relief section2, darker weathered sockets section0.
+These are original forms in code, not downloaded assets or texture noise.
+
+Placement and geometry certificate (source bounds, not visual validation)
+Existing arena solid crenels are full1300x1000x1200cm at Keep.X+/-3900,
+Y=Side*16000,Z=6600. Relief faces are on their actual OUTER surfaces at
+Y=Side*16500, visible from the ascending outer ramp. Socket extents stay130cm
+inside the solid X edge and310cm inside its Z edge. Lowest added point6310cm
+is above the6000cm deck, not hidden under it. Each relief is84cm deep in total:
+76cm embedded,8cm visible lip. No free-standing projection into an open route.
+
+Conservative relief+socket bounds, per keep: X=Keep.X+/-3900+/-520;
+positive Side Y16424..16508 (negative mirrored); Z6310..6890cm. Mirrored bounds
+match under180-degree map rotation. Ramp geometry half-width3000 leaves380cm
+horizontal separation. The nearest addition's |X|6080 exceeds bridge |X|5500;
+|Y|16424 exceeds bridge |Y|15000. No passage narrowing or layout changes.
+
+Every tested ray from corners of the stated seal/perch eye envelope
+X,Y+/-6000,Z0..6000cm to the new outer front crosses the old opaque crenel
+first. Thus these additions do not introduce a new occluder from that envelope.
+Stock UE5.8 SpringArm uses a12cm probe; pawn/camera source and settings are
+unchanged and the8cm lip is within that normal sweep guard. This is NOT proof
+for every arbitrary first-/third-person pose, free-camera position or near-plane
+configuration. Such visual/camera certification requires a later shared review.
+
+Optional repeat marker omitted: the actual inward roof-to-overpass junction is
+open at roof elevation. There is no verified raised solid face there; a floor
+mark or invented panel would enter the route or misrepresent the opening.
+
+Resource accounting
+Added8 sockets x12triangles +8 heralds x32triangles =352triangles (budget384).
+Existing active assembly5088 ->5440triangles;10176 ->11136vertices (+960).
+Sections stay3, material slots3, batched meshes1 and actors1. No new lights,
+shadows, assets or draw sections. New geometry inherits the active assembly's
+NoCollision, no overlaps, no navigation influence, no cast shadows and no
+occluder role. Content bytes/files/timestamps remain unchanged.
+
+Verification
+PASS test_drowned_crown.py: exact polygon areas, crown triangulation, fracture,
+hollow opening, eight mirrored envelopes, solid support/ray envelopes, section
+resource math, stock sweep radius, protected source/Content snapshot.
+PASS test_seal_facing_detail.py and test_domination_sanctuary.py; their original
+golden source slices remain byte-equivalent and those test files unmodified.
+PASS canonical project validation and existing first-person offline preflight.
+One CultUlhuEditor Win64 Development incremental build: exit0,27.17s,4actions
+(one TU, links, metadata). Canonical module timestamp updated. Process-local
+TEMP/TMP,UBA_ROOT and explicit -UBARootDir use separate writable checkpoint
+folders; serial -MaxParallelActions=1. Nonfatal UBA result-store warning retained.
+No retry, engine/editor/game/commandlet/PIE launch, capture, render or package.
+
+Scope preservation
+Only one existing source file changed: Private/CultDominationFinish.cpp.
+New Private/CultDrownedCrown.inl and Tests/test_drowned_crown.py. This document is
+new. Other Source/Config/Tests hashes unchanged; Content sizes/timestamps match.
+No character art/registry, Hydra SwimmingV3, Nodens, Feral Slash, V switching,
+Free Roam or DOTGOO changes. No processes stopped; no push/merge/reset/stash.
+Canonical project remains the only Unreal project. No new assets/dependencies.
+
+Evidence: Saved/DrownedCrown20261205/before_CultDominationFinish.cpp,
+finish.diff,offline_checks.json,protected_before.json,content_before.json,
+review.json,RunCompile.py,compile_only.log,compile_only_result.json.
+
+Limits / next checkpoint
+Forms, surface position and resources are source-certified, not rendered.
+Material readability, on-screen memorability, all-camera clearance, fighter
+visibility and frame time remain unverified. Recommended next review: both
+ramps at matched elevation, then the inward turns with V switching. Do not add
+more darkness or geometry based solely on these static checks. This concludes
+Sprint1 only; no automatic second pass.

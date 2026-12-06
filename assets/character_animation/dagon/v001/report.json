@@ -1,0 +1,59 @@
+{
+  "character": "dagon",
+  "revision": "v001",
+  "source": "assets/retopology/dagon_retopology.obj",
+  "sourceSha256": "6b440b62477d9dfcfc1a462992c0aca1c3cd82aa6247f58a91d4f67869d54da3",
+  "boneCount": 39,
+  "unweightedVertices": 0,
+  "actions": {
+    "idle": {
+      "frames": 97,
+      "seconds": 3.2,
+      "minimumSkinnedZ": -1.8067657947540283e-07
+    },
+    "walk": {
+      "frames": 35,
+      "seconds": 1.1333333333333333,
+      "minimumSkinnedZ": -0.03067132830619812
+    },
+    "run": {
+      "frames": 23,
+      "seconds": 0.7333333333333333,
+      "minimumSkinnedZ": -0.05981313809752464
+    },
+    "melee_1": {
+      "frames": 18,
+      "seconds": 0.5666666666666667,
+      "minimumSkinnedZ": -1.955777406692505e-07
+    },
+    "melee_2": {
+      "frames": 18,
+      "seconds": 0.5666666666666667,
+      "minimumSkinnedZ": -1.825392246246338e-07
+    },
+    "melee_3": {
+      "frames": 23,
+      "seconds": 0.7333333333333333,
+      "minimumSkinnedZ": -0.04700818285346031
+    },
+    "jump": {
+      "frames": 28,
+      "seconds": 0.9,
+      "minimumSkinnedZ": -0.09702319651842117
+    },
+    "dash": {
+      "frames": 12,
+      "seconds": 0.36666666666666664,
+      "minimumSkinnedZ": -0.09704335778951645
+    },
+    "taunt": {
+      "frames": 73,
+      "seconds": 2.4,
+      "minimumSkinnedZ": -0.017044007778167725
+    }
+  },
+  "blend": "assets/character_animation/dagon/v001/Dagon_BasicMotion.blend",
+  "blendSha256": "80d42691af1e97ba25bb9a24e63b301b20e9957c24bad619a3faa50adecb7e26",
+  "status": "motion study; visual/deformation review required; not imported to game",
+  "abilities": false
+}

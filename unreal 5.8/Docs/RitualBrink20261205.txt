@@ -1,0 +1,86 @@
+CULT-ULHU / SPRINT 4 OF 5 / Ritual at the Brink / 2026-12-05
+Checkpoint: Saved/RitualBrink20261205.
+
+Actual changes
+ Source/CultUlhu/Private/CultRitualArc.h (new): single portable local phase
+ owner. Intro2.8s, durable-contest pulse1.4s after650ms stable contention,
+ sudden-death3.2s, result2.8s. Contest cooldown12s; suppressed edges consumed,
+ not queued. Results > true overtime > contested > intro. Smooth180ms entry /
+ 350ms exit, no oscillating flash. New owner, mode switch, elapsed rollback,
+ renewed warmup and completed-to-active round reset clear presentation state.
+ Source/CultUlhu/Private/CultMatchState.h: owns the local arc and receipt clock.
+ Source/CultUlhu/Private/CultMatchNetwork.cpp: records local world receipt time
+ only after a complete loaded snapshot. No additional wire fields or RPCs.
+ Source/CultUlhu/Private/CultMatchHUD.cpp: feeds existing Contested/Overtime/
+ IsOver/Elapsed/Warmup accessors to the owner. Reuses ObjectiveAlert, existing
+ panel/font/ink/bone/gold palette and exclusion bounds. THE SEAL WAKES intro,
+ durable contested call, sharply distinct SUDDEN DEATH heading. Existing
+ result title gains a brief underline and outcome caption where width allows;
+ no second result panel over the scoreboard or buttons. Ward warnings,
+ expanded overlay, local menu and stats suppress the phase banner; events
+ continue aging rather than waiting to replay after the overlay closes.
+ Tests/RitualArcOffline.cpp and Tests/test_ritual_arc.py (new): actual portable
+ owner compiled offline plus exact source, wire and protected-file guards.
+ Docs/RitualBrink20261205.txt (new): this checkpoint note.
+
+Truth / deduplication
+ Host uses existing capture truth; guests use the same public accessors backed
+ by RemoteContested/RemoteOvertime. True overtime is never inferred from score
+ or wall-clock threshold. No change to match rules, scoring, timers, winners,
+ bot behavior, combat tuning, actor replication or snapshot serialization.
+ First snapshots of active/contested/overtime/completed matches are baseline
+ only. First-second fresh five-second warmup may introduce the rite; a late
+ warmup snapshot does not restart an expired intro. A witnessed warmup-to-start
+ edge may introduce a previously unseen round start. A >3s draw or snapshot
+ gap reseeds calmly. Existing body snapshots normally update at0.2s; receipt
+ age is a presentation freshness guard, not a replacement for server truth.
+ No historical event timestamps are available on the wire; packet timing and
+ reconnect correctness beyond this modeled contract need live verification.
+
+ Single owner replaces only Domination's legacy opening/battle-begins/sudden-
+ death/match-complete/draw notice drawing. Ownership/rally and all DOTGOO
+ announcements remain. Existing top objective state, timer, scores, hint path,
+ world marker, minimap, elimination feed and result controls remain. Hidden
+ phases expire; no extra audio, flash, camera shake or permanent help panel.
+ Audio omitted because reusing combat cues for phases is not clearly suitable.
+
+Original intent
+ Henrique: "cleaner and more professionally looking UI" and "always with the
+ dark lovecraftian theme in mind". Current explicit delegation: "presentation-
+ only Domination phase arc" and "don't replay expired events on first/join/
+ reconnect snapshots". Distinct original typography/copy, no copied game UI
+ or comparative-fun claim.
+
+Verification / source resource budget
+ Portable native model PASS,515 assertions: host/guest equivalent truth,
+ result/overtime precedence, steady state,100 short contest flips, sustained
+ contest, suppressed cooldown edge, new durable edge, first/late/reconnect
+ snapshots, expiration without draws, mode and rematch reset. Test caught and
+ fixed a queued pressure pulse before the single engine compile was started.
+ Source guards:331 existing Source/Config/Tests files hashed; exactly three
+ existing files changed (HUD/State/Network above). All prior Drowned Crown,
+ Blackglass map cache and Impact With Intent combat sources protected.
+ Snapshot byte-format guard PASS: removing just the local receipt assignment
+ reproduces the previous network source exactly. Existing map/projection/
+ result-input blocks guarded.1478 Content files unchanged; new asset bytes0,
+ new lights0, meshes0, actors0, audio0. At most one existing alert panel with
+ one added heading while active; result has one underline/optional caption.
+ No per-frame allocation queue or arena/fighter scan added by phase policy.
+
+ Existing test_drowned_crown.py, test_domination_sanctuary.py and
+ test_seal_facing_detail.py PASS. Existing first-person hand-side regression
+ PASS for all16 audited paths. Canonical ValidateCultUlhu.py PASS.
+ One canonical CultUlhuEditor Win64 Development incremental compile/link:
+ exit0, Succeeded,91.28s wrapper elapsed,15 actions. Game module timestamp
+ changed1796507097397683600 ->1796507941886660100ns. Process-local TEMP/TMP
+ and UBA_ROOT under this Saved checkpoint, explicit -UBARootDir, -NoUBA and
+ -MaxParallelActions=1;480s finite wrapper. UBA reported unsuccessful action
+ result-store tasks, while compile/link/metadata all succeeded. No build
+ retry, permission error or preexisting link blocker. Logs/result JSON saved.
+
+ No editor/game, commandlet, PIE, render, capture, package, push or merge.
+ Visual hierarchy, actual font clipping at every resolution, rendered fades,
+ human reactions, live host/guest/reconnect sessions and FPS are unverified.
+ Result width falls back to the existing title plus underline on narrow views.
+ Next recommendation: one authorized host/guest warmup-to-overtime/results
+ visual review, including a reconnect during overtime. No next sprint started.

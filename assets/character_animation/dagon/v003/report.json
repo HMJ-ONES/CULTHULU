@@ -1,0 +1,85 @@
+{
+  "character": "dagon",
+  "revision": "v003",
+  "source": "assets/retopology/dagon_retopology.obj",
+  "sourceSha256": "6b440b62477d9dfcfc1a462992c0aca1c3cd82aa6247f58a91d4f67869d54da3",
+  "skinning": {
+    "method": "surface-geodesic anatomical regions / joint proximity",
+    "regions": [
+      "body",
+      "head",
+      "tail",
+      "arm_L",
+      "leg_L",
+      "arm_R",
+      "leg_R"
+    ],
+    "maxInfluences": 4,
+    "vertices": 26498,
+    "disconnectedFallbackVertices": 0,
+    "surfaceSmoothingIterations": 10,
+    "normalizationMaxError": 2.220446049250313e-16
+  },
+  "boneCount": 39,
+  "unweightedVertices": 0,
+  "actions": {
+    "idle": {
+      "frames": 97,
+      "seconds": 3.2,
+      "minimumSkinnedZ": -2.3562461137771606e-07,
+      "worstP995EdgeStretch": 1.0480687433025198
+    },
+    "walk": {
+      "frames": 35,
+      "seconds": 1.1333333333333333,
+      "minimumSkinnedZ": -4.409812390804291e-07,
+      "worstP995EdgeStretch": 9.089634112323983
+    },
+    "run": {
+      "frames": 23,
+      "seconds": 0.7333333333333333,
+      "minimumSkinnedZ": -0.001087019219994545,
+      "worstP995EdgeStretch": 8.560348119667763
+    },
+    "melee_1": {
+      "frames": 18,
+      "seconds": 0.5666666666666667,
+      "minimumSkinnedZ": -1.1566049806788214e-07,
+      "worstP995EdgeStretch": 2.5448807759188488
+    },
+    "melee_2": {
+      "frames": 18,
+      "seconds": 0.5666666666666667,
+      "minimumSkinnedZ": -1.7616844161238987e-07,
+      "worstP995EdgeStretch": 2.69975756475224
+    },
+    "melee_3": {
+      "frames": 23,
+      "seconds": 0.7333333333333333,
+      "minimumSkinnedZ": -2.7208589017391205e-05,
+      "worstP995EdgeStretch": 2.4047907412693994
+    },
+    "jump": {
+      "frames": 28,
+      "seconds": 0.9,
+      "minimumSkinnedZ": -3.0073337256908417e-05,
+      "worstP995EdgeStretch": 2.2478151944005518
+    },
+    "dash": {
+      "frames": 12,
+      "seconds": 0.36666666666666664,
+      "minimumSkinnedZ": -2.9900111258029938e-05,
+      "worstP995EdgeStretch": 2.4117777411379295
+    },
+    "taunt": {
+      "frames": 73,
+      "seconds": 2.4,
+      "minimumSkinnedZ": -2.3366480661479727e-07,
+      "worstP995EdgeStretch": 2.2261090127466847
+    }
+  },
+  "blend": "assets/character_animation/dagon/v003/Dagon_BasicMotion.blend",
+  "blendSha256": "c282d97fd4aef8d1d036f681707ffb52e552fdbb98d8148d53025923c957ce98",
+  "status": "motion study; visual/deformation review required; not imported to game",
+  "abilities": false
+}

@@ -1,0 +1,100 @@
+CULT-ULHU / BLACKGLASS COMMAND HUD / SPRINT 2 / DECEMBER 5, 2026
+
+Actual Domination-only changes
+CultMatchHUD Draw now uses a restrained dark surround and fine bone border.
+Self is a ring/dot with the original facing arrow; allies square; enemies
+triangle. All have an ink halo and bone outline plus existing relative team
+colour, so hue is not the only distinction. Score sides share these glyphs.
+
+The seal retains its exact rectangular capture footprint, now translucent with
+high-contrast corners and a hexagonal objective glyph. Its current owner uses
+square/triangle inside the hexagon; contested state uses a cross. Route markings
+remain separate, including the original crown/hollow skyline and dashed tunnel
+symbols. No objective/rule/score change. No phase-announcement logic changes.
+
+TAB DETAILS moved above the map, away from the compact elimination row. Narrow
+maps stack the complete ally/enemy legend with their matching glyphs. Original
+feed-row/compact policy remains the same; elimination fitting and guards are
+unchanged. Existing world-goal/aim reservations, plates, controls, scoreboard,
+observer/expanded and ward paths remain source-identical. Shared panels receive
+Domination chrome but no information/visibility changes.
+
+DOTGOO retains its original arena scan/drawing branch, lane paths, squares,
+relics, jungle symbols, legends, caption placement and other drawing behavior.
+The new style/cache gate requires Capture AND no Moba, including loading fallback.
+Free Roam and its HUD are unchanged. V switching is untouched.
+
+Immutable minimap bounds cache
+Per-world weak cache entries are scoped to world, match-director arena identity
+and persistent level. Only arena primitive bounds, route classification and weak
+source handles are stored. Fighters and units are excluded from event queues;
+positions/team/health/visibility are never cached. Every fighter/unit marker reads
+the live arrays with the original validity, health and respawn guards.
+
+The sole full arena actor enumeration runs only on cold/dirty identity. Spawn and
+post-registration notifications defer tag inspection until after SpawnActor returns.
+Arena destruction, level changes and colliding component transforms invalidate.
+Ignored non-colliding moved sources are deferred until they become colliding, so
+cosmetic animation does not force full rescans. Collision eligibility and below-
+ground filtering remain live in drawing, matching the old rules. Hidden actors
+are not newly filtered. Empty/loading caches commit once; geometry arrival events
+invalidate them, rather than polling missing geometry every frame. No periodic
+whole-arena bounds scan. Weak-world/owner pruning and delegate removal prevent a
+cache from retaining old worlds. No runtime actors or render targets added.
+
+Focused verification
+PASS actual portable C++ tests:62 layout cases across10 viewport shapes and
+three ability reservations, compact and two stacked-legend configurations,
+plus tiny-caption fallback. Checked score/map/copy reservations and feed/TAB
+non-overlap with supplied representative font metrics. This does not certify
+rendered fonts, every possible resolution or the entire combat HUD at320px width.
+
+PASS portable cache policy:10,000 unchanged-key reads,0 warm rebuilds; world,
+arena and level identity invalidation plus explicit dirty-event invalidation.
+These are policy tests, not10,000 profiled native game frames. Actual engine
+spawn/travel/event delivery has not been exercised.
+
+PASS source guards for seven retained blocks: announcements, DOTGOO arena and
+jungle/relic drawing, skyline/tunnel symbols, self-facing arrow, elimination feed,
+and entire world-goal/plates/scoreboard/ward tail. Native event API wiring compiled.
+PASS Drowned Crown, sanctuary and seal-facing offline regressions. The Drowned
+Crown test's historical whole-checkout snapshot guard is now opt-in via
+--checkpoint-scope, so unrelated later HUD work cannot invalidate map geometry
+checks. Default map-specific hashes, all shape/bounds/ray/resource assertions and
+golden slices remain active. Original map source, assets and previous checkpoint
+evidence are unchanged. The seal/sanctuary test files were not edited.
+
+PASS canonical validation and first-person offline preflight. One canonical
+CultUlhuEditor Win64 Development incremental build: exit0,18.97seconds,4actions
+(one TU, links, metadata); module timestamp updated. Known writable process-local
+TEMP/TMP and UBA_ROOT plus explicit -UBARootDir, serial action count. Nonfatal
+UBA result-store warning retained, no retry. Tiny offline C++ test compilation
+is separate from this single Unreal incremental build and starts no game/editor.
+
+Scope/results
+Existing files changed:
+ Source/CultUlhu/Private/CultMatchHUD.cpp
+ Tests/test_drowned_crown.py (historical scope guard only; geometry guards kept)
+New files:
+ Source/CultUlhu/Private/CultBlackglassHUD.h
+ Source/CultUlhu/Private/CultDominationMapCache.h
+ Tests/BlackglassHUDOffline.cpp
+ Tests/test_blackglass_hud.py
+ Docs/BlackglassHUD20261205.txt
+All other preexisting Source/Config/Tests hashes unchanged. All1478 Content files'
+sizes and timestamps unchanged;0 new asset bytes. No art/registry, Hydra SwimmingV3,
+Nodens, other modes, Feral Slash or input changes. No new assets, dependencies,
+lights, actors, packages, paid tools, publication, merge or user-process stopping.
+
+Checkpoint: Saved/BlackglassHUD20261205
+ before_CultMatchHUD.cpp, hud.diff, protected_before.json, content_before.json,
+ offline_compile.log, offline_result.json, targeted_checks.json, review.json,
+ RunCompile.py, compile_only.log, compile_only_result.json; offline binary/object
+are generated local test output only and must never be committed.
+
+Unverified / next review
+No game/editor/PIE/commandlet, capture or render launched. Dark-panel readability,
+colour-blind glyph recognition, actual fonts, observer/overlay sessions, native
+multiplayer/world-travel invalidation and frame time remain unverified. Next useful
+review is a shared narrow/wide Domination HUD check with a compact elimination,
+ward warning and V switch. Sprint2 concludes here; no automatic Sprint3 work.

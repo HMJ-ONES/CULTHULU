@@ -7,7 +7,7 @@ class ACultUlhuPlayerPawn;
 class ACultMatchUnit;
 struct FCultMatchElimination {
  FString Attacker,Victim;
- int AttackerTeam=-1,VictimTeam=-1;
+ int AttackerTeam=-1,VictimTeam=-1,AttackerSlot=-1,VictimSlot=-1;
  float Remaining=6.f;
  bool Local=false;
 };
@@ -17,6 +17,10 @@ struct FCultMatchFighter {
  float Respawn=0,Shield=0,Recall=0,Invoke=0,Think=0,LastHurt=-100,LastAction=-100;
  FVector ChannelOrigin=FVector::ZeroVector; float RelicMult=1,DamageDone=0,DamageTaken=0; bool Retreating=false,LaneEntered=false; float PointSeconds=0;
  TArray<FVector> DomPath; int DomPathIndex=0; bool DomEscape=false,DomTunnelVisited=false,DomFlankCompleted=false;
+ float NextTacticalMove=0;
+ float RelicBlockedUntil=0;
+ bool RelicNeedsRelease=false;
+ FVector TacticalGoal=FVector::ZeroVector;
  TMap<int,float> RecentAttackers;
 };
 UCLASS()
@@ -25,6 +29,9 @@ class CULTULHU_API ACultMatchDirector:public AActor {
 public:
  ACultMatchDirector();
  virtual void BeginPlay() override;
+ bool AddHumanPlayer(class APlayerController* PC,const FString& Character);
+ void RemoveHumanPlayer(class AController* PC);
+ void RefreshRemoteMatch();
  virtual void Tick(float Dt) override;
  virtual void EndPlay(const EEndPlayReason::Type Reason) override;
  static bool IsMatch(UWorld* World);
@@ -50,8 +57,19 @@ public:
  FVector Base(int Team) const;
  FVector Objective() const { return FVector::ZeroVector; }
  static FVector2D CaptureHalfExtent() { return FVector2D(5200,3700); }
+ static FVector CapturePlatformTop() { return FVector(0,2250,4200); }
+ static FVector2D CapturePlatformHalfExtent() { return FVector2D(4700,1250); }
+ static constexpr int CaptureRockCount=4;
+ static FVector CaptureRockTop(int Side,int Step) {
+  const auto Top=CapturePlatformTop();
+  return FVector(Side*(9250-1080*Step),Top.Y+(Step%2?95:-95),Top.Z*(Step+1)/(CaptureRockCount+1));
+ }
  static bool InsideCapture(FVector Feet) {
-  const auto E=CaptureHalfExtent(); return FMath::Abs(Feet.X)<=E.X&&FMath::Abs(Feet.Y)<=E.Y&&FMath::Abs(Feet.Z)<150;
+  const auto E=CaptureHalfExtent();
+  if(FMath::Abs(Feet.Z)<150) return FMath::Abs(Feet.X)<=E.X&&FMath::Abs(Feet.Y)<=E.Y;
+  const auto Offset=Feet-CapturePlatformTop();
+  const auto Upper=CapturePlatformHalfExtent();
+  return FMath::Abs(Offset.Z)<150&&FMath::Abs(Offset.X)<=Upper.X&&FMath::Abs(Offset.Y)<=Upper.Y;
  }
  const TArray<FCultMatchFighter>& Fighters() const;
  const FCultMatchFighter* Fighter(const ACultUlhuPlayerPawn* P) const;
@@ -66,7 +84,9 @@ public:
  float DamageMultiplier(const ACultUlhuPlayerPawn* P) const;
  void StartRecall(ACultUlhuPlayerPawn* P);
  void Interact(ACultUlhuPlayerPawn* P);
+ void InterruptRelicClaim(ACultUlhuPlayerPawn* P,bool Hit=true);
  void Ping(ACultUlhuPlayerPawn* P);
+ void PingAt(ACultUlhuPlayerPawn* P,FVector Point);
  void Rematch();
  void ClickResult();
  float HurtUnit(ACultMatchUnit* Unit,float Damage,AActor* Source);
@@ -79,7 +99,10 @@ public:
  void Draw(class ACultPlayHUD* HUD,class UCanvas* Canvas,ACultUlhuPlayerPawn* Player);
 private:
  friend struct FCultHUDCoordinateTestAccess;
+ friend struct FCultMatchNetAccess;
  friend struct FCultMatchTestAccess;
+ friend struct FCultPlayabilityAccess;
+ friend struct FCultTacticsTestAccess;
  friend struct FCultMobaMechanicsTestAccess;
  friend struct FCultJungleTestAccess;
  struct FState; FState* State_=nullptr;
@@ -88,6 +111,8 @@ private:
  void UpdateUnits(float Dt);
  AActor* SelectTowerTarget(ACultMatchUnit* Tower);
  void UpdateRelics(float Dt);
+ void RefreshRelicVisuals();
+ int32 NearbyRelic(const ACultUlhuPlayerPawn* P) const;
  void SpawnWaves();
  void Finish(int Team);
  void Announce(const FString& Text);

@@ -1,5 +1,6 @@
 #include "CultUlhuPlayerPawn.h"
 #include "CultCombatAudio.h"
+#include "CultMatchDirector.h"
 #include "CultSkillAttack.h"
 #include "CultBlastFX.h"
 #include "GameFramework/PlayerController.h"
@@ -18,7 +19,13 @@ void ACultUlhuPlayerPawn::RecordCombatHit(AActor* Target,FVector Point,float Dam
  const float Now=GetWorld()->GetTimeSeconds();
  if(Now>=NextImpactSound_) { PlayCultCombatCue(GetWorld(),Killed?ECultCombatCue::Kill:ECultCombatCue::Hit); NextImpactSound_=Now+.065f; }
  AddCameraKick(Killed?.15f:.08f);
- ACultBlastFX::SpawnBlast(GetWorld(),ECultBlastKind::HitFlash,Point,Killed?.6f:.3f,Point-GetActorLocation());
+ auto* Flash=ACultBlastFX::SpawnBlast(GetWorld(),ECultBlastKind::HitFlash,Point,Killed?.6f:.3f,Point-GetActorLocation());
+ // Kit-level confirmed damage only (including abilities), never wall contact.
+ // Reuse the existing flash: no extra actor, sound, light, shake or lifetime.
+ if(Flash) if(const auto* Match=ACultMatchDirector::Find(GetWorld());Match&&Match->Mode()==ECultPlayMode::Domination) {
+  if(GetCharacterId()==TEXT("mi_go")) Flash->Tags.Add(TEXT("IntentNeedle"));
+  else if(GetCharacterId()==TEXT("hastur")) Flash->Tags.Add(TEXT("IntentSign"));
+ }
 }
 void ACultUlhuPlayerPawn::ConfirmEvade()
 {

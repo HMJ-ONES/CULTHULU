@@ -3,6 +3,7 @@
 #include "CultMatchState.h"
 #include "CultMobaJungle.h"
 #include "CultDominationRoute.h"
+#include "CultDominationUpper.h"
 #include "CultJungleCamp.h"
 #include "CultFeralBeast.h"
 #include "CultMatchUnit.h"
@@ -11,11 +12,11 @@
 #include "CultMeleeGeometry.h"
 #include "CultPopulation.h"
 #include "EngineUtils.h"
-#include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/CapsuleComponent.h"
-#include "Materials/MaterialInstanceDynamic.h"
-#include "discovery/RelicNames.h"
+#include "CultBotThreat.h"
+#include "CultBotFocus.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 namespace {
 bool OwnObjectiveBlocksWaypoint(const ACultMatchUnit* Unit,FVector Ground,const TArray<TWeakObjectPtr<ACultMatchUnit>>& Units) {
@@ -53,6 +54,11 @@ void ACultMatchDirector::SpawnWaves() {
 }
 bool ACultMatchDirector::UnitProtected(const ACultMatchUnit* U) const {
  if(!State_||!State_->Moba) return false;
+ if(!HasAuthority()) {
+  if(U->Kind==4) return !CoreOpen(U->Team); if(U->Kind==5) return !LaneWardsCleared(U->Team);
+  const int Outer=U->Lane*4+U->Team*2+(U->Team==0?1:0); if(U->Index==Outer) return false;
+  for(const auto& W:State_->Units) if(W.IsValid()&&W->Kind==3&&W->Index==Outer&&W->Health>0) return true; return false;
+ }
  return U->Kind==4?!CoreOpen(U->Team):U->Kind==5?!LaneWardsCleared(U->Team):U->Kind==3?State_->Moba->TowerShielded(U->Index):false;
 }
 float ACultMatchDirector::HurtUnit(ACultMatchUnit* U,float Damage,AActor* Source) {
@@ -65,10 +71,25 @@ float ACultMatchDirector::HurtUnit(ACultMatchUnit* U,float Damage,AActor* Source
  if(U->Kind==4) Hp=State_->Moba->HitCore(U->Team,Damage,Attacker);
  if(Hp<=0&&U->Health>0) {
   const int Killer=Slot(CultCombatCredit::Hero(Source));
-  if(U->Kind==3) { Announce(FString::Printf(TEXT("%s %s tower destroyed%s"),U->Team==0?TEXT("Allied"):TEXT("Enemy"),U->Lane==0?TEXT("top"):U->Lane==1?TEXT("mid"):TEXT("bottom"),LaneWardsCleared(U->Team)?TEXT(" | Nexus ward exposed!"):TEXT(""))); for(int I=0;I<State_->Fighters.Num();++I) if(State_->Fighters[I].Team!=U->Team) GrantXP(I,I==Killer?800:200); }
-  else if(U->Kind==5) { State_->NexusDestroyed[U->Team]=true; Announce(U->Team==0?TEXT("Our nexus ward has fallen. Protect our god!"):TEXT("Enemy nexus ward destroyed. Their god is exposed!")); for(int I=0;I<State_->Fighters.Num();++I) if(State_->Fighters[I].Team!=U->Team) GrantXP(I,I==Killer?800:200); }
-  else if(U->Kind==4) { U->Health=0; Finish(1-U->Team); }
-  else for(int I=0;I<State_->Fighters.Num();++I) { auto& F=State_->Fighters[I]; if(F.Team==U->Team||F.Respawn>0||!F.Pawn.IsValid()) continue; if(I==Killer||FVector::Dist2D(F.Pawn->FeetLocation(),U->GetActorLocation())<6000) GrantXP(I,I==Killer?60:30); }
+  if(U->Kind==3||U->Kind==5) {
+   if(U->Kind==3) {
+    Announce(FString::Printf(TEXT("%s %s tower destroyed%s"),U->Team==0?TEXT("Blue"):TEXT("Orange"),U->Lane==0?TEXT("top"):U->Lane==1?TEXT("mid"):TEXT("bottom"),LaneWardsCleared(U->Team)?TEXT(" | Nexus ward exposed!"):TEXT("")));
+   } else {
+    State_->NexusDestroyed[U->Team]=true;
+    Announce(U->Team==0?TEXT("Blue nexus ward has fallen. Their god is exposed!"):TEXT("Orange nexus ward destroyed. Their god is exposed!"));
+   }
+   for(int I=0;I<State_->Fighters.Num();++I) if(State_->Fighters[I].Team!=U->Team)
+    GrantXP(I,I==Killer?CultMatchBalance::WardLastHitXP:CultMatchBalance::WardTeamXP);
+  } else if(U->Kind==4) {
+   U->Health=0; Finish(1-U->Team);
+  } else {
+   for(int I=0;I<State_->Fighters.Num();++I) {
+    const auto& F=State_->Fighters[I];
+    if(F.Team==U->Team||F.Respawn>0||!F.Pawn.IsValid()) continue;
+    if(I==Killer||FVector::DistSquared2D(F.Pawn->FeetLocation(),U->GetActorLocation())<FMath::Square(CultMatchBalance::MinionXPRadius))
+     GrantXP(I,I==Killer?CultMatchBalance::MinionLastHitXP:CultMatchBalance::MinionNearbyXP);
+   }
+  }
  }
  return Hp;
 }
@@ -129,13 +150,29 @@ void ACultMatchDirector::BotThink(int I,float Dt) {
   if(F.RouteStep==1&&FMath::Abs(P->FeetLocation().X)>11000&&I%5!=0) Goal=FVector(F.Team?10500:-10500,Side*6500,0);
   else F.RouteStep=2;
  }
- AActor* Enemy=nullptr; float Best=5500;
+ const float Ranged=P->BotRangedReach();
+ const bool HoldFlank=!State_->Moba&&I%5==4&&F.DomFlankCompleted&&Holder()==F.Team&&!F.Retreating&&
+  !(State_->PingTime>0&&State_->PingTeam==F.Team);
+ if(HoldFlank) {
+  const float Side=P->FeetLocation().Y>=0?1.f:-1.f;
+  Goal=FVector((F.Team?1:-1)*1900,Side*(CaptureHalfExtent().Y+1500),0);
+ }
+ AActor* Enemy=nullptr; float Best=7500,TargetScore=1.e9f;
  for(auto& Other:State_->Fighters) if(Other.Team!=F.Team&&Other.Pawn.IsValid()&&Other.Respawn<=0&&Other.Pawn->GetHealth()>0) {
   const FVector At=Other.Pawn->FeetLocation();
   if(State_->Moba&&FCultMobaRoute::Project(F.Team,F.Lane,At).Distance>4200&&FVector::Dist2D(At,Base(F.Team))>6000) continue;
   if(!State_->Moba&&FVector::Dist2D(P->FeetLocation(),Objective())<3200&&FVector::Dist2D(At,Objective())>4800) continue;
-  float Dist=FVector::Dist2D(P->FeetLocation(),At);
-  if(Dist<Best&&ACultSkillAttack::Clear(GetWorld(),P->GetActorLocation(),Other.Pawn->GetActorLocation(),P,Other.Pawn.Get())) { Best=Dist; Enemy=Other.Pawn.Get(); }
+  const float Dist=FVector::Dist2D(P->FeetLocation(),At);
+  if(HoldFlank&&Dist>FMath::Max(2700.f,Ranged)) continue;
+  const int32 Committed=CultBotFocus::AlliesAimingAt(*this,P,Other.Pawn.Get());
+  if(Committed>=2) continue;
+  float Rescue=0;
+  for(const auto& Ally:State_->Fighters) if(Ally.Team==F.Team&&Ally.Pawn.IsValid()&&Ally.Pawn.Get()!=P&&
+   Ally.Respawn<=0&&Ally.Pawn->GetHealth()<Ally.Pawn->GetMaxHealth()*.5f&&
+   FVector::DistSquared2D(Ally.Pawn->FeetLocation(),At)<FMath::Square(3000.f)) Rescue=1000.f;
+  const float Score=Dist+Committed*1800.f+(Other.Pawn->GetHealth()/Other.Pawn->GetMaxHealth())*350.f
+   -Rescue-(P->GetBotAim()==Other.Pawn.Get()?350.f:0.f);
+  if(Dist<7500&&Score<TargetScore&&ACultSkillAttack::Clear(GetWorld(),P->GetActorLocation(),Other.Pawn->GetActorLocation(),P,Other.Pawn.Get())) { TargetScore=Score; Best=Dist; Enemy=Other.Pawn.Get(); }
  }
  if(State_->Moba) {
   if(!Enemy) {
@@ -154,13 +191,18 @@ void ACultMatchDirector::BotThink(int I,float Dt) {
     if(Forward>Progress) { Progress=Forward; Escort=W.Get(); }
    }
    if(Escort) Goal=FCultMobaRoute::Follow(F.Team,F.Lane,P->FeetLocation(),FMath::Max(.2f,Progress-.012f));
-   else Goal=FCultMobaRoute::Follow(F.Team,F.Lane,P->FeetLocation(),.5f); // Regroup on the assigned lane until the next wave.
+   else Goal=FCultMobaRoute::Follow(F.Team,F.Lane,P->FeetLocation(),.57f);
    if(LaneWardsCleared(1-F.Team)&&FVector::Dist2D(P->FeetLocation(),FCultMobaRoute::Point(F.Team,F.Lane,.8f))<4500) F.RouteStep=3;
    if(F.RouteStep==3) Goal=FVector::Dist2D(P->FeetLocation(),Base(1-F.Team))<6500?Base(1-F.Team)+(NexusAlive(1-F.Team)?FVector(F.Team?4000:-4000,0,0):FVector::ZeroVector):FCultMobaRoute::Follow(F.Team,F.Lane,P->FeetLocation(),1.f);
   }
   if(auto* Tower=Cast<ACultMatchUnit>(Enemy)) if(Tower->Kind==3||Tower->Kind==5) {
    bool Cover=false; for(auto& W:State_->Units) if(W.IsValid()&&W->Health>0&&!W->IsStructure()&&W->Team==F.Team&&W->Lane==F.Lane&&FVector::Dist2D(W->GetActorLocation(),Tower->GetActorLocation())<Tower->Range) Cover=true;
-   if(!Cover) { Enemy=nullptr; Goal=Tower->GetActorLocation()+FVector(F.Team?5000:-5000,0,0); }
+   if(!Cover) {
+    Enemy=nullptr;
+    const float WardProgress=FCultMobaRoute::Project(F.Team,F.Lane,Tower->GetActorLocation()).Progress;
+    const float SafeProgress=FMath::Max(.2f,WardProgress-(Tower->Range+P->GetSimpleCollisionRadius()+500.f)/60000.f);
+    Goal=FCultMobaRoute::Follow(F.Team,F.Lane,P->FeetLocation(),SafeProgress);
+   }
   }
  }
  if(State_->Moba&&!Enemy&&!F.Retreating&&F.RouteStep>=2) for(TActorIterator<ACultJungleCamp> It(GetWorld());It;++It) {
@@ -169,10 +211,13 @@ void ACultMatchDirector::BotThink(int I,float Dt) {
   const float D=FVector::Dist2D(P->FeetLocation(),B->GetActorLocation());
   if(D<Best&&ACultSkillAttack::Clear(GetWorld(),P->GetActorLocation(),B->GetActorLocation(),P,B)) { Best=D; Enemy=B; }
  }
- if(State_->PingTime>0&&F.Team==0&&I>0&&I<3) { Goal=State_->PingPoint; if(Enemy&&FVector::Dist2D(Enemy->GetActorLocation(),Goal)>6000) Enemy=nullptr; }
+ if(State_->PingTime>0&&F.Team==State_->PingTeam&&I%5<3) { Goal=State_->PingPoint; if(Enemy&&FVector::Dist2D(Enemy->GetActorLocation(),Goal)>6000) Enemy=nullptr; }
  if(F.Retreating) { Enemy=nullptr; Goal=State_->Moba&&FVector::Dist2D(P->FeetLocation(),Base(F.Team))>6500?FCultMobaRoute::Follow(F.Team,F.Lane,P->FeetLocation(),0.f):Base(F.Team)+FVector(F.Team?-2600:2600,((I%5)-2)*400,0); F.RouteStep=1; }
  if(Enemy) {
-  if(State_->Moba) Goal=Enemy->GetActorLocation();
+  if(State_->Moba&&F.RouteStep>=2&&Cast<ACultMatchUnit>(Enemy)) {
+   const float Advance=FCultMobaRoute::Project(F.Team,F.Lane,Enemy->GetActorLocation()).Progress;
+   Goal=FCultMobaRoute::Follow(F.Team,F.Lane,P->FeetLocation(),Advance);
+  }
   else if(InsideCapture(P->FeetLocation())) Goal=Enemy->GetActorLocation().GetClampedToMaxSize2D(2400); // Fight from the seal instead of abandoning it for a chase.
   P->SetBotAim(Enemy);
  } else P->SetBotAim(nullptr);
@@ -182,7 +227,8 @@ void ACultMatchDirector::BotThink(int I,float Dt) {
   if(Camp>=0) Goal=FCultMobaJungle::Exit(Camp,F.Lane,P->FeetLocation());
   if(!F.Retreating&&F.RouteStep>=2&&I%5<2) for(int RIndex=0;RIndex<State_->Relics.Num();++RIndex) {
    const auto& R=State_->Relics[RIndex];
-   if(R.Claim>=0||State_->Time<R.Spawn||F.Level<(R.Tier==1?10:R.Tier==2?20:30)||FVector::Dist2D(P->FeetLocation(),R.Point)>8500) continue;
+   if(R.Claim>=0||State_->Time<R.Spawn||(R.IsRoving()&&R.Point.IsZero())||F.Level<R.RequiredLevel()||State_->Time<F.RelicBlockedUntil||
+      FVector::Dist2D(P->FeetLocation(),R.Point)>(R.IsRoving()?13500.f:8500.f)) continue;
    Goal=RIndex<4?FCultMobaJungle::Approach(RIndex,F.Lane,P->FeetLocation()):R.Point; break;
   }
  }
@@ -207,8 +253,66 @@ void ACultMatchDirector::BotThink(int I,float Dt) {
 
  }
  float Stop=Cast<ACultFeralBeast>(Enemy)?1100:Enemy&&State_->Moba&&F.RouteStep>=2?CultMeleeGeometry::ApproachDistance(P,Enemy):400;
+ const bool UpperOwned=!State_->Moba&&CultDominationUpper::Update(this,F,State_->UpperRoutes,I,State_->PingTime>0&&F.Team==State_->PingTeam&&I%5<3,Enemy,Goal,Stop);
+ if(UpperOwned) { P->SetBotAim(Enemy); if(Enemy) Best=FVector::Dist2D(P->FeetLocation(),Enemy->GetActorLocation()); }
+ const bool RouteReady=(State_->Moba?F.RouteStep>=2:!F.DomPath.IsValidIndex(F.DomPathIndex))&&!UpperOwned;
+ if(Enemy&&!F.Retreating&&RouteReady&&!Cast<ACultMatchUnit>(Enemy)&&!Cast<ACultFeralBeast>(Enemy)) {
+  const FVector At=P->FeetLocation(),EnemyFeet=Cast<ACultUlhuPlayerPawn>(Enemy)->FeetLocation();
+  FVector Away=(At-EnemyFeet).GetSafeNormal2D(); if(Away.IsNearlyZero()) Away=FVector(F.Team?1:-1,0,0);
+  const FVector Side=FVector::CrossProduct(Away,FVector::UpVector);
+  const float Preferred=Ranged>900?FMath::Max(950.f,float(Enemy->GetSimpleCollisionRadius()+P->GetSimpleCollisionRadius()*.5f+Ranged*.65f)):CultMeleeGeometry::ApproachDistance(P,Enemy);
+  FVector CombatGoal=EnemyFeet+Away*Preferred+Side*(FMath::Sin(State_->Time*1.15f+I*1.7f)*(Ranged>900?650.f:200.f));
+  bool AllyCapturing=false;
+  for(const auto& Ally:State_->Fighters) if(Ally.Team==F.Team&&Ally.Pawn.IsValid()&&Ally.Pawn.Get()!=P&&Ally.Respawn<=0&&InsideCapture(Ally.Pawn->FeetLocation())) AllyCapturing=true;
+  if(State_->Moba) {
+   const auto Lane=FCultMobaRoute::Project(F.Team,F.Lane,CombatGoal);
+   CombatGoal=Lane.Point+(CombatGoal-Lane.Point).GetClampedToMaxSize2D(2500);
+  } else if(!HoldFlank) {
+   if(Ranged>900&&AllyCapturing) {
+    // Support from the nearest edge only if the authored weapon can reach.
+    const auto E=CaptureHalfExtent(); FVector Edge=EnemyFeet;
+    if(FMath::Abs(EnemyFeet.X)/E.X>FMath::Abs(EnemyFeet.Y)/E.Y) Edge.X=(At.X>=0?1.f:-1.f)*(E.X+650);
+    else Edge.Y=(At.Y>=0?1.f:-1.f)*(E.Y+650);
+    if(FVector::Dist2D(Edge,EnemyFeet)<Preferred+650) CombatGoal=Edge+Side*FMath::Sin(State_->Time+I)*300;
+    else { CombatGoal.X=FMath::Clamp(CombatGoal.X,-E.X+300,E.X-300); CombatGoal.Y=FMath::Clamp(CombatGoal.Y,-E.Y+300,E.Y-300); }
+   } else { const auto E=CaptureHalfExtent(); CombatGoal.X=FMath::Clamp(CombatGoal.X,-E.X+300,E.X-300); CombatGoal.Y=FMath::Clamp(CombatGoal.Y,-E.Y+300,E.Y-300); }
+  }
+  // Spread firing angles instead of stacking every ally at one stop point.
+  FVector Separation=FVector::ZeroVector;
+  for(const auto& Ally:State_->Fighters) if(Ally.Team==F.Team&&Ally.Pawn.IsValid()&&Ally.Pawn.Get()!=P&&Ally.Respawn<=0) {
+   FVector Offset=At-Ally.Pawn->FeetLocation(); float Gap=Offset.Size2D(); if(Gap>1&&Gap<1600) Separation+=Offset.GetSafeNormal2D()*(1600-Gap)*.35f;
+  }
+  Goal=CombatGoal+Separation.GetClampedToMaxSize2D(650); Stop=150;
+ }
  CultBotThreat::Respond(P,State_->BotThreats[I],State_->Time,I);
+ if(((Enemy&&RouteReady)||F.Retreating)&&State_->Time>=F.NextTacticalMove&&!CultBotThreat::Avoiding(State_->BotThreats[I],State_->Time)) {
+  FVector Direction=(Goal-P->FeetLocation()).GetSafeNormal2D();
+  const auto* Hero=Cast<ACultUlhuPlayerPawn>(Enemy);
+  const bool Escape=F.Retreating||(Hero&&Ranged>900&&Best<CultMeleeGeometry::ApproachDistance(P,Enemy)+Ranged*.3f);
+  const bool Ambush=Hero&&!F.Retreating&&Ranged<=900&&Best> CultMeleeGeometry::ApproachDistance(P,Enemy)+600&&Best<3000&&P->GetHealth()>P->GetMaxHealth()*.6f;
+  if((Escape||Ambush)&&CultBotThreat::SafeDash(P,Direction)&&P->TryDash(Direction)) F.NextTacticalMove=State_->Time+5.f+(I%3);
+  else if(Hero&&Best<4000&&P->GetCharacterMovement()->IsMovingOnGround()&&FVector::Dist2D(Goal,P->FeetLocation())>600) { P->TryJump(); F.NextTacticalMove=State_->Time+5.f+(I%4); }
+ }
+
+ auto& Stall=State_->LaneStalls[I];
+ if(State_->Moba&&!F.Retreating&&(!Enemy||F.RouteStep==1)&&FVector::Dist2D(Goal,P->FeetLocation())>1000.f) {
+  const FVector Feet=P->FeetLocation();
+  if(F.RouteStep==1&&FVector::DistSquared2D(Feet,Stall.Sample)>FMath::Square(7000.f)) Stall={};
+  if(State_->Time>=Stall.CheckAt) {
+   if(Stall.CheckAt>0&&FVector::DistSquared2D(Feet,Stall.Sample)<FMath::Square(180.f)) {
+    const FVector Toward=(Goal-Feet).GetSafeNormal2D();
+    const FVector Around=Toward.RotateAngleAxis(Stall.Side*65.f,FVector::UpVector);
+    Stall.Detour=Feet+Around*2200;
+    Stall.DetourUntil=State_->Time+1.f;
+    Stall.Side=-Stall.Side;
+   }
+   Stall.Sample=Feet;
+   Stall.CheckAt=State_->Time+1.25f;
+  }
+  if(State_->Time<Stall.DetourUntil) { Goal=Stall.Detour; Stop=150; }
+ } else Stall.CheckAt=Stall.DetourUntil=0;
  if(CultBotThreat::Avoiding(State_->BotThreats[I],State_->Time)) { Goal=P->FeetLocation()+State_->BotThreats[I].Escape*1600; Stop=0; }
+ F.TacticalGoal=Goal;
  if(FVector::Dist2D(Goal,P->FeetLocation())>Stop) P->MoveMatchToward(Goal,Dt);
  F.Think-=Dt; if(F.Think>0) return; F.Think=.28f+(I%3)*.04f;
  const int HealSlot=P->HealingAbilitySlot();
@@ -222,40 +326,34 @@ void ACultMatchDirector::BotThink(int I,float Dt) {
   if(Patient) { P->SetBotAim(Patient); if(HealSlot==0) P->AbilityQ(); else if(HealSlot==1) P->AbilityF(); else P->AbilityR(); P->SetBotAim(Enemy); }
  }
  if(Enemy&&!F.Retreating) {
-  if(Best<3300) { if(HealSlot!=0) P->AbilityQ(); if(Best<2400&&HealSlot!=1) P->AbilityF(); if(Best<3500&&HealSlot!=2) P->AbilityR(); }
-  if(CultMeleeGeometry::InReach(P,Enemy)) P->Smash();
-  if(Best<2700&&I%2) { P->HeavyAttack(); P->ReleaseHeavy(); }
+  if(Best<FMath::Max(3300.f,Ranged+P->GetSimpleCollisionRadius()+Enemy->GetSimpleCollisionRadius())) {
+   const auto Before=P->AttackPlayback();
+   for(int Offset=0;Offset<3;++Offset) {
+    const int Slot=(I+Offset)%3;
+    if(Slot==HealSlot) continue;
+    if(Slot==0) P->AbilityQ(); else if(Slot==1) P->AbilityF(); else P->AbilityR();
+    const auto& After=P->AttackPlayback();
+    if(After.Move!=Before.Move||After.Began!=Before.Began) {
+     F.Think=FMath::Max(F.Think,After.Contact+.11f);
+     return;
+    }
+   }
+  }
+  if(Best<FMath::Max(2700.f,Ranged)&&(I%2||UpperOwned)) {
+   const auto Before=P->AttackPlayback();
+   P->HeavyAttack(); P->ReleaseHeavy();
+   const auto& After=P->AttackPlayback();
+   if(After.Move!=Before.Move||After.Began!=Before.Began) {
+    F.Think=FMath::Max(F.Think,After.Contact+.11f);
+    return;
+   }
+  }
+  if(P->PrimaryInReach(Enemy)) {
+   P->Smash();
+   F.Think=FMath::Max(F.Think,P->AttackPlayback().Contact+.08f);
+  }
  }
 }
-void ACultMatchDirector::UpdateRelics(float Dt) {
- for(auto& R:State_->Relics) {
-  if(R.Name.EndsWith(TEXT("relic"))) R.Name=UTF8_TO_TCHAR(cultulhu::generateRelicName(State_->Rng).c_str());
-  if(R.Claim>=0||State_->Time<R.Spawn) continue;
-  if(!R.Visual.IsValid()) {
-   auto* A=GetWorld()->SpawnActor<AStaticMeshActor>(R.Point+FVector(0,0,300),FRotator::ZeroRotator); auto* C=A->GetStaticMeshComponent(); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere"))); C->SetWorldScale3D(FVector(R.Tier+1)); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/CultUlhu/Materials/M_Glow_Eye"))); R.Visual=A;
-   if(R.Tier==3) Announce(TEXT("THE MYTHIC RELIC HAS MANIFESTED AT MID. Level 30, six-second channel."));
-  }
-  int Candidate=-1,Teams=0;
-  for(int I=0;I<State_->Fighters.Num();++I) {
-   const auto& F=State_->Fighters[I]; if(!F.Pawn.IsValid()||F.Respawn>0||FVector::Dist2D(F.Pawn->FeetLocation(),R.Point)>1200||FMath::Abs(F.Pawn->FeetLocation().Z-R.Point.Z)>400) continue;
-   Teams|=1<<F.Team;
-   if(Candidate<0&&F.Level>=(R.Tier==1?10:R.Tier==2?20:30)&&State_->Time-F.LastHurt>.3f) Candidate=I;
-  }
-  if(Teams==3||Candidate<0) { R.Channel=0; R.ChannelSlot=-1; continue; }
-  if(R.ChannelSlot!=Candidate) { R.ChannelSlot=Candidate; R.Channel=0; }
-  R.Channel+=Dt;
-  if(R.Channel>=R.Need) {
-   R.Claim=Candidate; auto& F=State_->Fighters[Candidate]; F.RelicMult=FMath::Min(3.f,F.RelicMult+R.Amp);
-   Announce(F.Name+TEXT(" claimed ")+R.Name); if(R.Visual.IsValid()) R.Visual->Destroy();
-  }
- }
-}
-FString ACultMatchDirector::RelicStatus() const {
- if(!State_||!State_->Moba) return FString();
- for(const auto& R:State_->Relics) if(R.ChannelSlot==0&&R.Claim<0) return FString::Printf(TEXT("CLAIMING %s  %.0f%%"),*R.Name,R.Need>0?100*R.Channel/R.Need:100);
- return State_->Time<600?FString::Printf(TEXT("Mythic relic in %.0fs | Tiers require level 10 / 20 / 30"),600-State_->Time):TEXT("Mythic relic available at mid | Level 30");
-}
-
 AActor* ACultMatchDirector::SelectTowerTarget(ACultMatchUnit* Tower) {
  if(!Tower||!Tower->IsStructure()||Tower->Kind==4) return nullptr;
  auto InRange=[&](AActor* A) {

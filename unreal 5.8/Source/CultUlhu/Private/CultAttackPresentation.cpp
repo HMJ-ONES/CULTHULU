@@ -1,5 +1,11 @@
 #include "CultSkillAttack.h"
+#include "CultYogPolicy.h"
+#include "CultDagonCrest.h"
 #include "CultUlhuPlayerPawn.h"
+#include "CultMatchDirector.h"
+#include "CultCharacterModel.h"
+#include "CultPrimaryProfile.h"
+#include "CultAbilityFilaments.h"
 #include "CultMatchUnit.h"
 #include "CultPopulation.h"
 #include "Components/StaticMeshComponent.h"
@@ -51,31 +57,74 @@ void ACultSkillAttack::BuildPresentation() {
  SignalMaterial->SetVectorParameterValue(TEXT("Color"),Friendly?FLinearColor(.08f,.62f,.76f):FLinearColor(1.f,.22f,.07f));
  Visual->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere")));
  Visual->SetMaterial(0,SignalMaterial); Visual->SetWorldScale3D(FVector(Radius/50));
+ if(bTideCrest) Visual->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube")));
+ if(AbilityLook&&Shape==EShape::Bolt&&RockExtents.X<=0) {
+  auto* Core=UMaterialInstanceDynamic::Create(Base,this);
+  Core->SetVectorParameterValue(TEXT("Color"),CultAbilityFX::Palette(CultAbilityFX::ELook(AbilityLook)).Tip);
+  Core->SetScalarParameterValue(TEXT("Intensity"),1.65f);
+  Visual->SetMaterial(0,Core);
+ }
+ if(Shape==EShape::Bolt&&!WardLocked&&RockExtents.X<=0) {
+  const auto* Hero=Cast<ACultUlhuPlayerPawn>(GetOwner());const FString Id=Hero?Hero->GetCharacterId():FString();
+  const bool Organic=Id==TEXT("bokrug")||Id==TEXT("mother_hydra")||Id==TEXT("shub_niggurath")||Id==TEXT("mi_go");
+  if(Organic) {
+   const TCHAR* Path=Id==TEXT("mi_go")?TEXT("/Game/CultUlhu/Projectiles/Visceral20261127/SM_ChitinDart"):TEXT("/Game/CultUlhu/Projectiles/Visceral20261127/SM_AcidGlob");
+   if(auto* Mesh=LoadObject<UStaticMesh>(nullptr,Path)) Visual->SetStaticMesh(Mesh);
+   if(auto* Wet=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/CultUlhu/Materials/M_VisceralGlob"))) {
+    auto* Surface=UMaterialInstanceDynamic::Create(Wet,this);
+    Surface->SetVectorParameterValue(TEXT("Color"),Id==TEXT("mother_hydra")||Id==TEXT("bokrug")?FLinearColor(.035f,.24f,.13f):FLinearColor(.26f,.32f,.014f));Visual->SetMaterial(0,Surface);
+   }
+  }
+ }
  Visual->SetVisibility(Shape==EShape::Bolt||Shape==EShape::Beam);
  Telegraph=NewObject<UProceduralMeshComponent>(this,TEXT("CommittedAttackSignal"));
  Telegraph->SetupAttachment(RootComponent); Telegraph->SetAbsolute(true,true,true);
  Telegraph->SetCollisionEnabled(ECollisionEnabled::NoCollision); Telegraph->SetCastShadow(false);
  Telegraph->bUseAsyncCooking=false; Telegraph->SetMaterial(0,SignalMaterial); Telegraph->RegisterComponent();
  Telegraph->SetWorldLocation(Origin);
- if(Shape==EShape::Sweep&&Cast<ACultUlhuPlayerPawn>(GetOwner())) {
-  for(int I=0;I<2;++I) {
-   auto* C=NewObject<UStaticMeshComponent>(this); C->SetupAttachment(RootComponent);
-   C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder")));
-   C->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/CultUlhu/Materials/M_PawnVessel")));
-   C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCastShadow(false); C->RegisterComponent(); Ring.Add(C);
-  }
- }
+ ApplySignalStyle();
  BuildWarningGeometry(); UpdatePresentation();
 }
 
+void ACultSkillAttack::OnRep_Style() { if(SignalMaterial) ApplySignalStyle(); }
+
+void ACultSkillAttack::ApplySignalStyle() {
+ using Signal=CultPrimary::ESignal;
+ static_assert(CultYog::GateRimSignal>uint8(Signal::Stone),"Gate rim signal must stay distinct from primary styles");
+ const auto Style=Signal(SignalStyle);
+ if(Style==Signal::Stone) {
+  auto* Rock=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/CultUlhu/World/cave-wall-rock/StaticMeshes/cave-wall-rock"));
+  if(Rock) {
+   Visual->SetStaticMesh(Rock);
+   Visual->SetMaterial(0,Rock->GetMaterial(0));
+   const FVector Extent=Rock->GetBounds().BoxExtent.ComponentMax(FVector(1));
+   Visual->SetRelativeScale3D(RockExtents/Extent);
+   Visual->SetRelativeLocation(-Rock->GetBounds().Origin*(RockExtents/Extent));
+  }
+  Telegraph->SetVisibility(false);
+  return;
+ }
+ FLinearColor Color;
+ switch(Style) {
+  case Signal::Brine: Color=FLinearColor(.06f,.84f,.58f); break;
+  case Signal::Acid: Color=FLinearColor(.68f,1.f,.09f); break;
+  case Signal::Gold: Color=FLinearColor(1.f,.69f,.08f); break;
+  case Signal::Violet: Color=FLinearColor(.61f,.29f,1.f); break;
+  case Signal::Ember: Color=FLinearColor(1.f,.16f,.045f); break;
+  default: return;
+ }
+ SignalMaterial->SetVectorParameterValue(TEXT("Color"),Color);
+}
+
 void ACultSkillAttack::BuildWarningGeometry(bool Trail) {
- if(!Telegraph) return;
+ if(!Telegraph||bLimbStrike) return;
  FSignalLines Lines; const float Width=FMath::Clamp(Reach*.004f,8.f,24.f);
  const FVector D=Direction.GetSafeNormal(); FVector Right=FVector::CrossProduct(D,FVector::UpVector).GetSafeNormal();
  if(Right.IsNearlyZero()) Right=FVector::RightVector;
  const FVector Up=FVector::CrossProduct(Right,D).GetSafeNormal();
  if(Shape==EShape::GroundDisk) {
   Lines.Arc(FVector(0,0,12),FVector::ForwardVector,FVector::RightVector,Reach,0,2*PI,Width);
+  if(SignalStyle==CultYog::GateRimSignal&&Reach>=CultYog::Lip) Lines.Arc(FVector(0,0,12),FVector::ForwardVector,FVector::RightVector,CultYog::Lip,0,2*PI,FMath::Clamp(Width*.45f,4.f,8.f),24);
   for(int I=0;I<8;++I) { const float A=I*PI*.25f; const FVector Axis(FMath::Cos(A),FMath::Sin(A),0); Lines.Line(Axis*(Reach-Width*6)+FVector(0,0,12),Axis*(Reach+Width*2)+FVector(0,0,12),Width); }
  } else if(Shape==EShape::Sphere) {
   Lines.Arc(FVector::ZeroVector,FVector::ForwardVector,FVector::RightVector,Reach,0,2*PI,Width);
@@ -86,6 +135,15 @@ void ACultSkillAttack::BuildWarningGeometry(bool Trail) {
   Lines.Arc(Center,Right,Up,R,0,2*PI,Width);
   for(int I=0;I<4;++I) { const float B=I*PI*.5f; Lines.Line(FVector::ZeroVector,Center+(Right*FMath::Cos(B)+Up*FMath::Sin(B))*R,Width); }
  } else if(Shape==EShape::Beam) {
+  if(bReportContactLane) {
+   // Warm center rails inside finer fringe edges: open geometry, no filled
+   // screen wash. Same physical radius/reach, also present on remote clients.
+   for(int Sign:{-1,1}) {
+    const FVector Inner=Right*(Radius*.35f*Sign),Outer=Right*(Radius*Sign);
+    Lines.Line(Inner,Inner+D*Reach,FMath::Max(2.f,Radius*.045f));
+    Lines.Line(Outer,Outer+D*Reach,FMath::Max(1.f,Radius*.015f));
+   }
+  }
   for(int I=0;I<16;++I) Lines.Line(D*Reach*(I/16.f),D*Reach*((I+.55f)/16.f),FMath::Max(3.f,Radius*.2f));
   Lines.Arc(D*Reach,Right,Up,Radius*2,0,2*PI,FMath::Max(3.f,Radius*.15f),16);
  } else if(Shape==EShape::Sweep) {
@@ -100,7 +158,12 @@ void ACultSkillAttack::BuildWarningGeometry(bool Trail) {
   } else {
    const float T=FMath::Clamp((Age-Windup)/FMath::Max(.001f,Duration),0.f,1.f);
    FVector Last=D.RotateAngleAxis(FMath::Lerp(-HalfAngle,HalfAngle,FMath::Max(0.f,T-.24f)),FVector::UpVector)*Reach;
-   for(int I=1;I<=16;++I) { const float Sample=FMath::Lerp(FMath::Max(0.f,T-.24f),T,I/16.f); const FVector Tip=D.RotateAngleAxis(FMath::Lerp(-HalfAngle,HalfAngle,Sample),FVector::UpVector)*Reach; Lines.Line(Last,Tip,FMath::Max(4.f,Radius*.25f)*I/16.f); Last=Tip; }
+   const bool Claws=ACultCharacterModel::UsesMeleeStep(Cast<ACultUlhuPlayerPawn>(GetOwner()));
+   for(int I=1;I<=16;++I) { const float Sample=FMath::Lerp(FMath::Max(0.f,T-.24f),T,I/16.f); const FVector Tip=D.RotateAngleAxis(FMath::Lerp(-HalfAngle,HalfAngle,Sample),FVector::UpVector)*Reach;
+    if(Claws) for(int Claw=-1;Claw<=1;++Claw) { const FVector Offset=Up*(Claw*Radius*.5f); Lines.Line(Last+Offset,Tip+Offset,FMath::Max(3.f,Radius*.14f)*I/16.f); }
+    else Lines.Line(Last,Tip,FMath::Max(4.f,Radius*.25f)*I/16.f);
+    Last=Tip;
+   }
   }
  } else if(Shape==EShape::Bolt) {
   if(Trail) {
@@ -116,23 +179,67 @@ void ACultSkillAttack::BuildWarningGeometry(bool Trail) {
 
 void ACultSkillAttack::UpdatePresentation() {
  if(!Telegraph||!SignalMaterial) return;
+ if(bLimbStrike) {
+  using namespace CultAbilityFX;
+  Visual->SetVisibility(false);
+  Telegraph->SetWorldLocation(GetActorLocation());
+  SignalMaterial->SetScalarParameterValue(TEXT("Intensity"),2.8f);
+  FFilaments Lines;
+  for(const auto& Trail:HandTrails) for(int Index=1;Index<Trail.Num();++Index) {
+   const float Strength=Index/float(Trail.Num()-1);
+   const FVector From=Trail[Index-1]-GetActorLocation(),To=Trail[Index]-GetActorLocation();
+   const float Width=Radius*FMath::Lerp(.035f,.45f,Strength);
+   Lines.Ribbon(From,To,Width*.45f,Width,FLinearColor::White,FLinearColor::White);
+   const FVector Offset(0,0,Width*.75f);
+   Lines.Ribbon(From+Offset,To+Offset,Width*.16f,Width*.28f,FLinearColor::White,FLinearColor::White);
+  }
+  Lines.Apply(Telegraph);
+  return;
+ }
+ UpdateAbilityFilaments();
+ if(SignalStyle==uint8(CultPrimary::ESignal::Stone)) return;
  const bool Charging=Age<Windup; const float Progress=WindupProgress();
  SignalMaterial->SetScalarParameterValue(TEXT("Intensity"),Charging?.35f+.85f*Progress:1.7f);
  Telegraph->SetWorldLocation(Origin);
  if(Shape==EShape::Bolt) {
-  Visual->SetWorldScale3D(FVector(Radius/50*(Charging?.45f+.55f*Progress:1.f)));
+  const float Visibility=FMath::Lerp(.35f,1.f,FlightVisibility());
+  const float Size=Radius/50*(Charging?.45f+.55f*Progress:Visibility);
+  if(!Charging) {
+   SignalMaterial->SetScalarParameterValue(TEXT("Intensity"),1.7f*Visibility);
+   if(auto* Core=Cast<UMaterialInstanceDynamic>(Visual->GetMaterial(0));Core&&Core!=SignalMaterial)
+    Core->SetScalarParameterValue(TEXT("Intensity"),1.65f*Visibility);
+  }
+  FVector Proportions(1);
+  if(AbilityLook&&!Charging) {
+   using namespace CultAbilityFX;
+   const auto Form=Palette(ELook(AbilityLook)).Form;
+   if(Form==EForm::Lance) Proportions=FVector(2.7,.49,.49);
+   else if(Form==EForm::Arc) Proportions=FVector(1.55,.68,.68);
+   else if(Form==EForm::Crack) Proportions=FVector(1.38,.87,.87);
+   Visual->SetWorldRotation(Direction.Rotation());
+  }
+  if(const auto* Match=ACultMatchDirector::Find(GetWorld());Match&&Match->Mode()==ECultPlayMode::Domination) {
+   const auto* Hero=Cast<ACultUlhuPlayerPawn>(GetOwner());
+   if(Hero&&Hero->GetCharacterId()==TEXT("dagon")) {
+    Proportions=Charging?FVector(.75f,.65f,.42f):FVector(2.f,.65f,.42f);
+    Visual->SetWorldRotation(Direction.Rotation());
+   } else if(Hero&&Hero->GetCharacterId()==TEXT("mother_hydra")) {
+    Proportions*=FVector(Charging?1-.14f*Progress:1.12f,Charging?1+.10f*Progress:1.f,Charging?1+.10f*Progress:1.f);
+   }
+  }
+  Visual->SetWorldScale3D(Proportions*Size);
+  if(bTideCrest) {
+   // Existing tide material, one mesh/section, exact physical envelope at release.
+   Visual->SetWorldRotation(CultDagon::Rotation(Direction));
+   Visual->SetWorldScale3D(CultDagon::Extents()/50*(Charging?.45f+.55f*Progress:Visibility));
+  }
   if(!Charging) BuildWarningGeometry(true);
  } else if(Shape==EShape::Beam) {
   Visual->SetVisibility(!Charging);
-  if(!Charging) ShowSegment(Origin,Origin+Direction*Reach,Radius);
+  if(Charging&&bReportContactLane) BuildWarningGeometry();
+  if(!Charging) ShowSegment(Origin,Previous.Equals(Origin)?Origin+Direction*Reach:Previous,Radius);
   Telegraph->SetVisibility(Charging);
  } else if(Shape==EShape::Sweep) {
   if(!Charging) BuildWarningGeometry(true);
-  const float T=Charging?0.f:FMath::Clamp((Age-Windup)/FMath::Max(.001f,Duration),0.f,1.f);
-  const FVector D=Direction.RotateAngleAxis(FMath::Lerp(-HalfAngle,HalfAngle,T),FVector::UpVector),Tip=Origin+D*Reach*(Charging?.8f:1.f);
-  if(Ring.Num()==2) {
-   const FVector Elbow=Origin+D*Reach*.48f+FVector(0,0,Radius*2);
-   for(int I=0;I<2;++I) { const FVector A=I?Elbow:Origin,B=I?Tip:Elbow; auto* C=Ring[I]; C->SetWorldLocation((A+B)*.5f); C->SetWorldRotation(FRotationMatrix::MakeFromZ(B-A).Rotator()); const float R=Radius*(I?.55f:.7f); C->SetWorldScale3D(FVector(R/50,R/50,FVector::Dist(A,B)/100)); }
-  }
  }
 }

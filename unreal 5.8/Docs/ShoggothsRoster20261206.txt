@@ -1,0 +1,39 @@
+Shoggoths #13 / Domination roster checkpoint
+Checkpoint identifier retained from dispatch: ShoggothsRoster20261206.
+
+Actual Q change
+- Exact authority / shoggoths / slot 0 / protoplasm_slam / aoe_damage / GroundDisk / Domination guard only. Once during accepted LaunchSpatial, sample full 3D distance from caster feet to locked landing Origin. <=1200 cm: original .50 s; 1200..6000 cm: linear .50.. .72 s; >=6000 cm: .72 s cap. Negative/nonfinite policy input conservatively returns original .50 s. No later recomputation from movement or retargeting.
+- Threshold evidence: source spell range 8 m supplies 800 cm radius, existing AbilityAreaMultiplier 1.55 makes effective Q footprint radius 1240 cm and vertical tolerance 186 cm. Existing accepted generic area cast distance is 18000 cm plus body allowance; it is separate from area radius. Close threshold is approximately one footprint; cap begins at 60 m. Accepted cast range and geometry are NOT changed.
+- The same Delay is assigned to actual attack Windup and existing PlayAttackMotion contact. Original .06 s disk life and .31 s recovery remain. Far placement gives defenders up to .22 s additional warning; no power/reach or compensation buff.
+- Existing destination countdown already reads TimeUntilActive and WindupProgress from real attack, with original LOS/projected visibility and at-most-two priority limits. Existing ground disk warning, normal charging intensity and existing replicated body Windup/Duration/Age convey timing. No new countdown panel, ripple, actor, projectile, network field, replicated tick state, map system or persistent hazard. Initial snapshot latency remains a live-network limitation.
+- Original radial power attenuation (1-.5*clamp(distance2D from locked origin / Reach)), raw damage, reach, center, LOS, targeting, collision, one-hit resolver, cooldown, movement, non-Q abilities, stamina independence and other modes unchanged. Source implementation matches before after removing one include and the guarded Delay assignment.
+- Domination Q metadata: IMPACT: 0.50s NEAR / UP TO 0.72s FAR.
+
+Physically bound art / body contact
+- Active mesh: /Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/SK_shoggoths_v005.SK_shoggoths_v005.
+- Actual compatible sequence reused: /Game/CultUlhu/Characters/shoggoths/ReviewedMotion_v005_r2/A_shoggoths_melee_3.A_shoggoths_melee_3. File presence and current registry role verified; no montage is introduced. Existing UAnimSingleNodeInstance playback is sampled, not a new animation asset.
+- Live registry melee_contact_phase is .5 and remains .5. AuthorShoggMotion.py describes melee_3 as a three-mouthed body shove braced on both immense forepaws, with spine/chest fold, head counter-motion and small visual root-bone mass shift; its recipe hit envelope peaks at .49. This pass uses the approved live runtime .5 marker, not a fabricated measured rendered contact. No key or source mesh edits.
+- shogg_slam is strictly Domination Q. Smooth phase remap brings the reused sequence's .5 marker to actual committed Q contact, including the longer far windup, then recovers within original recovery. Dash/fall/flight/incapacitation keep priority. No whole gameplay transform, root-motion teleport, capsule/camera offset or control lock. The clip's existing visual bone motion does not move the pawn.
+- Actual owner-only weighted FP appendage extraction, anatomical side mapping, world StrikeLimb and limb sweep paths untouched. No surrogate geometry or new limbs. Existing source materials retained; no claim of a fluid/wet-looking rendered result without a visual check.
+
+Exact files
+Modified: Source/CultUlhu/Private/CultKitSpatial.cpp
+Modified: Source/CultUlhu/Private/CultCharacterModel.cpp
+Modified: Source/CultUlhu/Private/UI/CultCharacterSelectWidget.cpp
+Added: Source/CultUlhu/Private/CultShoggPolicy.h
+Added: Tests/ShoggOffline.cpp
+Added: Tests/test_shogg_roster.py
+Added: Docs/ShoggothsRoster20261206.txt
+
+Verification
+- 391 existing Source/Config/Tests baseline hashes; only three intended existing files changed. Before copies and scoped diffs under Saved/ShoggothsRoster20261206.
+- Shogg policy: 6821 portable assertions covering near/mid/far/min/max/negative/nonfinite delays, monotonic bounds, frozen snapshot model, near/mid/far contact remaps, normalized phase monotonicity and clamped endpoints.
+- Prior kernels passed: Rhan 66083, Nyar 2119, Nodens 3026 (presentation-only; no refund), Hydra 71171, MiGo 2291, Ghatan 45461, Dagon 29659, Cthulhu 3437, Bokrug 3037, Hastur 5041, Sghllor 12036, TwinAcid 185. Total 250367 portable assertions, not live combat tests.
+- Source guards compare entire spatial file after removing exact new hook/include; verify one Delay calculation outside spawn loop, strict mode/character/slot/effect, actual Windup/contact reuse, original radial falloff, original HUD visibility/priority/countdown sources, existing snapshot serialization, selected R2 sequence/contact, guarded Q body reuse and mode-correct copy. Entire actual attack/collision/FP/resource/registry/art/HUD paths unchanged by baseline.
+- Canonical validator and existing offline first-person hand regression passed before one canonical CultUlhuEditor Win64 Development incremental compile. Saved/ShoggothsRoster20261206 process-local TEMP/TMP and UBA_ROOT, explicit same -UBARootDir, -NoUBA, -MaxParallelActions=1, finite 480-second wrapper. No editor process found/stopped.
+- One incremental build succeeded, exit 0, 93.27 seconds, six actions, no retry. Module mtime advanced from 1796531664872013600 to 1796532814468981400 ns; module_updated true. UBA reported some action-result store tasks did not succeed; compilation/link/metadata succeeded.
+- New asset bytes, actors, projectiles and network fields: zero. No global timing multiplier or other kit change.
+
+Evidence / limits
+Saved/ShoggothsRoster20261206: offline_result.json, before.json/copies, scoped diffs, RunCompile.py, compile_only.log and compile_only_result.json.
+No editor/game/PIE/commandlet/render, live physics, HUD latency, multiplayer packets or match played. Countdown legibility amid competing threats, far-contact timing on guests, actual deforming mass/settle and both-view contact/reticle clarity need later live review. No FPS, fluid-render, comparative fun or full-roster runtime claim. No assets/downloads/art overwrite, paid credits, process stops, package/publish/push/merge. Stop after Shoggoths; no Shub-Niggurath work. Next live check should compare fixed near/mid/far Q placements while moving away after commitment and confirm single unchanged radial damage with matching warning/contact.

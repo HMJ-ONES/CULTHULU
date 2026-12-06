@@ -1,0 +1,92 @@
+SGHLLOR / SPECIFIC ROSTER PASS / checkpoint name 20261206
+Canonical project only. Compiled/linked; no runtime or visual verification.
+Evidence: Saved/SghllorRoster20261206, before.json, five scoped diffs,
+offline_result.json, regressions.json, compile_only.log/result.json.
+
+Actual gameplay
+ Domination Sghllor only. Confirmed Prismatic Pulse HEALTH LOSS on an enemy
+ match fighter leaves source-owned colour residue for2.2s. Ward-only damage,
+ misses, allies, nonfighters and lethal primary hits create no residue.
+ One entry per target; repeat Pulse refreshes time, never adds stacks.
+ Prism Fracture on that same fighter/life gets100% of its existing power,
+ versus85% unprimed. Successful actual health loss consumes once and triggers
+ the existing Prism Contact burst at the contact point. Cover, evasion or
+ damage prevention that prevents health loss does not consume the residue.
+ Existing ray/beam collision, aim, range, windup/recovery, cooldown, teams,
+ thresholds, damage attribution, Q/F/R shapes and controls are unchanged.
+
+ Conservative redistribution: original122 effectPower =>20.7888 base damage
+ through current1.42*.12 competitive factors before other existing modifiers.
+ Unprimed17.67048; primed20.7888, never above the previous beam ceiling.
+ Primary damage unchanged; perfect one-two total is therefore unchanged.
+ No new chains, hard control, persistent progression, stacks or HUD panel.
+ Canonical metadata calls old passive blight_zone a -15% damage debuff for4s;
+ no matching runtime implementation was found in the audited UE/core C++ paths.
+ This pass does not assume that description works or add a second debuff.
+ No unsupported external lore claim: existing game role/name/flavor retained.
+
+Presentation
+ Original world silhouette remains one core sphere and two existing mist
+ planes. Cosmetic Domination additions: core responds first to turns while
+ filtered wake lags; Pulse contracts then snaps mist outward; beam/Q/F/R casts
+ gather then vent mist using actual replicated attack contact/duration.
+ Held RMB aim gathers without replaying the preceding Pulse snap. Natural
+ return envelopes stay within original gameplay windows, no movement authority
+ or collision changes. Other modes retain the prior orb animation behavior.
+ No arms, hand skeleton, imported monster or art replacement.
+
+ Owner-local FP uses TWO copies of the actual original model mist mesh/material,
+ attached low to camera with matching draw/snap/vent rhythm. No remote view
+ copies are created, no hit origin changes, no collision/navigation/shadow.
+ V switching/hidden/incapacitated conditions toggle them. Local numeric plane
+ envelope remains below sightline (top <=-14cm); rasterized camera projection,
+ shader opacity and actual screen occlusion have NOT been visually checked.
+ Residue uses two small crossed copies of existing mist around the target,
+ capped8 entries/16 world planes, with a synchronized server-clock expiry.
+ Consumption uses existing networked Prism Contact FX, not a heavy new screen
+ refraction/postprocess. Source's death, character/mode change, match end and
+ world destruction clear the actor; target death/respawn life change expires
+ entries. Actual packet ordering/late-join cleanup still needs a live session.
+
+Exact changed/new files
+ Existing Private/CultKitPrimary.cpp: mark after confirmed HP delta.
+ Existing Private/CultKitSpatial.cpp: secondary-only Sghllor mode gate,
+ unprimed multiplier, confirmed consume. ResolveSpatial implementation intact.
+ Existing Private/CultKitRuntime.cpp: scoped presentation/state actor startup.
+ Existing Private/CultOriginalOrbMotion.cpp: scoped core/wake/casting motion.
+ Existing Private/UI/CultCharacterSelectWidget.cpp: Domination-only short
+ one-two description alongside retained established flavor; no input change.
+ New Public/CultSghllorMist.h, Private/CultSghllorMist.cpp: bounded replicated
+ residue owner and reused visual geometry, server-only eligibility/consumption.
+ New Private/CultSghllorPolicy.h: portable timing/identity/consume/power/envelope.
+ New Tests/SghllorOffline.cpp, Tests/test_sghllor_roster.py; this document.
+ No Nug/Yeb files, source art, registry, assets, config or other kits modified.
+ Existing shared hooks are explicitly mode/character gated. Asset bytes added0,
+ new lights0; shared original material/engine geometry reused, rights unchanged.
+
+Checks actually run
+ 12036 native policy/envelope assertions PASS. Includes exact expiry boundary,
+ wrong life/dead/different fighter, no consumption on unconfirmed contact,
+ once-only consumption, power ceiling, cast/rest boundaries, distinct Pulse
+ versus vent rhythms, positive core/mist scales and local FP top-plane bounds.
+ Source guards PASS over342 existing Source/Config/Tests files: only five
+ stated existing files changed. Source guards verify mode/owner/visibility,
+ confirmed-hit/threshold paths and unchanged underlying damage resolver.
+ This is NOT a live actor/physics/network test or comprehensive rendered proof.
+ Existing16-entry hand-side regression PASS. Nug/Yeb's existing native185-case
+ policy regression PASS; its source files protected by snapshot hashes.
+ Canonical path validator PASS. No editor/UnrealEditor-Cmd process found before
+ build; none stopped. No editor/game/PIE/commandlet, capture or packages.
+
+ One incremental CultUlhuEditor Win64 Development build: exit0, Succeeded,
+ 50.38s wrapper elapsed,10 actions including UHT/generated code and DLL/lib link.
+ DLL timestamp1796514267005341600 ->1796519797091828800ns, updated=true.
+ Writable Saved per-process TEMP/TMP, UBA_ROOT and explicit -UBARootDir with
+ -NoUBA, MaxParallelActions=1,480s timeout. Nonfatal UBA result-store warnings;
+ no compiler/link blocker, no second attempt. No push/merge/publication.
+
+Next review, separately authorized: live Domination Sghllor FP/TP turn/cast
+ readability, mist clipping/opacity, residue expiry and death/respawn, blocked
+ versus confirmed Fracture, enemy/friend and guest/host cases. Solo source
+ checks do not establish fun, professional visual feel or multiplayer readiness.
+ Stop after this character; next roster dispatch belongs to root verification.

@@ -1,0 +1,79 @@
+CULT-ULHU Domination sanctuary first pass -- December 3, 2026
+
+Implemented locally in the existing canonical project. No asset/editor/game run.
+Domination-only: moon intensity2.5->2.0, ambient.53->.36 with cooler blue tint.
+Exposure, bloom, vignette, fog,2 existing approach fills and5 crypt lamps retained.
+Two new cool spawn fills: intensity14000, radius6500, no shadows. Existing route
+and seal cues stay intact. DOTGOO retains its exact lighting values.
+
+Existing M_DominationStone_v2 weathered normals/joints remain; shared stone MIDs
+supply damp slate main floors and warmer weathered side stone. Outer ground
+floor tiles at abs(Y)>24000 use existing M_Ground_DarkWilds/ground-detail-dark:
+shared damp(.72roughness) and ash(.90roughness) variants. No shader/texture/asset
+edits; no blanket black tint. The shared variants are scoped to Domination.
+
+Deterministic perimeter:24 placements,6 retained World mesh types:
+ tree-dead-large4, pine-dead-crooked4 (2 instanced components total);
+ root-tangle4, ash-thicket4, broken-obelisk4, flagstone-slab4 (16 reused components).
+Tree materials are the existing prepared M_Living copies, retaining atlas detail.
+Other props reuse imported materials. The bare tree package was verified present
+but omitted: two instancing-ready tree types provide enough variety this pass.
+All new dressing lives beyond the existing 45800cm outer wall face; conservative
+rotated maximum envelopes clear it by at least700cm (actual minimum below).
+Uniform scaling and bounds-centered grounding preserve source proportions.
+Runtime checks revalidate the footprint from actual loaded mesh bounds.
+No collision, overlap, nav, camera/visibility trace blocking, cast shadows or
+occluder role; excluded on dedicated servers, tagged MatchArena for cleanup.
+No objectives, spawns, lanes, collision geometry, pawn/camera/ability code edited.
+
+Static resource accounting (planned source counts, NOT a runtime measurement)
+Direct primary arena mesh types8->14; new dressing0->24 placements,18 render
+components and1 owner. Known source arena point lights17->19 (approach2, crypt5,
+outer-route10, plus new spawn2). Authored-map/other-system lights are not counted.
+New shadowed lights0. New asset bytes0. All Content files retain size/mtime;
+no imported binaries or dependencies added. Referenced assets already fall under
+existing World/Materials cook directories. New references can increase resident
+memory/draw work; no memory/FPS claim. Original GLB triangle-instances4096;
+that is source topology, not cooked LOD/Nanite/GPU measurement.
+
+Checks actually run
+PASS Tests/test_domination_sanctuary.py using bundled Python: exact packages and
+materials/texture present, source GLB accessors/bounds/topology valid,24 bounded
+rotationally balanced placements, safety flags, Domination gate, unchanged
+exposure/fog/full gameplay geometry block and resource plan.
+PASS canonical ValidateCultUlhu.py; PASS first-person regression (stdout only).
+PASS one incremental CultUlhuEditor Win64 Development build, exit0,20.94seconds:
+CultMatchArena.cpp, CultMatchSurfaces.cpp, CultDominationSanctuary.cpp plus links
+and metadata (6 actions). Module updated. Existing bounded wrapper used with
+process-local TEMP/TMP and UBA_ROOT plus explicit UBARootDir under this Saved
+checkpoint, preserving prior checkpoint build evidence. Nonfatal UBA action
+result-store warning; no permission loop or second build.
+No runtime, commandlet, render, capture, PIE, playthrough, full rebuild or package.
+
+Limits / next area
+Static source/bounds checks do not certify final visibility, material shader
+appearance, dynamic light cost, human readability or combat feel. Low roots,
+slabs and rubble beyond the very tall existing boundary may be obscured from
+normal ground views; crown silhouettes are the intended above-wall frame.
+No false claim that every new cluster is visible from the seal. Next useful
+area: inspect the seal-facing closed facades and assess where shallow weathering
+or ground-detail can be visible without entering a combat sightline. Review
+actual first-fight contrast before any further darkness or dressing changes.
+Free Roam and DOTGOO were not launched; source gates preserve their paths.
+
+Files
+Source/CultUlhu/Private/CultMatchArena.cpp: scoped light changes and Build call.
+Source/CultUlhu/Private/CultMatchSurfaces.cpp: Domination shared floor variations.
+Source/CultUlhu/Private/CultDominationSanctuary.{h,cpp,inl}: cosmetic layout/loader.
+Tests/test_domination_sanctuary.py: cheap stdout-only static check.
+Docs/DominationSanctuary20261203.txt: this review.
+
+Intent: current original Henrique map-polish instruction, plus earlier requests
+for dark Lovecraftian textures, clearer combat and lightweight performance.
+No third-party prompt was used to broaden scope. Prior dirty work retained;
+no reset/stash, push/merge, asset downloads, global settings or engine edits.
+Evidence: Saved/DominationSanctuary20261203/offline_check.json, sanctuary.diff,
+compile_only.log, compile_only_result.json and Content inventory.
+
+Minimum conservative outer-wall clearance: 2794.1cm.
+Module UTC mtime: 2026-12-03T18:22:18.203958+00:00

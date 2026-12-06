@@ -1,0 +1,40 @@
+Shub-Niggurath #14 / Domination roster checkpoint
+Checkpoint identifier retained from dispatch: ShubNiggurathRoster20261206.
+
+Outcome: authorized PRESENTATION-ONLY fallback. Three-young wedge NOT implemented.
+
+Actual routing blocker
+- Live FCultKitRuntime::Cast converts ALL Domination summon spells to effectKind domination_summon and returns through LaunchSpatial before the generic summon planner. This includes Shub's Brood Surge Q. Live Q therefore produces a delayed aimed ground strike, not three young in Domination. R follows its same existing conversion and remains untouched.
+- Implementing actual three-young formation here would require changing the original Domination gameplay route and replacing the existing strike with summoned actors. This would exceed the requested placement-only preservation of original counts/power/attack behavior. The prompt explicitly permits a scoped presentation fallback when an honest formation tell is unavailable. No pretend young, unused wedge math, dummy boxes, fake spawn cues or speculative new minions were added.
+- Definition Q power 3, R power 6 remain metadata for generic summon routing outside this Domination conversion; no definition edits. Actual generic young retain 37.5 s match lifespan, ownership and aggression wherever that existing path runs. No free-cast resource changes.
+
+Actual edits
+- Domination Shub Q only: original selected single static trunk rises/opens toward the real .55 s contact, gives a weighted yaw twist, then settles over existing .31 s recovery. Uses current playback Contact/Duration, original mesh rest anchor and only static component transforms. Whole-trunk model-local rise <=3 cm, settlement component <=2 cm, yaw <=3.2 degrees (opposing recoil <=1.4), rear pitch <=3 degrees plus bounded settle, lateral expansion <=2%, vertical <=1.5%; parent scale remains unchanged. No capsule/aim/root gameplay movement, collision, control lock, bark bones or rig keys.
+- Death/incapacitation/dash/fall/flight suppress the accent; normal pose resumes outside Q's active presentation. Original Rot Spore Cannon/Briar Burst/F/R and all other heroes/modes retain existing paths. Original Brood ground warning and release effect remain at the real point; no extra FX/actor/light/traffic introduced.
+- Domination Q metadata now states MARKED BROOD ERUPTION / 0.55s IMPACT, accurately describing live routing. It does not claim young emerge in a wedge.
+- Selected STATIC /Game/CultUlhu/Characters/shub_niggurath/Imports/h84ffafb2c187/source/StaticMeshes/source remains unchanged. No source art, registry, model binding or mesh-part changes. Existing FP view left unchanged; no supported new original-source crop was established under no-render constraints, so no fake arms or unproven crop introduced. This is whole-mesh presentation, not articulated branch or bark animation.
+
+Planner/indexing review (read-only)
+- Generic planner precomputes int(S.effectPower) grounded points, tests global population cap 512 before planning and uses 24 attempts per point, original near-surface WorldStatic traces and normal.Z>.65. Current castKitSpell summon branch returns exactly ONE Result.summons entry with count int(spell.effectPower), so SummonPoints[I] is valid for current Q/R results; unsuccessful core results return before spawning. No indexing fix needed for this current shape.
+- The per-entry I reset would reuse points if a future core result returned multiple species entries. Such a result does not exist in live core (one emplace_back site). No global loop rewrite, R change or unrelated mode change was made.
+- Actual native ACultPopulation inherits ACharacter's 34 cm radius /88 cm half-height capsule (source constructor has no size override); generic spawns use ground+100 cm and retain normal physics. Source read only, not live measured. Original planner has ground-ray checks, not the requested new wedge's full capsule/separation/cover validation. Those checks are NOT claimed implemented or tested.
+
+Exact files
+Modified: Source/CultUlhu/Private/CultCombatGesture.cpp
+Modified: Source/CultUlhu/Private/UI/CultCharacterSelectWidget.cpp
+Added: Source/CultUlhu/Private/CultShubPolicy.h
+Added: Tests/ShubOffline.cpp
+Added: Tests/test_shub_roster.py
+Added: Docs/ShubNiggurathRoster20261206.txt
+
+Verification
+- 394 existing Source/Config/Tests hash baseline; only the two intended existing files changed. Before copies and scoped diffs in Saved/ShubNiggurathRoster20261206.
+- Shub portable body policy: 4013 assertions for actual contact/recovery, finite/bounded rise/twist/settle/scale, invalid times and reset. No wedge/rotation/floor/cover/separation simulation is claimed; wedge_implemented=false and explicit not_run reasons are in offline_result.json.
+- Prior kernels passed: Shogg 6821, Rhan 66083, Nyar 2119, Nodens 3026 (presentation-only; no refund), Hydra 71171, MiGo 2291, Ghatan 45461, Dagon 29659, Cthulhu 3437, Bokrug 3037, Hastur 5041, Sghllor 12036, TwinAcid 185. Total 254380 portable assertions.
+- Source guards verify actual Domination early-return conversion, unchanged generic cap/ground/spawn/ownership/attack-order/lifespan/arrival path, single core result entry, .55 delay and strict mode/character/Q pose, truthful metadata and selected static art. Entire runtime/planner, R, spell/profile/resource/attack/FP/model/registry paths unchanged via baseline. No new gameplay helper or network field.
+- Canonical validator and original first-person hand offline regression passed before one canonical incremental CultUlhuEditor Win64 Development build. Saved/ShubNiggurathRoster20261206 process-local TEMP/TMP/UBA_ROOT, explicit -UBARootDir, -NoUBA, -MaxParallelActions=1, finite 480 s. No editor process found or stopped.
+- One incremental build succeeded: exit 0, 62.25 seconds, five actions, no retry. Module mtime advanced from 1796532814468981400 to 1796533915400900800 ns; module_updated true. UBA noted some action-result store tasks did not succeed; compilation/link/metadata succeeded.
+
+Evidence / limits
+Saved/ShubNiggurathRoster20261206: offline_result.json (wedge_implemented=false / routing blocker / not_run), before.json/copies, scoped diffs, RunCompile.py, compile_only.log and compile_only_result.json.
+No editor/game/PIE/commandlet/render, live summon/arrival/terrain/collision/AI/network test, art overwrite/downloads, paid credits, process stops, package/push/publish/merge. Body opening/contact clarity and both-view appearance need live review; no fluid, anatomical, performance or comparative fun claim. A true Domination young wedge requires a separately accepted change to the existing summon-to-strike rule plus actual safe capsule placement and arrival verification. Stop after Shub; no Yig work in this pass.

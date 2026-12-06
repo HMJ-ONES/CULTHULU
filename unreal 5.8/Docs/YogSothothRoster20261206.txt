@@ -1,0 +1,50 @@
+Yog-Sothoth #16 + targeted Yig RMB binding repair
+Checkpoint identifier retained from dispatch: YogSothothRoster20261206.
+
+Yog R gameplay
+- Exact authority / yog_sothoth / R slot 2 / key_and_gate / pull / Domination only. On the original accepted pull contact, planar displacement becomes min(original power*100 budget, max(0, current distance to actual locked center minus 180 cm)). Existing R power12 keeps maximum pull 1200 cm. Never increases original movement, never passes center, and targets within 180 cm receive zero displacement.
+- Point is the actual locked Origin passed by the original pull callback, not an attacker position or guessed victim contact. Original accepted-area Enemy/Struck/LOS, alive/evasion/structure gates remain byte-identical before the pull branch. No CC/damage/status/extra effect, immunity bypass, invulnerability, portal, passive, stamina, cooldown, aim, range or delay change.
+- Same normalized horizontal direction and SetActorLocation(...,true) sweep. Core position and BeforePosition still record the ACTUAL post-sweep location, so existing Apply does not impose a second intended-position move. Cover may stop a target before it reaches the lip. Other pulls/modes compute the same original double-precision min(power*100,distance) budget. Targets farther than budget+180 remain farther out; copy says toward the rim, not guaranteed arrival.
+- Existing R GroundDisk: .85 s delay, .06 s active life, 1400*1.55=2170 cm radius. Lip is 180 cm, shared by movement policy and warning geometry. Original outer charged rim, destination countdown/priority, depth-tested material and release/impact effect preserved.
+- One thin 24-segment inner ring is added to the EXISTING ground warning section when radius supports it. +192 source triangles, no actor, light, shadow, shader/texture, status or persistent zone. Warning Z12 and actual Origin unchanged. No through-wall or custom-depth rendering added.
+- Uses reserved named cosmetic SignalStyle value192 in the existing uint8 initial-only replicated presentation channel (current primary styles0..6; static assertion keeps it distinct from Stone). No gameplay field repurposed, new network field or per-frame message. Existing ApplySignalStyle default retains original team/contrast color. Exact R guard assigns it before spawn; other attacks keep existing styles.
+- Domination R metadata: PULL TOWARD INNER RIM / 1.8m LIP. Q/F, both differently delivered Gate Collapse primaries/secondaries and other modes unchanged. Stale teleport/passive metadata left untouched.
+
+Yog body/contact
+- Existing /Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/SK_yog_sothoth_v002 preserved.
+- Reuses actual compatible /Game/CultUlhu/Characters/yog_sothoth/ReviewedMotion_v002/A_yog_sothoth_melee_3 via R-only yog_gate role; live .5 contact marker preserved. AuthorYogMotion.py's melee_3 gathers appendage fan with load peaking before contact, front-weighted fold at .5 and core/pelvis response. Smooth finite/clamped phase map aligns that marker to real .85 R contact and original .47 recovery. No new keys or montage, bone invention, art rebind or whole gameplay transform.
+- Dash/fall/flight/incapacitation retain priority. Existing authentic source FP path and side mapping untouched; no invented view appendages/camera shift or movement lock. Rendered inversion/collapse/recoil and FP clearance remain unverified.
+
+Yig repair: actual selected rig only
+- Read prior Docs/YigRoster20261206.txt and Saved/YigRoster20261206/bone_name_evidence.json. Nine actual SK_YigLizardman mesh_skeletons entries all map to imported Object_7_Skeleton, not top-level historical skeleton.
+- Verified serialized labels used: Bip001-Spine2_05; Bip001-L-UpperArm_09; Bip001-R-UpperArm_022; Bip001-L-Forearm_010; Bip001-R-Forearm_023; Bip001-Neck_06; Bip001-Head_052. All seven exist in actual skeleton package. No guessed fang/hand or historical labels substituted.
+- Existing actor-level Domination Yig Heavy eligibility becomes YigVenom bool and selects GestureRig9 ONLY for that active move. Same existing coil values and contact/recovery; all nine UCultFluidAnimInstance parts receive the same selector and frame channels. Proxy already copies selector in PreUpdate. New Rig9 routes torso/arms to verified hyphenated names; neck/head split sums original intended .6 head response. No global name fallback/rename.
+- Entire original Rig8, Rotate/AimStrike/world-limb logic and all other proxy code remain byte-identical after removing the new branch. Non-RMB or other-mode Yig still selects original Rig8. No stance/limb/hand-side/FP geometry, Take001 clips, model/registry changes. Historical non-RMB naming issues are not broadly fixed here.
+- Proxy LastPose cache is populated BEFORE ApplyGesture, so additive RMB coil is not baked into the next move's transition base. Existing relative-axis and compact-pose transforms reused. This confirms source dispatch and binding names, not visible joint/weight quality or seam-free rendered motion.
+- Regression updated to assert actual serialized labels and repaired dispatch. Historical checkpoint-wide scope guard is opt-in --checkpoint-scope; current combined scope is strictly checked by test_yog_roster.py. Yig projectile hit/corrosion callback and all fork geometry/profile checks stay active. Old evidence retained; new Yig report saved separately in this checkpoint's YigRepair directory.
+
+Exact files
+Modified: Source/CultUlhu/Private/CultKitSpatial.cpp
+Modified: Source/CultUlhu/Private/CultAttackPresentation.cpp
+Modified: Source/CultUlhu/Private/CultCharacterModel.cpp
+Modified: Source/CultUlhu/Private/CultCombatGesture.cpp
+Modified: Source/CultUlhu/Private/CultFluidAnimInstance.cpp
+Modified: Source/CultUlhu/Private/UI/CultCharacterSelectWidget.cpp
+Modified: Tests/test_yig_roster.py
+Added: Source/CultUlhu/Private/CultYogPolicy.h
+Added: Tests/YogOffline.cpp
+Added: Tests/test_yog_roster.py
+Added: Docs/YogSothothRoster20261206.txt
+
+Verification / combined build
+- 402 existing Source/Config/Tests baseline hashes; only seven intended existing files changed. Before copies and seven scoped diffs in Saved/YogSothothRoster20261206. No unrelated source changed.
+- Yog policy: 187110 portable assertions covering zero/inside/lip/far distances, zero/negative/nonfinite budgets, maximum/baseline bounds, never crossing center/lip, finite normalized phase and exact contact. These test policy math, not actual engine swept movement.
+- Repaired Yig source audit and prior kernels passed: Yig5029, Shub4013 (presentation fallback, no wedge), Shogg6821, Rhan66083, Nyar2119, Nodens3026 (presentation-only, no refund), Hydra71171, MiGo2291, Ghatan45461, Dagon29659, Cthulhu3437, Bokrug3037, Hastur5041, Sghllor12036, TwinAcid185. Total446519 portable assertions. Distinct serialized-label/dispatch evidence in yig_binding_evidence.json; rendered=false.
+- Source checks preserve old resolver guards/damage/other CC code, actual swept movement/post-sweep accounting and non-Yog default budget. Verify exact R/style/shape guards, shared lip, initial-only existing signal channel, bounded warning mesh, active ReviewedMotion_v002 sequence/contact, all original proxy code outside Rig9, nine Object_7 mappings and raw-cache ordering. Initial test used an outdated cache-assignment spelling; corrected test token to actual FCompactPoseBoneIndex expression before build. No game-source change for that check.
+- Canonical validator and original first-person hand offline regression passed before ONE combined CultUlhuEditor Win64 Development incremental compile. Process-local Saved/YogSothothRoster20261206 TEMP/TMP/UBA_ROOT, explicit -UBARootDir, -NoUBA, -MaxParallelActions=1, finite480s. No editor process found/stopped.
+- Build exit0, 79.92s, nine actions, no retry. DLL mtime advanced from1796535170062083700 to1796536155517447000ns; module_updated=true. UBA noted some action-result store tasks did not succeed; compilation/link/metadata succeeded.
+- No new asset bytes, actors, network fields, resource/cost changes or external publication.
+
+Evidence / remaining live checks
+Saved/YogSothothRoster20261206: offline_result.json, yig_binding_evidence.json, YigRepair/offline_result.json, before.json/copies, scoped diffs, RunCompile.py, compile_only.log, compile_only_result.json.
+No editor/game/PIE/commandlet/render, physics, multiplayer, performance or comparative-fun claim. Yog still needs real swept pulls from inside/outside/budget-limited distances and through obstructed approaches, inner-ring readability/late snapshots, body and FP contact checks. Yig needs actual nine-part seam/joint/camera/recoil observation and clear/tucked/blocked muzzle sweeps with shields/defenders. Source binding repaired is distinct from rendered proof. No package/downloads/art overwrite, paid credits, user process stops, publish/push/merge. Stop after this final first-pass checkpoint plus Yig repair; earlier documented Nodens and Shub gameplay fallbacks remain explicit, not silently marked implemented.

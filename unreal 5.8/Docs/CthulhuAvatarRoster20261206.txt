@@ -1,0 +1,33 @@
+Cthulhu Avatar / Domination roster checkpoint
+Checkpoint identifier retained from the dispatch: CthulhuAvatarRoster20261206.
+
+Implemented
+- Tentacle Slam Q, Domination only: after the original resolver records actual positive health loss on a surviving enemy player pawn, attempt one horizontal outward 45 cm swept nudge from the locked impact. Exact center has no displacement.
+- Grounded, living, non-evading targets only, with authoritative match/action checks. Capsule path must be clear; destination must have walkable static support on the same floor component within 2 cm of original floor height. Plane-constrained moves that would change the intended horizontal displacement are rejected. No vertical launch, velocity/force accumulation, timer, repeated shockwave or control lock.
+- Existing GroundDisk targeting, delay, radius, damage, cooldown, stamina and once-per-target hit gate remain unchanged. LMB/RMB/F/R and other modes remain unchanged. Structures, creatures and unsupported actor types receive no new shove.
+- Grounded Q reuses the actual ReviewedMotion_v008 melee_2 diagonal-cleave clip. Its existing 0.52 authored contact is remapped to the real playback contact, with smooth preparation and recovery. This is reuse of existing shoulder/forearm/claw motion, not a newly authored tentacle skeleton or animation. Dash, flight, falling and incapacitation retain priority.
+- First-person Q adds a small common fore/aft and downward framing motion using that same contact clock. Existing skeletal sections, anatomical hand correction and camera-side placement remain intact. No new remote anatomy, camera/hit-origin change or art/registry edits.
+- Domination selection copy describes the conditional grounded displacement. Existing perimeter and single release/contact FX are retained, without a second effect or new HUD panel.
+
+Exact source/test files
+Modified: Source/CultUlhu/Private/CultKitSpatial.cpp
+Modified: Source/CultUlhu/Private/CultCharacterModel.cpp
+Modified: Source/CultUlhu/Private/CultFirstPersonView.cpp
+Modified: Source/CultUlhu/Private/UI/CultCharacterSelectWidget.cpp
+Added: Source/CultUlhu/Private/CultCthulhuPolicy.h
+Added: Source/CultUlhu/Private/CultCthulhuSlam.h
+Added: Source/CultUlhu/Private/CultCthulhuSlam.cpp
+Added: Tests/CthulhuAvatarOffline.cpp
+Added: Tests/test_cthulhu_avatar_roster.py
+Added: Docs/CthulhuAvatarRoster20261206.txt
+
+Verification
+- Saved checkpoint contains pre-edit copies and a 357-file Source/Config/Tests hash baseline; only the four intended existing files changed.
+- Focused source guards and native policy checks passed: Cthulhu 3437, Bokrug 3037, Hastur 5041, Sghllor 12036, TwinAcid 185 (23736 total assertions). These exercise eligibility/vector/pose policies and previous hero kernels, not Unreal physics.
+- Canonical validator and existing first-person offline validation ran in the compile wrapper before the build.
+- One incremental CultUlhuEditor Win64 Development build succeeded, exit 0, 36.91 seconds; eight actions. Per-process Saved-local TEMP/TMP/UBA_ROOT and explicit -UBARootDir, -NoUBA, -MaxParallelActions=1.
+- UnrealEditor-CultUlhu.dll mtime advanced from 1796522203469462400 to 1796523374888424000 ns. Log notes some UBA action-result store tasks did not succeed, but compilation, link and metadata completed successfully.
+- Evidence: Saved/CthulhuAvatarRoster20261206/offline_result.json, compile_only_result.json, compile_only.log, RunCompile.py and scoped diffs.
+
+Limits / later check
+No editor, game, PIE, commandlet, render or network session was launched. Actual capsule sweeps at wall corners/ledges, client movement correction, visual contact alignment in both views, reticle visibility and subjective combat feel remain unverified. The conservative shove may intentionally reject steps, ledges, nearby obstructions and airborne targets. No comparative fun or finished visual-quality claim. No assets downloaded, source art changed, processes stopped or publication performed. Stop at this hero; a later visual/physics/network check should precede further tuning.

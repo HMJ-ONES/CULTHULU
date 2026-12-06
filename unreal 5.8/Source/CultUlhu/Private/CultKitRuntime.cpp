@@ -1,10 +1,21 @@
 #include "CultKitRuntime.h"
+#include "CultHydraBrine.h"
+#include "CultBokrugDrowned.h"
+#include "CultHasturStage.h"
+#include "CultSghllorMist.h"
+#include "CultTwinAcid.h"
+#include "CultSecondaryProfile.h"
+#include "CultChaosShield.h"
+#include "CultLeviathanWhip.h"
+#include "CultAbilityFX.h"
 #include "CultActorLabels.h"
 #include "ProfilingDebugging/CsvProfiler.h"
 CSV_DEFINE_CATEGORY(CultRuntime,true);
 #include <algorithm>
 #include "CultSkillAttack.h"
 #include "CultMatchDirector.h"
+#include "CultMatchBalance.h"
+#include "CultMovementTuning.h"
 #include "CultMatchUnit.h"
 #include "CultUlhuGameInstance.h"
 #include "CultUlhuPlayerPawn.h"
@@ -30,7 +41,13 @@ FCultKitRuntime::FCultKitRuntime(ACultUlhuPlayerPawn* InOwner):Owner(InOwner) {}
 bool FCultKitRuntime::Initialize(const FString& Id)
 {
  if(!CultCanonicalKit::Load(Id,Def)) return false;
- if(ACultMatchDirector::IsMatch(Owner->GetWorld())) { Def.maxHp=100; if(auto* G=::Cast<UCultUlhuGameInstance>(Owner->GetGameInstance())) if(G->SelectedMode==ECultPlayMode::Domination) Cooldowns[2]=Def.rAbility.cooldownSec+5; }
+ Primary=CultPrimary::Find(Id);
+ if(Id==TEXT("nug_and_yeb")) if(const auto* M=ACultMatchDirector::Find(Owner->GetWorld());M&&M->Mode()==ECultPlayMode::Domination) Primary.Name=TEXT("Nug acid splash");
+ if(ACultMatchDirector::IsMatch(Owner->GetWorld())) {
+  const auto* Game=::Cast<UCultUlhuGameInstance>(Owner->GetGameInstance());
+  Def.maxHp=CultMatchBalance::HeroHealth(Game->SelectedMode,Def.maxHp);
+  if(Game->SelectedMode==ECultPlayMode::Domination) Cooldowns[2]=Def.rAbility.cooldownSec+5;
+ }
  WorldImpact=std::make_unique<cultulhu::Entity>(cultulhu::EntityType::Building,-1,cultulhu::Vec3{},1000000000.f);
  Caster=std::make_unique<cultulhu::Entity>(cultulhu::EntityType::EldritchAvatar,Owner->GetFaction(),CorePos(Owner->FeetLocation()),Def.maxHp);
  auto Chain=cultulhu::defaultBasicFlurry(); Chain.id=Def.meleeComboId; Combo=cultulhu::ComboTracker(Chain);
@@ -49,18 +66,21 @@ void FCultKitRuntime::Snapshot()
   if(Known.Contains(A)) continue;
   Mirror M; M.Actor=A; const auto P=CorePos(A->GetActorLocation()); const float Hp=ActorHp(A);
   if(auto* U=::Cast<ACultMatchUnit>(A)) { if(U->IsStructure()) M.Core=std::make_unique<cultulhu::Building>(U->Team,P,Hp); else M.Core=std::make_unique<cultulhu::Creature>(U->Team,P,"lane_minion",Hp); }
-  else if(auto* C=::Cast<ACultPopulation>(A)) { if(C->IsSummoned()) M.Core=std::make_unique<cultulhu::Creature>(C->GetFaction(),P,"summoned",Hp); else if(C->IsCultist()) M.Core=std::make_unique<cultulhu::Cultist>(C->GetFaction(),P,Hp); else M.Core=std::make_unique<cultulhu::Civilian>(P,Hp); }
+  else if(auto* C=::Cast<ACultPopulation>(A)) { if(C->IsSummoned()) M.Core=std::make_unique<cultulhu::Creature>(C->GetFaction(),P,"summoned",C->GetMaxHealth()); else if(C->IsCultist()) M.Core=std::make_unique<cultulhu::Cultist>(C->GetFaction(),P,C->GetMaxHealth()); else M.Core=std::make_unique<cultulhu::Civilian>(P,C->GetMaxHealth()); }
   else if(auto* B=::Cast<ACultFeralBeast>(A)) M.Core=std::make_unique<cultulhu::Monstrosity>(-1,P,"feral",true,Hp);
   else if(auto* Structure=::Cast<ACultDestructible>(A)) M.Core=std::make_unique<cultulhu::Building>(Structure->GetFaction(),P,Hp);
-  else if(auto* Rival=::Cast<ACultUlhuPlayerPawn>(A)) M.Core=std::make_unique<cultulhu::Entity>(cultulhu::EntityType::EldritchAvatar,Rival->GetFaction(),P,Hp);
+  else if(auto* Rival=::Cast<ACultUlhuPlayerPawn>(A)) M.Core=std::make_unique<cultulhu::Entity>(cultulhu::EntityType::EldritchAvatar,Rival->GetFaction(),P,Rival->GetMaxHealth());
   if(M.Core) Mirrors.push_back(std::move(M));
  }
  for(auto& M:Mirrors)
  {
   if(!M.Actor.IsValid()) { M.Core->takeDamage(100000); continue; }
-  M.BeforeHp=ActorHp(M.Actor.Get());
+  const float NativeHp=ActorHp(M.Actor.Get());
   if(auto* Person=::Cast<ACultPopulation>(M.Actor.Get())) if(Person->GetFaction()!=M.Core->faction()) { if(Person->IsCultist()) M.Core=std::make_unique<cultulhu::Cultist>(Person->GetFaction(),CorePos(Person->GetActorLocation()),100.f); else M.Core=std::make_unique<cultulhu::Civilian>(CorePos(Person->GetActorLocation()),50.f); }
-  M.Core->revive(M.BeforeHp);
+  M.Core->revive(NativeHp);
+  // Compare against the initialized simulation value, never against a health
+  // value the mirror couldn't represent. Synchronization is not a damage event.
+  M.BeforeHp=M.Core->hp();
   M.BeforePosition=M.Actor->GetActorLocation(); M.Core->setPosition(CorePos(M.BeforePosition));
   if(auto* P=::Cast<ACultPopulation>(M.Actor.Get())) if(M.Core->type()==cultulhu::EntityType::Cultist) { auto* C=static_cast<cultulhu::Cultist*>(M.Core.get()); C->setDevotion(P->GetLoyalty()); C->setState(P->IsLunatic()?cultulhu::CultistState::Lunatic:cultulhu::CultistState::Loyal); }
  }
@@ -68,12 +88,24 @@ void FCultKitRuntime::Snapshot()
 void FCultKitRuntime::Apply()
 {
  CSV_SCOPED_TIMING_STAT(CultRuntime, KitApply);
+ const auto* Match=ACultMatchDirector::Find(Owner->GetWorld());
+ const bool Domination=Match&&Match->Mode()==ECultPlayMode::Domination;
  for(auto& M:Mirrors) if(M.Actor.IsValid())
  {
   AActor* A=M.Actor.Get(); const float D=M.BeforeHp-M.Core->hp();
   if(D>0 && M.Core->faction()>=0 && M.Core->faction()!=Owner->GetFaction()) if(auto* World=ACultWorldDirector::Find(Owner->GetWorld())) World->DeclareWar(Owner->GetFaction(),M.Core->faction());
   const float NativeBefore=ActorHp(A);
-  if(D>0) { if(auto* U=::Cast<ACultMatchUnit>(A)) U->Hurt(D,Owner); else if(auto* B=::Cast<ACultFeralBeast>(A)) B->ApplyDamage(D); else if(auto* P=::Cast<ACultPopulation>(A)) P->ReceiveAttack(D,Owner->GetFaction(),true); else if(auto* Building=::Cast<ACultDestructible>(A)) Building->ApplyDamage(D,LastEffectLocation,Owner->GetFaction()); else if(auto* Pawn=::Cast<ACultUlhuPlayerPawn>(A)) Pawn->ReceiveDamage(D,Owner); }
+  if(D>0) {
+   if(auto* U=::Cast<ACultMatchUnit>(A)) U->Hurt(D,Owner);
+   else if(auto* B=::Cast<ACultFeralBeast>(A)) B->ApplyDamage(D);
+   else if(auto* P=::Cast<ACultPopulation>(A)) P->ReceiveAttack(D,Owner->GetFaction(),true);
+   else if(auto* Building=::Cast<ACultDestructible>(A)) Building->ApplyDamage(D,LastEffectLocation,Owner->GetFaction());
+   else if(auto* Pawn=::Cast<ACultUlhuPlayerPawn>(A)) {
+    // Wave impacts and drops use lethal core damage for civilians. Projecting
+    // that directly onto a Domination hero bypassed the arena burst budget.
+    Pawn->ReceiveDamage(Domination?FMath::Min(D,18.f):D,Owner);
+   }
+  }
   if(D>0&&!::Cast<ACultUlhuPlayerPawn>(A)) {
    const float After=IsValid(A)?ActorHp(A):0.f;
    Owner->RecordCombatHit(A,LastEffectLocation.IsNearlyZero()?M.BeforePosition:LastEffectLocation,FMath::Clamp(NativeBefore-After,0.f,NativeBefore),After<=0);
@@ -107,7 +139,7 @@ cultulhu::RmbContext FCultKitRuntime::Context()
 {
  CSV_SCOPED_TIMING_STAT(CultRuntime, KitContext);
  auto* S=ACultWorldDirector::Find(Owner->GetWorld());
- cultulhu::RmbContext C(S->Bus(Owner->GetFaction()),Effects,S->Beliefs(Owner->GetFaction()),S->Rng(Owner->GetFaction())); C.caster=Caster.get(); FVector Front=Owner->AimRotation().Vector().GetSafeNormal2D()*Owner->GetCapsuleComponent()->GetScaledCapsuleRadius(); Caster->setPosition(CorePos(Owner->FeetLocation()+Front)); C.casterYaw=FMath::DegreesToRadians(float(Owner->AimRotation().Yaw));
+ cultulhu::RmbContext C(S->Bus(Owner->GetFaction()),Effects,S->Beliefs(Owner->GetFaction()),S->Rng(Owner->GetFaction())); C.cooldownScale=CultSecondary::CooldownMultiplier; C.caster=Caster.get(); FVector Front=Owner->AimRotation().Vector().GetSafeNormal2D()*Owner->GetCapsuleComponent()->GetScaledCapsuleRadius(); Caster->setPosition(CorePos(Owner->FeetLocation()+Front)); C.casterYaw=FMath::DegreesToRadians(float(Owner->AimRotation().Yaw));
  FVector Aim; if(auto* T=Target(2500,Aim)) C.targetedEntityId=T->id();
  for(auto& M:Mirrors) if(M.Actor.IsValid()) { if(auto* P=::Cast<ACultUlhuPlayerPawn>(M.Actor.Get())) if(P->IsEvading()) continue; if(ACultSkillAttack::Clear(Owner->GetWorld(),Owner->FeetLocation()+Front+FVector(0,0,100),M.Actor->GetActorLocation(),Owner,M.Actor.Get())) C.entities.push_back(M.Core.get()); }
  C.spatialImpact=[this](cultulhu::Vec3 From,cultulhu::Vec3 To,const cultulhu::Entity* Self)->cultulhu::Entity* {
@@ -125,52 +157,140 @@ cultulhu::RmbContext FCultKitRuntime::Context()
 void FCultKitRuntime::Tick(float Dt)
 {
  CSV_SCOPED_TIMING_STAT(CultRuntime, KitTick);
+ if(ACultBokrugDrowned::Enabled(Owner)) ACultBokrugDrowned::Get(Owner,true);
+ if(ACultHasturStage::Enabled(Owner)) ACultHasturStage::Ensure(Owner);
+ if(ACultSghllorMist::Enabled(Owner)) ACultSghllorMist::Get(Owner,true);
+ if(ACultTwinAcid::Enabled(Owner)) ACultTwinAcid::Get(Owner,true);
  if(!Caster || !ACultWorldDirector::Find(Owner->GetWorld())) return; for(float& C:Cooldowns) C=FMath::Max(0.f,C-Dt); HeavyCooldown=FMath::Max(0.f,HeavyCooldown-Dt); BuffTime=FMath::Max(0.f,BuffTime-Dt); if(BuffTime<=0) BuffMult=1;
+ if(WardTime>0) {
+  WardTime=FMath::Max(0.f,WardTime-Dt);
+  if(WardTime==0) Caster->clearWard();
+ }
  // Check before advancing timers: the last active frame must still publish
  // cleared control state. Cast/input/contact paths take fresh snapshots themselves.
  // Keep the original RMB state machine synchronized, including its cooldown.
- const bool StatefulRmb=Rmb&&!UsesMinionThrow();
+ const bool StatefulRmb=Rmb&&!UsesMinionThrow()&&!Owner->HoldingRock();
  const bool Synchronize=StatefulRmb||Effects.activeCount()>0;
  if(Synchronize) Snapshot();
- Effects.tick(Dt); TickMinionThrow(Dt);
- if(StatefulRmb) { auto C=Context(); float Remaining=Dt; while(Remaining>0) { const float Step=FMath::Min(.016f,Remaining); Rmb->update(C,Step); Remaining-=Step; } }
+ Effects.tick(Dt); TickMinionThrow(Dt); TickRock(); TickCorrosion(Dt);
+ if(StatefulRmb) { auto C=Context(); float Remaining=Dt; while(Remaining>0) { const float Step=FMath::Min(.016f,Remaining); Rmb->update(C,Step); Remaining-=Step; } UpdateDominationPose(); }
  if(Synchronize) Apply();
+}
+FCultCastArea FCultKitRuntime::CastArea(int Slot) const
+{
+ FCultCastArea Area;
+ if(Slot<0||Slot>3) return Area;
+ float Radius;
+ bool Shield=false;
+ if(Slot==3) {
+  const auto* Secondary=CultSecondary::Find(Def.id);
+  if(!Secondary||Secondary->Delivery!=CultSecondary::EDelivery::Disk) return Area;
+  Radius=Secondary->Reach;
+ } else {
+  const auto& Spell=Slot==0?Def.qAbility:Slot==1?Def.fAbility:Def.rAbility;
+  const auto& Kind=Spell.effectKind;
+  Shield=Kind=="chaos_shield"||Kind=="shell_shield";
+  if(!Shield&&Kind!="summon"&&Kind!="aoe_damage"&&Kind!="fear_aura"&&Kind!="pull"&&Spell.id!="fertile_rot") return Area;
+  Radius=Spell.range*100.f;
+ }
+ Area.Slot=Slot;
+ Area.Radius=Radius*CultMovement::AbilityAreaMultiplier;
+ FHitResult Aim=Owner->CameraAim();
+ if(Shield&&Owner->IsBot()&&IsValid(Owner->GetBotAim())) {
+  const FVector Feet=Owner->FeetLocation();
+  const FVector Toward=Owner->GetBotAim()->GetActorLocation()-Feet;
+  const FVector Desired=Feet+Toward.GetSafeNormal2D()*FMath::Clamp(Toward.Size2D()*.52,850.0,3600.0);
+  FCollisionQueryParams Query(SCENE_QUERY_STAT(ChaosShieldGround),false,Owner);
+  Aim=FHitResult();
+  Owner->GetWorld()->LineTraceSingleByObjectType(Aim,Desired+FVector(0,0,500),Desired-FVector(0,0,1100),
+   FCollisionObjectQueryParams(ECC_WorldStatic),Query);
+ }
+ Area.Center=Aim.ImpactPoint;
+ const float CastDistance=Shield?Radius:18000.f;
+ const FVector CastOrigin=Shield?Owner->FeetLocation():Owner->GetActorLocation();
+ Area.OutOfRange=Aim.bBlockingHit&&FVector::DistSquared(CastOrigin,Area.Center)>
+  FMath::Square(CastDistance+Owner->GetSimpleCollisionRadius());
+ // A wall is not a cast floor. An actor hit can still anchor a disk at
+ // crosshair height, including on a ledge or during a jump.
+ const bool Surface=Aim.bBlockingHit&&(Aim.ImpactNormal.Z>(Shield?.65f:.35f)||(!Shield&&ACultSkillAttack::Alive(Aim.GetActor())));
+ Area.Valid=Surface&&!Area.OutOfRange;
+ if(Shield) {
+  Area.Radius=ACultChaosShield::HalfWidth;
+  Area.ShieldNormal=(Area.Center-Owner->FeetLocation()).GetSafeNormal2D();
+  if(Area.ShieldNormal.IsNearlyZero()) Area.ShieldNormal=Owner->AimRotation().Vector().GetSafeNormal2D();
+  if(Area.ShieldNormal.IsNearlyZero()) Area.ShieldNormal=Owner->GetActorForwardVector().GetSafeNormal2D();
+  Area.Valid&=!ACultSkillAttack::Alive(Aim.GetActor());
+ }
+ return Area;
 }
 bool FCultKitRuntime::Cast(int Slot)
 {
  if(auto* M=ACultMatchDirector::Find(Owner->GetWorld())) if(!M->AbilityAvailable(Owner,Slot,false)) return false;
  if(!ACultWorldDirector::Find(Owner->GetWorld()) || !Caster || Slot<0 || Slot>2 || Cooldowns[Slot]>0) return false;
  cultulhu::SpellDef S=Slot==0?Def.qAbility:Slot==1?Def.fAbility:Def.rAbility;
- if(ACultMatchDirector::IsMatch(Owner->GetWorld())&&S.effectKind=="heal") S.effectPower*=.4f;
- if(Stamina.value<S.staminaCost) { Owner->Notify(TEXT("Not enough stamina")); return false; }
+ const FCultCastArea Area=CastArea(Slot);
+ if(Area.Slot!=INDEX_NONE&&!Area.Valid) {
+  Owner->Notify(Area.OutOfRange?TEXT("Target out of range. Aim at a closer surface."):TEXT("Aim at a solid surface."));
+  return false;
+ }
  if(auto* M=ACultMatchDirector::Find(Owner->GetWorld())) {
   M->OnAction(Owner);
   if(M->Mode()==ECultPlayMode::Domination&&S.effectKind=="summon") {
-   Owner->MarkCombat(); auto Surge=S; Surge.effectKind="domination_summon"; FVector Aim=Owner->CameraAim().ImpactPoint;
-   if(!LaunchSpatial(Surge,Slot,Aim)) return false; Stamina.value-=S.staminaCost; Cooldowns[Slot]=S.cooldownSec; EmitCast(S,Slot); return true;
+   Owner->MarkCombat(); auto Surge=S; Surge.effectKind="domination_summon";
+   if(!LaunchSpatial(Surge,Slot,Area.Center)) return false; Cooldowns[Slot]=S.cooldownSec; EmitCast(S,Slot); return true;
   }
  }
  if(S.effectKind=="heal") return CastHeal(S,Slot);
+ if(S.effectKind=="leviathan_whip") {
+  const FTransform Transform(Owner->GetActorTransform());
+  auto* Whip=Owner->GetWorld()->SpawnActorDeferred<ACultLeviathanWhip>(ACultLeviathanWhip::StaticClass(),Transform,Owner,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+  if(!Whip) return false;
+  if(Leviathan.IsValid()) Leviathan->Destroy();Leviathan=Whip;
+  Whip->FinishSpawning(Transform);Whip->AttachToActor(Owner,FAttachmentTransformRules::KeepWorldTransform);
+  Cooldowns[Slot]=S.cooldownSec;Owner->MarkCombat();Owner->PlayAttackMotion(CultAttackMotion::EMove::R,.25f,.8f);
+  Owner->Notify(TEXT("Leviathan 12s: LMB crack + poison | RMB alternating sweep +25% buildup"));EmitCast(S,Slot);return true;
+ }
+ if(S.effectKind=="chaos_shield"||S.effectKind=="shell_shield") {
+  const bool Shell=S.effectKind=="shell_shield";
+  const float Height=Shell?Owner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()*1.56f:ACultChaosShield::Height;
+  const FTransform Transform(Area.ShieldNormal.Rotation(),Area.Center+FVector(0,0,Height*.5f+4));
+  if(Shell) {
+   FCollisionQueryParams Query(SCENE_QUERY_STAT(AbyssalShellPlacement),false,Owner);
+   if(FVector::Dist2D(Owner->FeetLocation(),Area.Center)<Owner->GetSimpleCollisionRadius()+120||
+      Owner->GetWorld()->OverlapBlockingTestByChannel(Transform.GetLocation(),Transform.GetRotation(),ECC_Pawn,
+       FCollisionShape::MakeBox(FVector(70,ACultChaosShield::HalfWidth,Height*.5f)),Query)) {Owner->Notify(TEXT("Shell needs clear ground ahead."));return false;}
+  }
+  auto* Shield=Owner->GetWorld()->SpawnActorDeferred<ACultChaosShield>(
+   ACultChaosShield::StaticClass(),Transform,Owner,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+  if(!Shield) return false;
+  Shield->Initialize(Owner->GetFaction(),S.effectPower);
+  if(Shell) Shield->MakeShell(Height);
+  if(!Shell&&Def.id=="rhan_tegoth"&&Slot==0&&S.id=="fossil_veil") Shield->ConfigureFossilVeil(Area.Center);
+  Shield->FinishSpawning(Transform);
+  if(ChaosShield.IsValid()) ChaosShield->Destroy();
+  ChaosShield=Shield;
+  Cooldowns[Slot]=S.cooldownSec;
+  LastEffectLocation=Area.Center;
+  Owner->PlayAttackMotion(CultAttackMotion::AbilitySlot(Slot),0,.52f);
+  EmitCast(S,Slot);
+  return true;
+ }
  Owner->MarkCombat();
  if(S.effectKind=="projectile"||S.effectKind=="aoe_damage"||S.effectKind=="stun"||S.effectKind=="debuff"||S.effectKind=="fear_aura"||S.effectKind=="pull") {
-  const auto Pick=Owner->CameraAim(S.effectKind=="aoe_damage"?6000.f:S.range*100.f); FVector Point=Pick.ImpactPoint;
-  if(S.effectKind=="aoe_damage"&&!Pick.bBlockingHit) { Owner->Notify(TEXT("Aim the warning zone at a solid surface")); return false; }
-  if(!LaunchSpatial(S,Slot,Point)) return false; Stamina.value-=S.staminaCost; Cooldowns[Slot]=S.cooldownSec; EmitCast(S,Slot); return true;
+  const FVector Point=Area.Slot!=INDEX_NONE?Area.Center:Owner->CameraAim().ImpactPoint;
+  if(!LaunchSpatial(S,Slot,Point)) return false; Cooldowns[Slot]=S.cooldownSec; EmitCast(S,Slot); return true;
  }
- Snapshot(); FVector Aim; auto* T=Target(S.effectKind=="projectile"||S.effectKind=="stun"?S.range*100:25000,Aim);
- if(S.effectKind=="aoe_damage" && !T && !Owner->CameraAim().bBlockingHit) { Owner->Notify(TEXT("Aim at a target or solid ground")); return false; }
- cultulhu::Entity Ground(cultulhu::EntityType::Creature,-1,CorePos(Aim),1000000);
- if(S.effectKind=="aoe_damage"&&!T) T=&Ground;
+ Snapshot(); FVector Aim=Area.Center; auto* T=Target(25000,Aim);
+ if(Area.Slot!=INDEX_NONE) Aim=Area.Center;
  std::vector<cultulhu::Entity*> Foes;
  for(auto& M:Mirrors) if(M.Actor.IsValid() && M.Core->alive() && M.Core->faction()!=Caster->faction()) Foes.push_back(M.Core.get());
  TArray<FVector> SummonPoints;
  int Count=0; for(TActorIterator<ACultPopulation> It(Owner->GetWorld());It;++It) ++Count;
  if(S.effectKind=="summon") {
   if(Count+int(S.effectPower)>512) { Owner->Notify(TEXT("No room for the complete summon")); return false; }
-  if(!Owner->CameraAim().bBlockingHit) { Owner->Notify(TEXT("Aim summons at solid ground")); return false; }
   for(int I=0;I<int(S.effectPower);++I) {
    bool Placed=false;
-   for(int Try=0;Try<24;++Try) { const float A=FMath::FRand()*2*PI; const float R=Try==23?0.f:FMath::FRand()*S.range*100.f; FVector P=Aim+FVector(FMath::Cos(A)*R,FMath::Sin(A)*R,0); FHitResult H; FCollisionQueryParams Q(SCENE_QUERY_STAT(KitSummonPlan),false,Owner);
+   for(int Try=0;Try<24;++Try) { const float A=FMath::FRand()*2*PI; const float R=Try==23?0.f:FMath::FRand()*Area.Radius; FVector P=Aim+FVector(FMath::Cos(A)*R,FMath::Sin(A)*R,0); FHitResult H; FCollisionQueryParams Q(SCENE_QUERY_STAT(KitSummonPlan),false,Owner);
     // Begin near the aimed surface, so a cavern ceiling cannot replace its floor.
     if(Owner->GetWorld()->LineTraceSingleByObjectType(H,P+FVector(0,0,200),P-FVector(0,0,20000),FCollisionObjectQueryParams(ECC_WorldStatic),Q)&&H.ImpactNormal.Z>.65f) { SummonPoints.Add(H.ImpactPoint); Placed=true; break; }
    }
@@ -178,44 +298,110 @@ bool FCultKitRuntime::Cast(int Slot)
   }
  }
  auto* Core=ACultWorldDirector::Find(Owner->GetWorld());
- if(S.effectKind=="heal") { T=nullptr; auto Hit=Owner->CameraAim(); for(auto& M:Mirrors) if(M.Actor==Hit.GetActor() && M.Core->alive() && M.Core->faction()==Caster->faction()) { T=M.Core.get(); break; } }
+ const bool CompetitiveWard=S.effectKind=="shield"&&ACultMatchDirector::IsMatch(Owner->GetWorld());
+ if(S.effectKind=="shield") {
+  Caster->clearWard();
+  if(CompetitiveWard) S.effectPower=FMath::Min(S.effectPower,CultMatchBalance::CompetitiveBaseHealth*.18f);
+ }
  auto Result=cultulhu::castKitSpell(S,*Caster,T,Foes,Core->Beliefs(Owner->GetFaction()),Core->Bus(Owner->GetFaction()),Effects,BuffMult*Core->CombatMultiplier(Owner->GetFaction()),Slot);
- Owner->Notify(UTF8_TO_TCHAR(Result.message.c_str())); if(!Result.ok) return false;
+ if(CompetitiveWard&&Result.ok) {
+  WardTime=4.f;
+  Owner->Notify(FString::Printf(TEXT("%s: %.0f shield for 4s"),UTF8_TO_TCHAR(S.name.c_str()),Ward()));
+ } else Owner->Notify(UTF8_TO_TCHAR(Result.message.c_str()));
+ if(!Result.ok) return false;
  Core->CombatActivity(Owner->GetFaction());
- Stamina.value-=S.staminaCost; Cooldowns[Slot]=S.cooldownSec;
- const bool Self=S.effectKind=="dash"||S.effectKind=="fear_aura"||S.effectKind=="pull"||S.effectKind=="buff"||S.effectKind=="shield"||S.effectKind=="heal";
+ Cooldowns[Slot]=S.cooldownSec;
+ const bool Self=S.effectKind=="buff"||S.effectKind=="shield";
  LastEffectLocation=Self?Owner->FeetLocation():Aim;
+ const auto Look=CultAbilityFX::ForSlot(UTF8_TO_TCHAR(Def.id.c_str()),Slot);
  if(Result.buffSeconds>0) { BuffTime=Result.buffSeconds; BuffMult=Result.buffMult; }
- if(Result.dash.length()>0) { FVector Dir=(Aim-Owner->GetActorLocation()).GetSafeNormal2D(); Owner->AbilityDash(Dir,S.effectPower*100); }
  for(const auto& Summon:Result.summons) for(int I=0;I<Summon.second && Count<512;++I,++Count)
  {
   FActorSpawnParameters Spawn; Spawn.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-  if(auto* Unit=Owner->GetWorld()->SpawnActor<ACultPopulation>(SummonPoints[I]+FVector(0,0,100),FRotator::ZeroRotator,Spawn)) { Unit->SetOwner(Owner); Unit->SummonTo(Owner->GetFaction()); if(ACultMatchDirector::IsMatch(Owner->GetWorld())) Unit->SetLifeSpan(Def.id=="shub_niggurath"?37.5f:30.f); CultActorLabels::Set(Unit,UTF8_TO_TCHAR(Summon.first.c_str())); Unit->Tags.Add(FName(UTF8_TO_TCHAR(Summon.first.c_str()))); Unit->SetAttackOrder(true); }
+  if(auto* Unit=Owner->GetWorld()->SpawnActor<ACultPopulation>(SummonPoints[I]+FVector(0,0,100),FRotator::ZeroRotator,Spawn)) { Unit->SetOwner(Owner); Unit->SummonTo(Owner->GetFaction()); if(ACultMatchDirector::IsMatch(Owner->GetWorld())) Unit->SetLifeSpan(Def.id=="shub_niggurath"?37.5f:30.f); CultActorLabels::Set(Unit,UTF8_TO_TCHAR(Summon.first.c_str())); Unit->Tags.Add(FName(UTF8_TO_TCHAR(Summon.first.c_str()))); Unit->SetAttackOrder(true);
+   Owner->EmitAbilityBurst(uint8(Look),uint8(CultAbilityFX::EEvent::Arrival),SummonPoints[I],Owner->AimRotation().Vector(),230.f);
+  }
  }
- Apply(); ACultBlastFX::SpawnBlast(Owner->GetWorld(),ECultBlastKind::ShockRing,LastEffectLocation,FMath::Max(1.f,FMath::Min(S.range,20.f))); return true;
+ Apply();
+ Owner->PlayAttackMotion(CultAttackMotion::AbilitySlot(Slot),0.f,Slot==2?.75f:.57f);
+ if(S.effectKind!="summon") {
+  const float Size=FMath::Clamp(Owner->GetSimpleCollisionRadius()*.98f,190.f,920.f);
+  Owner->EmitAbilityBurst(uint8(Look),uint8(CultAbilityFX::EEvent::Release),LastEffectLocation,Owner->AimRotation().Vector(),Size);
+ }
+ return true;
 }
+bool FCultKitRuntime::HasAimedSecondary() const { return !ACultTwinAcid::Enabled(Owner)&&!ACultLeviathanWhip::Find(Owner)&&CultSecondary::Find(Def.id)!=nullptr; }
+
+FString FCultKitRuntime::HeavyHint() const
+{
+ if(ACultTwinAcid::Enabled(Owner)) {auto* Acid=ACultTwinAcid::Get(Owner);return Acid?Acid->Hint():TEXT("RMB inhale  0/6");}
+ if(ACultLeviathanWhip::Find(Owner)) return TEXT("RMB Leviathan sweep | 25% poison buildup");
+ if(!HasAimedSecondary()) return MinionThrowHint();
+ if(HeavyCooldown>0) return FString::Printf(TEXT("RMB  %.0fs"),FMath::CeilToFloat(HeavyCooldown));
+ return FString::Printf(TEXT("RMB  %s"),UTF8_TO_TCHAR(CultSecondary::Find(Def.id)->Name));
+}
+
 void FCultKitRuntime::Heavy(bool Press)
 {
- if(UsesMinionThrow()) { MinionThrowInput(Press); return; }
- if(!Caster || !ACultWorldDirector::Find(Owner->GetWorld())) return; if(Press) Owner->MarkCombat(); Snapshot(); auto C=Context();
- if(Rmb) {
-  if(!Press) { Rmb->onRelease(C); Apply(); return; }
-  if(HeavyCooldown>0||!Rmb->ready()) return;
-  if(C.targetedEntityId) { cultulhu::SpellDef S; S.id="wave_direct_stun"; S.name=Def.rightClick.name; S.effectKind="stun"; S.effectPower=2.5f; S.range=25; FVector Aim; Target(2500,Aim); if(LaunchSpatial(S,-1,Aim)) { EmitCast(S,-1); HeavyCooldown=7; } }
-  else { C.targetedEntityId=0; Rmb->onPress(C); Apply(); }
+ if(ACultTwinAcid::Enabled(Owner)) {if(auto* Acid=ACultTwinAcid::Get(Owner,true)) Acid->Collect(Press);return;}
+ if(!Press&&WhipHeavyHeld) {WhipHeavyHeld=false;return;}
+ if(auto* Whip=ACultLeviathanWhip::Find(Owner)) {if(Press) {WhipHeavyHeld=true;Whip->Strike(true);}return;}
+ if(const auto* Secondary=CultSecondary::Find(Def.id)) {
+  if(Press||HeavyCooldown>0||!Caster||Owner->IsIncapacitated()||Owner->IsSwinging()||
+     !ACultWorldDirector::Find(Owner->GetWorld())) return;
+  auto* Match=ACultMatchDirector::Find(Owner->GetWorld());
+  if(Match&&!Match->CanAct(Owner)) return;
+  const auto Area=CastArea(3);
+  if(Area.Slot==3&&!Area.Valid) {
+   Owner->Notify(Area.OutOfRange?TEXT("Target out of range"):TEXT("Aim at a surface"));
+   return;
+  }
+  cultulhu::SpellDef S;
+  S.id=std::string(Secondary->Id)+"_secondary";
+  S.name=Secondary->Name;
+  S.effectKind=Area.Slot==3?"aoe_damage":"projectile";
+  S.effectPower=Secondary->Damage;
+  S.range=Secondary->Reach/100.f;
+  if(!LaunchSpatial(S,-1,Area.Slot==3?Area.Center:Owner->CameraAim().ImpactPoint)) return;
+  if(Match) Match->OnAction(Owner);
+  Owner->MarkCombat();
+  HeavyCooldown=CultSecondary::Cooldown(Secondary->Cooldown);
+  if(!Owner->IsBot()&&!Owner->IsLocallyControlled()) Owner->ClientAbilityCommitted(3,HeavyCooldown);
+  EmitCast(S,-1);
   return;
  }
- if(!Press || HeavyCooldown>0) return;
- cultulhu::SpellDef S; S.id=Def.rmbAbilityId; S.name=Def.rightClick.name; S.effectKind="heavy"; S.effectPower=135.f*Def.rightClick.damageMult; S.range=Def.rightClick.range;
- FVector Aim; Target(S.range*100,Aim); if(LaunchSpatial(S,-1,Aim)) { HeavyCooldown=6; EmitCast(S,-1); }
-
+ if(UsesMinionThrow()&&MinionThrowInput(Press)) return;
+ if(RockInput(Press)||UsesMinionThrow()) return;
+ if(!Caster || !ACultWorldDirector::Find(Owner->GetWorld())) return; if(Press) Owner->MarkCombat(); Snapshot(); auto C=Context();
+ if(Rmb) {
+  if(!Press) { Rmb->onRelease(C); Apply(); UpdateDominationPose(); return; }
+  if(HeavyCooldown>0||!Rmb->ready()) return;
+  if(C.targetedEntityId) { cultulhu::SpellDef S; S.id="wave_direct"; S.name=Def.rightClick.name; S.effectKind="projectile"; S.effectPower=110; S.range=25; if(LaunchSpatial(S,-1,Owner->CameraAim().ImpactPoint)) { EmitCast(S,-1); HeavyCooldown=CultSecondary::Cooldown(7.f); if(!Owner->IsBot()&&!Owner->IsLocallyControlled()) Owner->ClientAbilityCommitted(3,HeavyCooldown); } }
+  else { C.targetedEntityId=0; Rmb->onPress(C); if(!Rmb->ready()) { HeavyCooldown=CultSecondary::Cooldown(Rmb->cooldownSec()); if(!Owner->IsBot()&&!Owner->IsLocallyControlled()) Owner->ClientAbilityCommitted(3,HeavyCooldown); } Apply(); UpdateDominationPose(); }
+  return;
+ }
 }
 bool FCultKitRuntime::LeftClick()
 {
+ if(ACultTwinAcid::Enabled(Owner)) return false;
+ if(auto* Whip=ACultLeviathanWhip::Find(Owner)) {Whip->Strike(false);return true;}
+ if(Owner->HoldingRock()) { ReleaseRock(); return true; }
  if(UsesMinionThrow()) { if(HeldMinion.IsValid()&&HeldMinion->IsHeldBy(Owner)) { ThrowOnReady=true; if(HoldTime>=.3f) LaunchMinion(); return true; } return false; }
- if(!Rmb || !Owner->IsRmbHeld() || !ACultWorldDirector::Find(Owner->GetWorld())) return false; Snapshot(); auto C=Context(); Rmb->onLeftClick(C); Apply(); return true;
+ if(!Rmb || !Owner->IsRmbHeld() || !ACultWorldDirector::Find(Owner->GetWorld())) return false; Snapshot(); auto C=Context(); Rmb->onLeftClick(C); Apply(); UpdateDominationPose(); return true;
 }
-void FCultKitRuntime::Mouse(float X,float Y) { if(Rmb && !UsesMinionThrow() && Caster && ACultWorldDirector::Find(Owner->GetWorld())) { auto C=Context(); Rmb->onMouseMove(C,X,Y); } }
+void FCultKitRuntime::UpdateDominationPose() {
+ using State=cultulhu::AnimationState;
+ using Move=CultAttackMotion::EMove;
+ const auto Next=Rmb->suggestedCasterState();
+ if(Next==DominationPose) return;
+ const auto Previous=DominationPose;
+ DominationPose=Next;
+ if(Next==State::CastWave) Owner->PlayAttackMotion(Move::Wave,0,.66f);
+ else if(Next==State::Levitate) Owner->PlayAttackMotion(Move::WaveHold,.27f,.72f);
+ else if(Next==State::Launch) Owner->PlayAttackMotion(Move::WaveThrow,0,.62f);
+ else if(Previous==State::Levitate) Owner->PlayAttackMotion(Move::Lower,.11f,.44f);
+}
+void FCultKitRuntime::Mouse(float X,float Y) { if(Rmb && !UsesMinionThrow() && !Owner->HoldingRock() && Caster && ACultWorldDirector::Find(Owner->GetWorld())) { auto C=Context(); Rmb->onMouseMove(C,X,Y); } }
 float FCultKitRuntime::Damage(float Amount) { if(Caster) Caster->takeDamage(Amount); return Hp(); }
 void FCultKitRuntime::Heal(float Amount) { if(Caster) Caster->heal(Amount); }
 FString FCultKitRuntime::Status() const
@@ -256,16 +442,24 @@ bool FCultKitRuntime::CastHeal(const cultulhu::SpellDef& Spell,int Slot) {
   if(FVector::Dist2D(Owner->GetActorLocation(),Closest)>Spell.range*100.f+Owner->GetSimpleCollisionRadius()||!ACultSkillAttack::Clear(Owner->GetWorld(),Owner->GetActorLocation(),Patient->GetActorLocation(),Owner,Patient)) { Owner->Notify(TEXT("Healing target is out of reach or behind cover.")); return false; }
  }
  const float Before=ActorHp(Patient);
- const float Power=Spell.effectPower*ACultWorldDirector::Find(Owner->GetWorld())->Beliefs(Owner->GetFaction()).healMultiplier();
- if(auto* Hero=::Cast<ACultUlhuPlayerPawn>(Patient)) Hero->HealMatch(Power);
+ auto* Hero=::Cast<ACultUlhuPlayerPawn>(Patient);
+ const bool UnderPressure=Owner->RecentlyInCombat()||(Hero&&Hero->RecentlyInCombat());
+ const float Capacity=Hero?Hero->GetMaxHealth():100.f;
+ const float Power=FMath::Min(Spell.effectPower*ACultWorldDirector::Find(Owner->GetWorld())->Beliefs(Owner->GetFaction()).healMultiplier(),
+                             Capacity*(UnderPressure?.045f:.105f));
+ if(Hero) Hero->HealMatch(Power);
  if(auto* Person=::Cast<ACultPopulation>(Patient)) Person->Heal(Power);
  const float Actual=ActorHp(Patient)-Before;
  if(Actual<=0) { Owner->Notify(TEXT("Target is already at full health.")); return false; }
+ // No speculative reservation: the successful ally heal retains its original budget.
+ const float Shared=Slot==1&&Spell.id=="brine_blessing"?CultHydra::ShareUnused(Owner,Hero,Power,Actual,UnderPressure):0.f;
  if(auto* M=ACultMatchDirector::Find(Owner->GetWorld())) M->OnAction(Owner);
- Stamina.value-=Spell.staminaCost; Cooldowns[Slot]=Spell.cooldownSec;
- cultulhu::GameEvent E(cultulhu::EventType::HealPerformed); E.sourceId=Caster->id(); E.amount=Actual; ACultWorldDirector::Find(Owner->GetWorld())->Bus(Owner->GetFaction()).publish(E);
+ Cooldowns[Slot]=Spell.cooldownSec;
+ cultulhu::GameEvent E(cultulhu::EventType::HealPerformed); E.sourceId=Caster->id(); E.amount=Actual+Shared; ACultWorldDirector::Find(Owner->GetWorld())->Bus(Owner->GetFaction()).publish(E);
  LastEffectLocation=Patient->GetActorLocation(); EmitCast(Spell,Slot);
- Owner->Notify(FString::Printf(TEXT("%s: +%.0f HP"),UTF8_TO_TCHAR(Spell.name.c_str()),Actual));
- ACultBlastFX::SpawnBlast(Owner->GetWorld(),ECultBlastKind::ShockRing,Patient->GetActorLocation(),2.f);
+ Owner->PlayAttackMotion(CultAttackMotion::AbilitySlot(Slot),0,.61f);
+ Owner->Notify(Shared>0?FString::Printf(TEXT("%s: ally +%.0f / shared +%.0f HP"),UTF8_TO_TCHAR(Spell.name.c_str()),Actual,Shared):FString::Printf(TEXT("%s: +%.0f HP"),UTF8_TO_TCHAR(Spell.name.c_str()),Actual));
+ Owner->EmitAbilityBurst(uint8(CultAbilityFX::ELook::Mend),uint8(CultAbilityFX::EEvent::Recovery),
+  Patient->GetActorLocation(),FVector::UpVector,FMath::Clamp(Patient->GetSimpleCollisionRadius()*.85f,125.f,720.f));
  return true;
 }

@@ -1,0 +1,91 @@
+CULT-ULHU / SPRINT 3 OF 5 / Impact With Intent / 2026-12-05
+Checkpoint: Saved/ImpactIntent20261205 (before copies, scoped diffs, manifests,
+offline_result.json, RunCompile.py, compile_only.log, compile_only_result.json).
+
+Intent and scope
+Original Henrique requests: "make all projectile speeds faster so that they
+are harder to dodge"; "animations more fluid and lass hasty"; "Preserve all
+prior work". This delegated checkpoint narrows that direction to two modest
+Domination-only straight primary changes, with unchanged combat values and
+readable intent. No claim of comparative fun or finished visual animation.
+
+Exact changed existing files (Source/CultUlhu/Private/)
+ CultKitPrimary.cpp: authority-only LaunchPrimary, Domination exact-kit gate;
+ Mi-Go Bolt +5%, Hastur Bolt +4% BEFORE ConfigureProjectileFlight. Existing
+ aim, direction, hit/damage/blast callbacks and all subsequent flight settings
+ are byte-preserved. Bokrug receives cosmetic motion variant only.
+ CultAttackMotion.cpp: primary-only matched variants add bounded fold/recoil
+ (Mi-Go), sign-opening anticipation (Hastur), jaw load/settle (Bokrug). Existing
+ Contact, Duration, lead and lateral channels unchanged. Variant high bits
+ preserve the low hand-selection bits; existing motion multicast carries them.
+ CultCombatFeel.cpp: existing positive-damage HitFlash tagged for Mi-Go/Hastur
+ only in Domination. This is deliberately KIT-LEVEL confirmation, including
+ their other damaging abilities; no inference that a delayed hit was primary.
+ No extra flash, sound or camera kick, no new replicated fields or protocol.
+ CultImpactPresentation.cpp: existing six rays become three paired needles
+ for Mi-Go or six open sign fragments for Hastur. Still 48 triangles, one
+ noncolliding mesh, same material, radius, 180ms lifetime and intensity/fade.
+ Tags are local cosmetic state, consumed on the next effect update; initial
+ construction retains the original hit shape. Legacy puff fallback unchanged.
+
+New files
+ Source/CultUlhu/Private/CultDominationIntent.h (portable policy/envelopes).
+ Tests/ImpactIntentOffline.cpp (actual helper compiled and exercised offline).
+ Tests/test_impact_intent.py (source/hash/resource and analytic flight checks).
+ Docs/ImpactIntent20261205.txt (this note).
+
+Measured source flight, cm/s; analytic at 4000cm, excluding windup
+ Mi-Go: 30710.5 -> 32246.025; 130.249 -> 124.046ms (-6.202ms).
+ Hastur: 30600 -> 31824; 130.719 -> 125.691ms (-5.028ms).
+ Unchanged Mi-Go reach7222.5cm, windup170ms, recovery760ms.
+ Unchanged Hastur reach7695cm, windup270ms, recovery1020ms.
+ Presentation duration remains the existing recovery*.92; no firing-rate,
+ damage, radius, homing, spread, falloff, targeting or network-authority edits.
+ These are small changes to already-fast current shots, not the much slower
+ stale traveling_inventory.csv values (12070/7820). Current global hero-speed
+ remap and existing 1.70 flight multiplier explain the difference.
+
+Untouched/excluded inventory
+ Primary arcs: Bokrug and Mother Hydra speeds/gravity/endpoint policy unchanged.
+ Bokrug speed tuning excluded because its speed-derived loft changes cover
+ eligibility; it receives presentation only. Mother Hydra art untouched.
+ Other traveling primaries untouched: Shub-Niggurath, Nodens, Sghllor,
+ Ghatanothoa, Nug & Yeb, Yog-Sothoth (cannons include speed-derived reach).
+ All secondary/RMB and Q/F/R branches untouched, including prior Dagon fan/F
+ and Hydra changes. Spatial, global Primary/Secondary profiles unchanged.
+ Melee primaries excluded: Cthulhu avatar, Dagon, Nyarlathotep, Rhan-Tegoth,
+ Shoggoths, Yig. Beams/hitscan, fixed areas, shields, summons, minions and
+ tower shots excluded; no traveling-primary speed policy applies to them.
+ No Free Roam/DOTGOO speed/presentation variants; no Feral Slash edits.
+
+Verification actually run
+ test_impact_intent.py PASS: 4012 native helper policy/envelope assertions;
+ 84 analytic straight-flight/swept-interval/lateral escape checks over
+ 1000/4000/7000cm and 30/60/144Hz. Standing/late escape remains hittable,
+ early lateral dash escapes the analytic radius; walls intersect the swept
+ interval before target. These are mathematical cases, NOT UE physics tests.
+ Full before-hash guard over 328 existing Source/Config/Tests files: only the
+ four stated existing CPPs changed. 1478 Content files unchanged, 0 new asset
+ bytes, no added FX actor/light/mesh count per hit. Drowned Crown, Blackglass,
+ seal/crypt/sanctuary and hand mapping sources protected by these hashes.
+ Existing test_first_person_hand_sides.py PASS (all16 audited paths).
+ Existing test_drowned_crown.py, test_domination_sanctuary.py and
+ test_seal_facing_detail.py PASS. Canonical ValidateCultUlhu.py PASS.
+ One CultUlhuEditor Win64 Development incremental build: exit0, Succeeded,
+ 24.47s wrapper elapsed, 4 compiled TUs / 7 actions, module timestamp updated
+ from1796506342787250600 to1796507097397683600 ns. Process-local TEMP/TMP
+ and UBA_ROOT plus explicit -UBARootDir and -NoUBA; MaxParallelActions=1.
+ UBA reported some action-result store tasks unsuccessful; build/link and
+ metadata generation succeeded. No permission or linking blocker.
+
+Limits / later review
+ No editor/game/commandlet, PIE, render, screenshot, package, push or merge.
+ No engine attack/impact automation run: those require forbidden engine/PIE.
+ No actual collision, dash, multiplayer session, FPS or visual-quality claim.
+ Existing FP/TP code and mapping untouched. Mi-Go weighted-arm FP anatomy
+ remains not independently visually certified; Hastur has NO current first-
+ person arm/organ path, so this pass cannot claim a visible Hastur FP casting
+ limb. Third-person/shared pose and world hit feedback need later review.
+ Recommendation: one authorized comparable Mi-Go/Hastur/Bokrug FP/TP seal-
+ approach review; judge overlay visibility, recovery and hit-shape readability
+ before any further projectile increase. Stop here; no next sprint started.

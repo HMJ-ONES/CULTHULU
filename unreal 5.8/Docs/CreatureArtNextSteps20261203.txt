@@ -1,0 +1,41 @@
+CULT-ULHU - SIMPLE NEXT ART / REVIEW STEPS
+
+1. Keep original downloads. Editable source files are in C:/Users/H/Downloads:
+   fishman.glb (Mother Hydra), spider_lizard_creature_3d_model.glb (Rhan-Tegoth),
+   lamia_lizard.glb (Bokrug), lizardman_gameready_free.glb (Yig),
+   lovecraft_cousin.glb (Ghatanothoa), shell_fossil.glb (Dagon Q), and
+   abyssal-leviathan-stl-eldritch-deep-sea/source/2356.glb (Dagon R).
+   Blender: File > Import > glTF 2.0. Save edits with a NEW filename.
+
+2. For the new whip skeleton, open the prepared GLB instead:
+   C:/Users/H/Documents/CULTHULU/unreal 5.8/Saved/LeviathanCombat20261203/
+   Prepared/LeviathanWhip.glb. It contains 17 bones and four motion clips.
+   Improve jaw/head weight isolation first, then whip crack silhouette and return.
+   Preview the jaw: the automated head/jaw weighting is provisional.
+
+3. Static models needing real articulated rigs: Mother Hydra, Rhan-Tegoth,
+   Bokrug and Ghatanothoa. No mandatory remesh claimed. First check texture seams,
+   shoulder/hip deformation topology, scale and silhouette; remesh only where needed.
+   Preserve UVs/materials and save a separate working copy before topology changes.
+   Cousin's removed base needs inspection for cut edges / lost low anatomy.
+
+4. Yig already has a skeleton: preserve it and its skin weights. Replace the
+   provisional shared loop with separate idle/walk/run clips before calling its
+   locomotion finished. Then inspect attacks, elbows, crouch and first-person hands.
+
+5. Next shared visual check: existing launcher > Domination > Practice / Offline.
+   Inspect Mother Hydra selection preview and both camera views. Select Dagon;
+   test Q on valid ground, crouch behind shell, damage/break it; unlock R normally,
+   test LMB poison and alternating RMB swings against multiple enemies / cover.
+   Check old RMB Riptide Fan returns after R. Check Yig arm sides, new model scale,
+   collisions and transitions. These have NOT been playtested in this checkpoint.
+
+6. Before release: test host/client damage, poison refresh, whip lifetime, crouch
+   prediction, shell blocking and asset cooking. Revisit damage/speed balance with
+   human opponents. Then review all five replacement models in all three modes.
+
+7. Preserve credits in Content/CharacterModels/CREDITS.md. Fishman is Sketchfab
+   Standard; never treat it as CC-BY or upload its standalone art for reuse.
+
+This checkpoint compiled the canonical Editor game module. It did not build a
+packaged release or verify which binary a desktop shortcut currently runs.

@@ -1,0 +1,104 @@
+CULT-ULHU: USER MODELS AND DAGON COMBAT CHECKPOINT - 2026-12-03
+
+Actual local result
+Mother Hydra now uses the downloaded Fishman by leoart. Rhan-Tegoth uses Spider
+Lizard; Bokrug uses Lamia Lizard; Yig uses Lizardman; Ghatanothoa uses Lovecraft
+Cousin with the low plinth trimmed. All previous models remain on disk. Registry
+bindings drive gameplay and selection previews; stale portrait overrides cleared.
+No release characters added. No push, merge, fresh project or packaged release.
+
+Imported art / animation limits
+Mother Hydra: merged 138 source pieces, 574428 triangles to 60067 / four material
+groups. Static source: no authored rig or animation clips. Procedural accents only.
+Rhan-Tegoth: static source, no clips; existing procedural accents.
+Bokrug: static source, no clips; existing procedural accents.
+Yig: nine skinned parts, one skeleton, supplied 1.67-second Take001 loop retained.
+Locomotion loop is provisional; native attack/crouch overlay adapted to Bip bones.
+Ghatanothoa: Cousin 249999 source triangles -> clipped/optimized 39999. Low flat
+plinth removed; ground contact, cut edge and texture seams require visual review.
+Earlier Axinovium option preserved as fallback, not selected.
+Leviathan: prepared 43537 triangles, 17-bone spine/jaw rig, four editable motion
+clips. Runtime procedural posing drives whip curves. Jaw isolation/teeth clenching
+and polish are NOT visually certified. Shell: static imported fossil, 12100 tris.
+Imported textures capped at 1024 for runtime; original downloads retained.
+Old first-person viewmesh files preserved byte-for-byte; new Rhan/Yig explicitly
+use procedural anatomy fallback rather than old-source cached limbs.
+
+Controls and gameplay implemented
+Dagon R: 12-second Leviathan Whip, 24-second cooldown. LMB crack has circle-like
+spherical tip contact, 18 base direct damage, poison 7 ticks x 8 at one second.
+RMB slower alternating 110-degree sweep, 28 base direct damage, +25% poison buildup
+per contact; four hits trigger poison. Multiple targets, once per swing, knockback,
+wall/evasion checks, no extra RMB explosion. Poison refreshes rather than stacks.
+Damage still passes through existing target/mode mitigation rules. These are base
+values, not guaranteed final health loss. Normal RMB remains Riptide Fan outside R.
+Dagon Q: stationary solid Abyssal Shell, 260 integrity, 10-second lifetime,
+18-second cooldown; hold/release placement preview. Blocks either team's shots.
+Dagon F remains Tidal Surge. Existing learning/ultimate gates retained.
+Left Ctrl held: crouch for all characters, native movement prediction/replication.
+Skeletal bend overlays supported where bones are known; static bodies compress as
+a fallback, not a finished articulated crouch animation. Existing POV toggle kept.
+
+Hero combat policy
+Shub reference remains 34000 cm/s. Profiled traveling hero shots now 30600-35020
+cm/s; beams, fixed areas and shields do not acquire travel speed. Hero projectile
+and damaging ability policy x1.42; melee x1.50. NPC/tower policy unchanged.
+Melee reach factor .55 -> .95 of standing height; traced arm endpoint extension
+.35 of standing height follows the arm direction for collision and trail. Cover
+checks retained. Feral Slash definition and controls were not edited.
+Thrown Cthulhu rock 34000 cm/s; launched minion 32300 cm/s. No balance claim.
+
+Evidence
+Canonical CultUlhuEditor Win64 Development serial incremental build exit 0,
+14.38 seconds for final compile/link; actual game module updated 2026-12-03
+14:24:44 local. Initial parallel build exhausted virtual memory; retained failure
+log, switched to one compile action. Initial new-code API errors fixed and rebuilt.
+Six final offline checks passed: canonical project, leviathan contracts, imported
+models/provenance, first-person hand sides, sanctuary and seal-facing detail.
+Previous arena/finish/surfaces/backdrop source hashes unchanged from this pass's
+snapshot. Detailed results and focused before/after source diff are in
+Saved/LeviathanCombat20261203. No user dirty hunks reset or overwritten.
+Asset-only import commandlets completed with receipts. No editor play session,
+game launch, screenshot or multiplayer test. No visual, FPS, animation-quality,
+fun, network-correctness or packaged-shortcut certification is claimed.
+
+Original user prompts used
+- Match projectile speed to Shub, extend arm-following melee, increase damage,
+  add leviathan whip, solid shell and universal Left Ctrl crouch.
+- Explicit correction: R = whip, Q = shell.
+- Exact downloaded models/creators requested in the successive messages;
+  Cousin supersedes the Axinovium Ghatanothoa option if ground removable.
+- Latest request: downloaded fishman.glb as Mother Hydra.
+No new paid asset or unrelated design source used.
+
+Licensing
+Credits in Content/CharacterModels/CREDITS.md; exact current selections in
+Config/UserCharacterSelections20261203.json. New supplied CC-BY models credited.
+Fishman embedded metadata specifies Sketchfab Standard, NOT CC-BY: its standalone
+import directory is excluded from Git. Review redistribution terms before release;
+do not publish raw Fishman art as a reusable standalone download.
+
+Changed gameplay source (relative to canonical project)
+Source\CultUlhu\Private\CultCanonicalKit.cpp
+Source\CultUlhu\Private\CultChaosShield.cpp
+Source\CultUlhu\Private\CultCharacterModel.cpp
+Source\CultUlhu\Private\CultCombatGesture.cpp
+Source\CultUlhu\Private\CultCombatTuning.h
+Source\CultUlhu\Private\CultFirstPersonView.cpp
+Source\CultUlhu\Private\CultFluidAnimInstance.cpp
+Source\CultUlhu\Private\CultKitMinionThrow.cpp
+Source\CultUlhu\Private\CultKitPrimary.cpp
+Source\CultUlhu\Private\CultKitRuntime.cpp
+Source\CultUlhu\Private\CultKitRuntime.h
+Source\CultUlhu\Private\CultKitSpatial.cpp
+Source\CultUlhu\Private\CultLeviathanWhip.cpp
+Source\CultUlhu\Private\CultMeleeGeometry.cpp
+Source\CultUlhu\Private\CultModelCollision.h
+Source\CultUlhu\Private\CultPrimaryProfile.h
+Source\CultUlhu\Private\CultRockGuard.cpp
+Source\CultUlhu\Private\CultSkillAttack.cpp
+Source\CultUlhu\Private\CultUlhuPlayerPawn.cpp
+Source\CultUlhu\Public\CultChaosShield.h
+Source\CultUlhu\Public\CultCharacterModel.h
+Source\CultUlhu\Public\CultFluidAnimInstance.h
+Source\CultUlhu\Public\CultLeviathanWhip.h

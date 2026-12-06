@@ -1,0 +1,39 @@
+Rhan-Tegoth / Domination roster checkpoint
+Checkpoint identifier retained from dispatch: RhanTegothRoster20261206.
+
+Actual shield rule
+- Original accepted Fossil Veil Q placement only: near <=500 cm horizontal from Rhan's feet and abs(accepted ground Z minus feet Z)<=120 cm lasts 12 seconds unbroken; remote or outside that height tolerance lasts 7.5 seconds. Original normal shield default remains 10 seconds. This is a height tolerance, not a new floor-tracing or same-component test.
+- Inspected canonical code has a 10-second DEFAULT SetLifeSpan, with no separate absolute maximum/decay system. This Q-only extension is hard-capped at 12 seconds (+2 / +20%); remote is .75 times default. All other shields/shells retain exactly 10 seconds. No capacity multiplication; original Q integrity remains 84 definition power.
+- Exact !Shell / rhan_tegoth / slot 0 / fossil_veil hook occurs after original Initialize and before FinishSpawning. ConfigureFossilVeil requires authority, deferred actor not begun, unconfigured variant, nonshell, finite ground, correct owner character, active Domination and valid caster. It snapshots once from accepted Area.Center and original owner FeetLocation; later movement/reselection does not recompute duration or capacity. Two calls cannot change a selected variant and a begun actor rejects reconfiguration.
+- One initial-only replicated variant (0 default, 1 anchor, 2 reach); BeginPlay authority sets original lifespan machinery once. Existing break/Absorb, collision, hostile-first query, friendly pass-through, owner association, replacement by next shield, world teardown and ordinary lifecycle unchanged. No new tick/timer system, aura or actor. No new death-cleanup behavior is claimed or added; original shield code has its lifespan/break lifecycle and this patch preserves it.
+- Same placed panel/material/sections: anchor glyphs are paired parallel fossil bars, remote glyphs retain open reaching chevrons; modest violet tint difference supplements shape, not team colors. Current integrity still drives the same Strength/alpha. Original central panel and borders stay the same. Preview is unchanged; variant is communicated on actual placement and Domination Q metadata NEAR BARS 12s / FAR CHEVRONS 7.5s. No extra HUD or preview promises.
+- Collision dimensions, QueryOnly/no player collision, aim/floor/LOS/range/orientation/placement restrictions, integrity/damage intake, Q cooldown and all other shield behavior unchanged. No stamina metadata or passive changes; abilities remain stamina-independent.
+
+Actual selected art / motion
+- Selected UserSelections20261203/rhan_tegoth/SM_RhanSpider remains STATIC. No historical rig rebound, new source asset, skeletal keys, invented leg joints or limbs.
+- Q is instant in the real shield Cast branch: playback contact 0, .52-second presentation. Whole-static-body hunker therefore follows accepted placement, not a new pre-cast delay. Bounded smooth weight produces <=2 degrees pitch, <=3 MODEL-LOCAL cm lowering (scaled by existing parent scale) and <=1.5% vertical compression, returning to rest. No capsule/physics/camera/aim-origin change or movement lock; death/incapacitation/dash/airborne suppress accent. F/R and other attack presentation retain original paths.
+- Existing FP fallback untouched; no proven lower-frame anatomical crop was established under no-engine/no-render constraints, so no unverified source crop or artificial new arms introduced. No claim of articulated spider legs or finished FP anatomy.
+
+Exact files
+Modified: Source/CultUlhu/Private/CultKitRuntime.cpp
+Modified: Source/CultUlhu/Private/CultChaosShield.cpp
+Modified: Source/CultUlhu/Public/CultChaosShield.h
+Modified: Source/CultUlhu/Private/CultCombatGesture.cpp
+Modified: Source/CultUlhu/Private/UI/CultCharacterSelectWidget.cpp
+Added: Source/CultUlhu/Private/CultRhanPolicy.h
+Added: Tests/RhanOffline.cpp
+Added: Tests/test_rhan_roster.py
+Added: Docs/RhanTegothRoster20261206.txt
+
+Offline verification / resources
+- 388 existing Source/Config/Tests baseline hashes; only five intended existing files changed. Before copies and scoped diffs under Saved/RhanTegothRoster20261206.
+- Rhan policy: 66083 assertions cover horizontal/height exact boundaries, remote/degenerate input, 10/12/7.5 second defaults, 12-second cap, modeled frozen variant after movement and bounded instant-contact hunker/reset. These are portable policy tests, not actual shield/placement simulation.
+- Prior portable kernels passed: Nyar 2119, Nodens 3026 (presentation-only, no refund), Hydra 71171, MiGo 2291, Ghatan 45461, Dagon 29659, Cthulhu 3437, Bokrug 3037, Hastur 5041, Sghllor 12036, TwinAcid 185. Total 243546 assertions.
+- Source checks: runtime byte-identical after removing one accepted-placement hook; unchanged Initialize integrity/capacity, constructor collision and Absorb/FirstHostile; deferred one-time scope guards, original 10 default, immutable replication, static selected art, contact 0, original FP/model/attack/resource paths through baseline.
+- Source topology accounting: each panel remains 25 strips /100 vertices /50 triangles (one central panel +4 border strips +20 glyph strips). Both glyph branches emit two strips per mark. Zero new sections/actors/material assets/asset bytes/lights. No runtime draw-call/FPS claim.
+- Canonical validator and original first-person hand offline regression passed before one canonical incremental compile. Saved-local TEMP/TMP/UBA_ROOT with explicit -UBARootDir, -NoUBA, -MaxParallelActions=1 and finite 480 seconds. No editor process found/stopped.
+- One canonical CultUlhuEditor Win64 Development incremental build succeeded: exit 0, 76.97 seconds, 14 actions, no retry. Module mtime advanced from 1796530899439471400 to 1796531664872013600 ns; module_updated true. UBA noted some action-result store tasks did not succeed; compilation/link/metadata succeeded.
+
+Limits / later check
+Evidence: Saved/RhanTegothRoster20261206/offline_result.json, before.json/copies, scoped diffs, RunCompile.py, compile_only.log and compile_only_result.json.
+No editor/game/PIE/commandlet/render, live collision/placement/damage or networking test. Actual expiry/break/replacement timing, near/remote glyph readability on guests, height-edge placements, body/FP silhouette and frame cost remain unverified. Source topology is not measured GPU performance. No comparative fun claim, asset overwrite/download, paid usage, process stops, publication/push/merge or package. Stop after Rhan-Tegoth. Next live review: place one shield on each distance/height boundary, move away, damage/break it and compare guest glyphs while confirming friendly shots still pass.

@@ -48,11 +48,18 @@ void ACultBlastFX::UpdateSignal() {
   // armor can overhang its gameplay capsule; keep this relief bounded, depth
   // tested and independent of the recorded hit position or damage volume.
   const FVector Burst=-ImpactDirection_*FMath::Min(R*.75f,45.f);
+  const bool Needle=ActorHasTag(TEXT("IntentNeedle")),Sign=ActorHasTag(TEXT("IntentSign"));
   for(int I=0;I<6;++I) {
-   const float Angle=I*2*PI/6+.24f;
+   const float Angle=Needle?(I/2)*2*PI/3+(I%2?.10f:-.10f):I*2*PI/6+.24f;
    const auto D=(X*FMath::Cos(Angle)+Y*FMath::Sin(Angle)-ImpactDirection_*(I%2?.28f:.12f)).GetSafeNormal();
    const float Extent=R*(I%2?.72f:1.f);
-   Lines.Shard(Burst+D*Extent*(.10f+.55f*T),Burst+D*Extent*(.65f+.35f*T),FMath::Max(.6f,R*.055f)*Fade);
+   const FVector Start=Burst+D*Extent*(.10f+.55f*T);
+   FVector End=Burst+D*Extent*(.65f+.35f*T);
+   if(Sign) {
+    const FVector Tangent=(-X*FMath::Sin(Angle)+Y*FMath::Cos(Angle));
+    End=Start+D*Extent*.20f+Tangent*Extent*.28f; // six open sign fragments
+   }
+   Lines.Shard(Start,End,FMath::Max(.6f,R*.055f)*Fade);
   }
   SignalMaterial_->SetScalarParameterValue(TEXT("Intensity"),2.3f*Fade);
  } else {

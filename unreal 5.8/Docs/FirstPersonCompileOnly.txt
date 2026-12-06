@@ -1,0 +1,24 @@
+First-person correction: compile-only preflight (no editor/game)
+
+From any working directory, run with the bundled Python:
+& 'C:/Program Files/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/Python3/Win64/python.exe' 'C:/Users/H/Documents/CULTHULU/unreal 5.8/Tools/CompileFirstPersonCheckpoint.py'
+
+The wrapper resolves the canonical project from __file__, runs its validator
+and first-person offline check, then attempts ONE incremental build with a
+240-second bound and stops on two permission errors. It launches no editor/game.
+
+Per CHILD PROCESS only:
+ TEMP/TMP = <canonical project>/Saved/FirstPersonHandSides20261203/CompileTemp
+ UBA_ROOT = <canonical project>/Saved/FirstPersonHandSides20261203/CompileUBA
+ Build.bat CultUlhuEditor Win64 Development -Project=<canonical .uproject>
+   -WaitMutex -NoHotReloadFromIDE -NoUBA -UBARootDir=<same absolute CompileUBA>
+
+UE5.8 still constructs build storage with -NoUBA; the explicit UBARootDir keeps
+that storage inside this project. No admin, environment persistence, ACL or
+engine edits, cache cleanup, packaging, or retry on permission errors.
+Logs/result: Saved/FirstPersonHandSides20261203/compile_only*.
+
+Standalone offline check (stdout only, no artifact writes by default):
+& 'C:/Program Files/Epic Games/UE_5.8/Engine/Binaries/ThirdParty/Python3/Win64/python.exe' 'C:/Users/H/Documents/CULTHULU/unreal 5.8/Tests/test_first_person_hand_sides.py'
+Only add --write-artifact when intentionally refreshing offline_audit.json.
+Compilation does not substitute for a later visual check of hands and attacks.

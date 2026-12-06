@@ -1,10 +1,15 @@
 #include "CultMatchDirector.h"
+#include "CultBattlefieldLayout.h"
+#include "CultSceneLighting.h"
 #include "CultMatchSurfaces.h"
 #include "CultMatchBackdrop.h"
 #include "CultJungleCliffs.h"
 #include "CultMobaRoute.h"
 #include "CultMobaJungle.h"
 #include "CultDominationRoute.h"
+#include "CultDominationArt.h"
+#include "CultDominationFinish.h"
+#include "CultDominationSanctuary.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/PointLight.h"
 #include "Components/PointLightComponent.h"
@@ -30,15 +35,26 @@ void ACultMatchDirector::BuildArena(UWorld* W,ECultPlayMode Mode) {
  auto& Settings=Grade->Settings;
  Settings.bOverride_AutoExposureMethod=true; Settings.AutoExposureMethod=AEM_Manual;
  Settings.bOverride_AutoExposureApplyPhysicalCameraExposure=true; Settings.AutoExposureApplyPhysicalCameraExposure=false;
- Settings.bOverride_AutoExposureBias=true; Settings.AutoExposureBias=.75f;
+ Settings.bOverride_AutoExposureBias=true; Settings.AutoExposureBias=Moba?.75f:.40f;
  Settings.bOverride_BloomIntensity=true; Settings.BloomIntensity=.25f;
  Settings.bOverride_VignetteIntensity=true; Settings.VignetteIntensity=.18f;
  bool Moon=false;
  for(TActorIterator<ADirectionalLight> It(W);It;++It) {
-  auto* Light=It->GetLightComponent(); Light->SetIntensity(Moon?0.f:2.5f);
-  Light->SetLightColor(FLinearColor(.65f,.78f,.85f)); Moon=true;
+  auto* Light=It->GetLightComponent(); Light->SetMobility(EComponentMobility::Movable); Light->SetIntensity(Moon?0.f:(Moba?2.5f:2.f));
+  Light->SetLightColor(Moba?FLinearColor(.65f,.78f,.85f):FLinearColor(.57f,.71f,.91f)); Moon=true;
  }
- for(TActorIterator<ASkyLight> It(W);It;++It) It->GetLightComponent()->SetIntensity(.6f);
+ CultSceneLighting::Ambient(W,Moba?.6f:.36f,Moba?FLinearColor(.72f,.82f,1.f):FLinearColor(.52f,.66f,.85f));
+ if(!Moba) for(int Side:{-1,1}) {
+  // Two bounded, shadow-free approach fills lift silhouettes, not exposure.
+  auto* Fill=W->SpawnActor<APointLight>(FVector(Side*12000,0,3200),FRotator::ZeroRotator);
+  auto* Light=Fill->PointLightComponent.Get();Light->SetMobility(EComponentMobility::Movable);
+  Light->SetIntensity(18000);Light->SetAttenuationRadius(9000);Light->SetLightColor(FLinearColor(.42f,.58f,.64f));Light->SetCastShadows(false);
+  Fill->Tags.Append({TEXT("MatchArena"),TEXT("CultDominationApproachFill")});
+  auto* Spawn=W->SpawnActor<APointLight>(FVector(Side*23000,0,2400),FRotator::ZeroRotator);
+  auto* Guide=Spawn->PointLightComponent.Get();Guide->SetMobility(EComponentMobility::Movable);
+  Guide->SetIntensity(14000);Guide->SetAttenuationRadius(6500);Guide->SetLightColor(FLinearColor(.32f,.46f,.61f));Guide->SetCastShadows(false);
+  Spawn->Tags.Append({TEXT("MatchArena"),TEXT("CultDominationSpawnFill")});
+ }
  for(TActorIterator<ASkyAtmosphere> It(W);It;++It) It->GetComponent()->SetVisibility(false);
  bool Fog=false;
  auto SetFog=[](UExponentialHeightFogComponent* C) {
@@ -53,7 +69,13 @@ void ACultMatchDirector::BuildArena(UWorld* W,ECultPlayMode Mode) {
   auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/CultUlhu/Materials/M_ArenaSurface"));
   if(!Base) Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial"));
   auto* Material=UMaterialInstanceDynamic::Create(Base,A); Material->SetVectorParameterValue(TEXT("Color"),Color); C->SetMaterial(0,Material);
-  C->SetCollisionEnabled(Collision?ECollisionEnabled::QueryAndPhysics:ECollisionEnabled::NoCollision); if(Collision) { C->SetCollisionProfileName(TEXT("BlockAll")); A->Tags.Add(TEXT("CultMatchStoneSurface")); } A->Tags.Add(TEXT("MatchArena")); return A;
+  // Arena meshes are spawned during InitGame, before standalone registration
+  // finishes. Persist the intended profile: BlockAll otherwise restores collision
+  // on decorative lane paint/base discs and embeds every spawning creep.
+  C->SetCollisionProfileName(Collision?TEXT("BlockAll"):TEXT("NoCollision"));
+  C->SetCollisionEnabled(Collision?ECollisionEnabled::QueryAndPhysics:ECollisionEnabled::NoCollision);
+  A->SetActorEnableCollision(Collision);
+  if(Collision) A->Tags.Add(TEXT("CultMatchStoneSurface")); A->Tags.Add(TEXT("MatchArena")); return A;
  };
  // Domination's two entrances are actual holes, rather than ramps buried
  // beneath a single collision plane. Shared tile edges avoid cracks.
@@ -61,9 +83,9 @@ void ACultMatchDirector::BuildArena(UWorld* W,ECultPlayMode Mode) {
   auto* A=Mesh(TEXT("/Engine/BasicShapes/Cube"),Center,Size/100,FLinearColor(.055f,.085f,.10f),true);
   A->Tags.Add(TEXT("CultMatchFloor")); A->Tags.Add(TEXT("CultTerrain")); return A;
  };
- if(Moba) FloorTile(FVector(0,0,-150),FVector(80000,46000,300))->Tags.Add(TEXT("CultMatchRockSurface"));
+ if(Moba) FloorTile(FVector(0,0,-150),FVector(120000,69000,300))->Tags.Add(TEXT("CultMatchRockSurface"));
  else {
-  const float Xs[]={-32000,-14000,-3500,3500,14000,32000},Ys[]={-30000,-24000,-15500,-14000,-9500,9500,14000,15500,24000,30000};
+  const float Xs[]={-48000,-14000,-3500,3500,14000,48000},Ys[]={-45000,-24000,-15500,-14000,-9500,9500,14000,15500,24000,45000};
   for(int X=0;X<UE_ARRAY_COUNT(Xs)-1;++X) for(int Y=0;Y<UE_ARRAY_COUNT(Ys)-1;++Y) {
    const float AX=FMath::Abs((Xs[X]+Xs[X+1])*.5f),AY=FMath::Abs((Ys[Y]+Ys[Y+1])*.5f);
    const bool EndEntrance=AX<3500&&AY>14000&&AY<24000;
@@ -104,7 +126,7 @@ void ACultMatchDirector::BuildArena(UWorld* W,ECultPlayMode Mode) {
    }
   }
  } else {
-  const FLinearColor Stone(.12f,.16f,.18f),Trim(.31f,.38f,.36f),Seal(.58f,.52f,.29f);
+  const FLinearColor Stone(.085f,.115f,.135f),Trim(.24f,.32f,.33f),Seal(.58f,.48f,.25f);
   auto Box=[&](FVector Center,FVector Size,FLinearColor Color,bool Solid=true) { return Mesh(TEXT("/Engine/BasicShapes/Cube"),Center,Size/100,Color,Solid); };
   auto WalkSurface=[&](FVector Center,FVector Size) { auto* A=Box(Center,Size,Stone); A->Tags.Add(TEXT("CultMatchWalkSurface")); return A; };
   // Objective paint is exactly the scoring rectangle, including its corners.
@@ -113,6 +135,28 @@ void ACultMatchDirector::BuildArena(UWorld* W,ECultPlayMode Mode) {
   for(int Side:{-1,1}) {
    Box(FVector(Side*E.X,0,16),FVector(65,E.Y*2,24),Seal,false);
    Box(FVector(0,Side*E.Y,16),FVector(E.X*2,65,24),Seal,false);
+  }
+  // One objective on two levels. The open southern approach still reaches the
+  // ground seal, while short rock jumps at either end reach the upper altar.
+  const auto Top=CapturePlatformTop();
+  const auto Upper=CapturePlatformHalfExtent();
+  auto* Altar=WalkSurface(Top-FVector(0,0,240),FVector(Upper.X*2,Upper.Y*2,480));
+  Altar->Tags.Add(TEXT("CultDominationCapturePlatform"));
+  for(int Side:{-1,1}) {
+   Box(Top+FVector(0,Side*(Upper.Y-55),10),FVector(Upper.X*2,80,20),Seal,false);
+   Box(Top+FVector(Side*(Upper.X-60),0,10),FVector(80,Upper.Y*2,20),Seal,false);
+   Box(FVector(Side*3100,Top.Y+940,Top.Z*.5f),FVector(420,320,Top.Z),Stone);
+   for(int Step=0;Step<CaptureRockCount;++Step) {
+    const FVector Crest=CaptureRockTop(Side,Step);
+    const float Height=Crest.Z;
+    auto* Rock=WalkSurface(Crest-FVector(0,0,Height*.5f),FVector(1180,1950-100*Step,Height));
+    Rock->Tags.Append({TEXT("CultDominationCaptureStep"),TEXT("CultMatchRockSurface")});
+    Rock->GetStaticMeshComponent()->CanCharacterStepUpOn=ECB_No;
+    Rock->SetActorRotation(FRotator(0,Side*(Step%2?5.f:-6.f),0));
+    auto* Scree=Mesh(TEXT("/Engine/BasicShapes/Sphere"),Crest+FVector(0,930,-Height*.55f),
+       FVector(6.f,4.f,Height*.004f),FLinearColor(.071f,.095f,.107f),false);
+    Scree->Tags.Append({TEXT("CultMatchStoneSurface"),TEXT("CultMatchRockSurface")});
+   }
   }
   // Broken nave walls split the exposed direct approach from two wide flanks.
   // Gaps are scaled for the largest 30m entity, rather than human-sized doors.
@@ -140,7 +184,19 @@ void ACultMatchDirector::BuildArena(UWorld* W,ECultPlayMode Mode) {
   }
   for(int Side:{-1,1}) {
    auto* Bridge=WalkSurface(FVector(0,Side*12500,5500),FVector(11000,5000,1000)); Bridge->Tags.Add(TEXT("CultDominationOverpass"));
+   // Connected forward balconies provide crossing/drop routes above the seal.
+   // Original ranged kits use the lower perches, not this 60m elevation.
+   auto* Overlook=WalkSurface(FVector(0,Side*8500,5500),FVector(6000,4000,1000)); Overlook->Tags.Add(TEXT("CultDominationOverlook"));
+   for(int Edge:{-1,1}) Box(FVector(Edge*2800,Side*8400,6650),FVector(600,1800,1300),Trim);
    for(int End:{-1,1}) Box(FVector(End*3500,Side*15500,2500),FVector(1000,1000,5000),Stone);
+  }
+  // Low side perches respect the original 16-25m weapons. The centre gap
+  // remains open, and both teams can reach or counter these via ground ramps.
+  for(int Side:{-1,1}) for(int Home:{-1,1}) {
+   const FVector Perch=FCultDominationRoute::Perch(Home,Side),Start=FCultDominationRoute::PerchRamp(Home,Side),End(Home*4500,Side*5000,900),D=End-Start;
+   auto* Ledge=WalkSurface(Perch-FVector(0,0,450),FVector(2400,1800,900)); Ledge->Tags.Add(TEXT("CultDominationFiringPerch"));
+   const FVector Normal=FVector(-D.Z*D.X,0,D.SizeSquared2D()).GetSafeNormal();
+   auto* Ramp=WalkSurface((Start+End)*.5f-Normal*100,FVector(D.Size(),1800,200)); Ramp->SetActorRotation(D.Rotation()); Ramp->Tags.Add(TEXT("CultDominationPerchRamp"));
   }
   // The catacomb has 47m clear height under the surface slab. Both ends
   // rise at 26.6 degrees, allowing the entire roster to walk out normally.
@@ -190,8 +246,8 @@ void ACultMatchDirector::BuildArena(UWorld* W,ECultPlayMode Mode) {
   }
   // Solid perimeter keeps the player on the arena; safety relocation is a fallback.
   for(int Side:{-1,1}) {
-   Box(FVector(Side*32000,0,5000),FVector(1600,60000,10000),Stone);
-   Box(FVector(0,Side*30000,5000),FVector(64000,1600,10000),Stone);
+   Box(FVector(Side*48000,0,8000),FVector(1600,90000,16000),Stone);
+   Box(FVector(0,Side*45000,8000),FVector(96000,1600,16000),Stone);
   }
  }
  auto Art=[&](const FString& Name,FVector Ground,FVector Dimensions,float Yaw) {
@@ -214,7 +270,9 @@ void ACultMatchDirector::BuildArena(UWorld* W,ECultPlayMode Mode) {
   for(int Side:{-1,1}) { Art(TEXT("tower-square-mid"),FVector(X,Side*6500,0),FVector(2300,2300,10000),0); Art(TEXT("crypt-ruined"),FVector(X,Side*10000,0),FVector(5000,5000,6000),Team?180:0); }
  }
  for(float X:{-14000.f,14000.f}) for(int Side:{-1,1}) Art(TEXT("ruined-column-b"),FVector(X,Side*19500,0),FVector(900,900,6500),0);
+ CultBattlefieldLayout::Build(W,Moba);
  CultMatchBackdrop::Build(W,Moba);
- CultMatchSurfaces::Apply(W,CultMatchSurfaces::Enabled());
+ CultMatchSurfaces::Apply(W,CultMatchSurfaces::Enabled(),!Moba);
+ if(!Moba) { CultDominationArt::Build(W); CultDominationFinish::Build(W); CultDominationSanctuary::Build(W); }
 }
 

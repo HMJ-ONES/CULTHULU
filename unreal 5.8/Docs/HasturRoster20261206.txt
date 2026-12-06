@@ -1,0 +1,103 @@
+HASTUR / bounded Domination roster pass / checkpoint 20261206
+Evidence: Saved/HasturRoster20261206, before.json, offline_result.json,
+RunCompile.py and compile_only log/result. No engine/play/render session.
+
+Actual combat change
+ Yellow Curtain remains the existing beam,5500cm reach,110 profile radius,
+ effective137.5cm radius after the existing1.25 factor,480ms windup,140ms
+ active duration and unchanged cooldown. Same targets, friendly exclusions,
+ shields, blocker ordering, Struck once-only gate, evasion and damage resolver.
+ Read-only metadata is populated only after those existing accepted-hit gates:
+ FMath::PointDistToSegment(actual sweep Contact,A,B), NOT actor-origin distance.
+ Contact within35% of actual radius (48.125cm) =>100% current damage; fringe
+ =>80%. Initial penetration/invalid numeric metadata conservatively =>fringe.
+ No added query or second hit. Endcap/vertical/pitched contacts use the same
+ 3D segment metric. No reach/width expansion or new control/debuff/marks.
+ Original96 effectPower gives16.3584 baseline competitive damage before other
+ modifiers; center unchanged, fringe13.08672. Existing thresholds/multipliers
+ remain in ResolveSpatial unchanged. No new ceiling above old Curtain damage.
+ Q Tattered Shriek, F The Play Continues and R Carcosa Manifest unchanged.
+ Primary Yellow Sign and its earlier per-projectile speed tuning untouched.
+ Canonical metadata mentions feared enemies taking25% extra damage; no matching
+ Hastur passive implementation was found in the audited UE/core hit paths.
+ This pass neither assumes it works nor adds/duplicates such a passive.
+
+Readable stage lane / presentation
+ Four open rails added to existing beam windup geometry: heavier inner edges
+ at+/-48.125cm, fine fringe edges at+/-137.5cm. Gold existing signal material;
+ no filled lane, HUD panel, light actor or added damage volume. Optional flag
+ initially replicated so peers can rebuild the same cue. Four segments add
+ 32 triangles/32 vertices to the same existing procedural section during charge.
+ Other attacks retain default flagfalse and their original warning geometry.
+
+ Live art inspected: three approved GRIM static mesh parts, skeletal=false,
+ empty animation_sets, rotation[0,-90,0], plus actual additive SM_KingMantle.
+ Existing mantle builder is original folded cloth/torn hem/tendrils. No user
+ art, meshes, materials, registry, rights or authored main pose was replaced.
+ A cosmetic actor finds that exact active mantle and records its rest transform.
+ RMB aiming/real Heavy playback gather cloth inward in charged stillness,
+ existing small warm light strip, then sharp mantle yaw/scale reveal and settle
+ within actual480ms contact and current recovery. Restored on actor end.
+ This is static-mesh transform animation, NOT skeletal hand work or cloth sim.
+ No movement authority, collision, slow, hit origin or ability timing changed.
+
+ First person uses two owner-local actual mantle mesh/material copies centered
+ low at the camera. No hand anatomy exists in the binding; no arms invented.
+ Copies are NOT native mesh crops; whole cloth is normalized to22cm height
+ and staged as low fabric fragments. Their analytic vertical envelope stays
+ below-30cm, with subtle draw/reveal. V toggle, hidden/incapacitated state and
+ local ownership gate visibility; no remote view copies are instantiated.
+ World slit uses existing M_AttackSignal with restrained gold intensity0.45,
+ zero new lights. Actual camera projection/occlusion/appearance remain unviewed.
+
+Exact files
+ Existing Public/CultSkillAttack.h: optional replicated lane flag and read-only
+ contact distance/penetration fields; defaults preserve other attacks.
+ Existing Private/CultSkillAttack.cpp: initial flag replication + metadata
+ assignment immediately after accepted target's Struck insertion only.
+ Existing Private/CultAttackPresentation.cpp: optional charge rails/rebuild.
+ Existing Private/CultKitSpatial.cpp: exact Hastur secondary/Domination flag,
+ gold style and contact-based damage factor inside original callback.
+ Existing Private/CultKitRuntime.cpp: scoped cosmetic actor startup.
+ Existing Private/UI/CultCharacterSelectWidget.cpp: Domination-only Curtain
+ center/fringe copy in existing character detail; no new controls/panels.
+ New Public/CultHasturStage.h and Private/CultHasturStage.cpp: cosmetic mantle
+ and local fabric owner, no combat action/state stack or RPC.
+ New Private/CultHasturPolicy.h: bounded lane and motion envelope policy.
+ New Tests/HasturOffline.cpp, Tests/test_hastur_roster.py; this document.
+ Sghllor and Nug/Yeb hero-specific source/policies byte-preserved; shared
+ additions gated/defaultfalse. Other modes retain prior behavior and art.
+
+Checks actually run
+ Hastur native5041 assertions PASS: center/fringe equality and near-boundary,
+ penetration/NaN/zero radius, damage ceiling, fixed contact-distance policy,
+ draw/reveal/rest intervals, finite positive transforms and FP vertical envelope.
+ Native Sghllor12036 and Nug/Yeb185 regressions recompiled/run PASS.
+ Existing16-character hand-side offline audit PASS via build wrapper.
+ Source guards cover347 prior project Source/Config/Tests files; exactly the
+ six existing files listed changed. Removing metadata/replication additions
+ reconstructs the ENTIRE previous CultSkillAttack.cpp byte-for-text; blocker,
+ friendship, Struck and original callbacks therefore guarded unchanged.
+ Underlying ResolveSpatial damage/CC implementation guarded identical.
+ These are source/portable proofs, NOT native UE sweep/occlusion/input tests.
+ No assets added or downloaded, no new shadow/light or collision geometry.
+
+Build result
+ Canonical validator PASS. One CultUlhuEditor Win64 Development incremental
+ build exit0, Succeeded,306.17s wrapper elapsed. Shared attack-header change
+ required55 dependent actions (not a fresh checkout/full rebuild); stage,
+ combat and generated code compiled, DLL/lib linked and metadata written.
+ Module timestamp1796519797091828800 ->1796521192257456600ns, updated=true.
+ Saved-local process-only TEMP/TMP/UBA_ROOT, explicit -UBARootDir, -NoUBA,
+ MaxParallelActions=1,480s finite wrapper. Nonfatal UBA result-store warnings;
+ no compile/link error and no corrective retry. No running UnrealEditor or
+ UnrealEditor-Cmd found before the attempt, and no user process was stopped.
+
+Limits / next check
+ No editor/game/PIE/commandlet launch, capture, package, push, merge or user
+ process stop. No professional visual-feel, FPS or live multiplayer claim.
+ Current physics sweep contact may classify large silhouettes differently from
+ body-center intuition by design; inspect that interaction live, not by guess.
+ Later authorized check: unchanged Curtain windup/reach, center vs fringe
+ direct hits near cover/endcaps, no repeat hits, FP fabric clipping, mantle
+ reveal and guest warning replication. Stop at this hero; no Bokrug pass.

@@ -1,0 +1,146 @@
+{
+  "blend": "assets/character_animation/shoggoths/v004/Shoggoths_BasicMotion.blend",
+  "sourceSha256": "f536aae65059dbe364f4d18d60e525fbd806b8469dc059575237ed7c663721ca",
+  "requiredRoles": [
+    "idle",
+    "walk",
+    "run",
+    "melee_1",
+    "melee_2",
+    "melee_3",
+    "jump",
+    "dash",
+    "taunt"
+  ],
+  "actions": {
+    "idle": {
+      "sampleStepFrames": 0.5,
+      "samples": 457,
+      "minimumSurfaceZ": 0.001999475061893463,
+      "maximumVertexHalfFrameTravel": 0.000336250988766551,
+      "loop": true,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": true,
+      "durationSeconds": 3.8,
+      "reviewMovie": "assets/character_animation/shoggoths/v004/review/idle.mp4"
+    },
+    "walk": {
+      "sampleStepFrames": 0.5,
+      "samples": 193,
+      "minimumSurfaceZ": -0.019944816827774048,
+      "maximumVertexHalfFrameTravel": 0.08685533702373505,
+      "loop": true,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": true,
+      "durationSeconds": 1.6,
+      "reviewMovie": "assets/character_animation/shoggoths/v004/review/walk.mp4"
+    },
+    "run": {
+      "sampleStepFrames": 0.5,
+      "samples": 121,
+      "minimumSurfaceZ": -0.006195832043886185,
+      "maximumVertexHalfFrameTravel": 0.29953107237815857,
+      "loop": true,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": true,
+      "durationSeconds": 1.0,
+      "reviewMovie": "assets/character_animation/shoggoths/v004/review/run.mp4"
+    },
+    "melee_1": {
+      "sampleStepFrames": 0.5,
+      "samples": 95,
+      "minimumSurfaceZ": 0.0005895700305700302,
+      "maximumVertexHalfFrameTravel": 0.24442315101623535,
+      "loop": false,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": null,
+      "durationSeconds": 0.7833333333333333,
+      "reviewMovie": "assets/character_animation/shoggoths/v004/review/melee_1.mp4"
+    },
+    "melee_2": {
+      "sampleStepFrames": 0.5,
+      "samples": 109,
+      "minimumSurfaceZ": 0.0014451146125793457,
+      "maximumVertexHalfFrameTravel": 0.5245019197463989,
+      "loop": false,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": null,
+      "durationSeconds": 0.9,
+      "reviewMovie": "assets/character_animation/shoggoths/v004/review/melee_2.mp4"
+    },
+    "melee_3": {
+      "sampleStepFrames": 0.5,
+      "samples": 103,
+      "minimumSurfaceZ": 0.0015084557235240936,
+      "maximumVertexHalfFrameTravel": 0.04057222977280617,
+      "loop": false,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": null,
+      "durationSeconds": 0.85,
+      "reviewMovie": "assets/character_animation/shoggoths/v004/review/melee_3.mp4"
+    },
+    "jump": {
+      "sampleStepFrames": 0.5,
+      "samples": 133,
+      "minimumSurfaceZ": 0.001295868307352066,
+      "maximumVertexHalfFrameTravel": 0.04367291182279587,
+      "loop": false,
+      "endpointMaxVertexDistance": 0.24789860844612122,
+      "loopClosurePass": null,
+      "durationSeconds": 1.1,
+      "reviewMovie": "assets/character_animation/shoggoths/v004/review/jump.mp4"
+    },
+    "dash": {
+      "sampleStepFrames": 0.5,
+      "samples": 63,
+      "minimumSurfaceZ": 0.001821860671043396,
+      "maximumVertexHalfFrameTravel": 0.04045530781149864,
+      "loop": false,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": null,
+      "durationSeconds": 0.5166666666666667,
+      "reviewMovie": "assets/character_animation/shoggoths/v004/review/dash.mp4"
+    },
+    "taunt": {
+      "sampleStepFrames": 0.5,
+      "samples": 337,
+      "minimumSurfaceZ": -0.0010918607003986835,
+      "maximumVertexHalfFrameTravel": 0.40059778094291687,
+      "loop": false,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": null,
+      "durationSeconds": 2.8,
+      "reviewMovie": "assets/character_animation/shoggoths/v004/review/taunt.mp4"
+    },
+    "land": {
+      "sampleStepFrames": 0.5,
+      "samples": 49,
+      "minimumSurfaceZ": 0.001689314842224121,
+      "maximumVertexHalfFrameTravel": 0.015134848654270172,
+      "loop": false,
+      "endpointMaxVertexDistance": 0.0,
+      "loopClosurePass": null,
+      "durationSeconds": 0.4,
+      "reviewMovie": "assets/character_animation/shoggoths/v004/review/land.mp4"
+    }
+  },
+  "abilitiesAuthored": false,
+  "status": "independent sampling and native rendered review; artistic acceptance pending",
+  "meleeDistinctness": {
+    "samplePhases": [
+      0.25,
+      0.5,
+      0.75
+    ],
+    "pairwiseSurfaceRmsMetres": {
+      "melee_1 / melee_2": 0.37286585569381714,
+      "melee_1 / melee_3": 0.2815305292606354,
+      "melee_2 / melee_3": 0.3180300295352936
+    },
+    "scope": "physical pose difference, not artistic acceptance"
+  },
+  "reviewCamera": {
+    "orthographicScale": 4.5838189125061035,
+    "fit": "all sampled skinned geometry across every required role"
+  }
+}

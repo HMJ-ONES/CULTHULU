@@ -1,5 +1,7 @@
 #include "UI/CultCharacterSelectWidget.h"
 #include "Blueprint/WidgetTree.h"
+#include "CultMatchBalance.h"
+#include "CultSecondaryProfile.h"
 // CULT-ULHU character select implementation.
 #include "UI/CultCharacterSelectWidget.h"
 
@@ -74,10 +76,10 @@ void UCultCharacterSelectWidget::BuildLayout() {
  }
  Col->AddChildToVerticalBox(RosterSize)->SetPadding(FMargin(0,0,0,12));
  auto* Hints=NewObject<UHorizontalBox>(this); ModeHint_=MakeText(TEXT(""),11,CultUI::Gold); ModeHint_->SetAutoWrapText(true); Hints->AddChildToHorizontalBox(ModeHint_)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
- Hints->AddChildToHorizontalBox(MakeText(TEXT("LMB melee / V view / Tap Shift dash / Hold Shift sprint"),10,CultUI::Muted))->SetPadding(FMargin(16,0,0,0)); Col->AddChildToVerticalBox(Hints)->SetPadding(FMargin(0,0,0,8));
+ Hints->AddChildToHorizontalBox(MakeText(TEXT("LMB primary / V view / Tap Shift dash / Hold Shift sprint"),10,CultUI::Muted))->SetPadding(FMargin(16,0,0,0)); Col->AddChildToVerticalBox(Hints)->SetPadding(FMargin(0,0,0,8));
  auto* Row=NewObject<UHorizontalBox>(this); BackButton_=MakeButton(TEXT("BACK"),18); BackButton_->OnClicked.AddDynamic(this,&UCultCharacterSelectWidget::OnBackClicked); Row->AddChildToHorizontalBox(BackButton_);
  auto* Space=NewObject<USizeBox>(this); Row->AddChildToHorizontalBox(Space)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
- PlayButton_=MakeButton(Mode_==ECultPlayMode::FreeRoam?TEXT("CHOOSE INITIAL BELIEFS"):TEXT("ENTER BATTLE"),22,true); PlayButton_->OnClicked.AddDynamic(this,&UCultCharacterSelectWidget::OnPlayClicked); Row->AddChildToHorizontalBox(PlayButton_); Col->AddChildToVerticalBox(Row);
+ PlayButton_=MakeButton((Mode_==ECultPlayMode::FreeRoam&&Cast<UCultUlhuGameInstance>(GetGameInstance())->RoomAction!=ECultRoomAction::Join)?TEXT("CHOOSE INITIAL BELIEFS"):TEXT("ENTER BATTLE"),22,true); PlayButton_->OnClicked.AddDynamic(this,&UCultCharacterSelectWidget::OnPlayClicked); Row->AddChildToHorizontalBox(PlayButton_); Col->AddChildToVerticalBox(Row);
  if(!WidgetTree) WidgetTree=NewObject<UWidgetTree>(this,TEXT("WidgetTree")); WidgetTree->RootWidget=Root_;
 }
 
@@ -124,27 +126,48 @@ void UCultCharacterSelectWidget::RefreshSelection()
   DetailText_->SetText(FText::FromString(Short.ToUpper())); DetailSubtitle_->SetText(FText::FromString(Subtitle)); DetailFlavor_->SetText(FText::FromString(E.Flavor));
   cultulhu::CharacterDef Def;
   if(CultCanonicalKit::Load(E.Id,Def)) {
-   DetailStats_->SetText(FText::FromString(FString::Printf(TEXT("%.0f M / HP %.0f / STAMINA %.0f"),E.HeightM,Mode_==ECultPlayMode::FreeRoam?Def.maxHp:100.f,Def.maxStamina)));
+   DetailStats_->SetText(FText::FromString(FString::Printf(TEXT("%.0f M / HP %.0f / STAMINA %.0f"),E.HeightM,CultMatchBalance::HeroHealth(Mode_,Def.maxHp),Def.maxStamina)));
    const cultulhu::SpellDef* Spells[]={&Def.qAbility,&Def.fAbility,&Def.rAbility};
    for(int I=0;I<3;++I) {
     const auto& Spell=*Spells[I]; AbilityNames_[I]->SetText(FText::FromString(UTF8_TO_TCHAR(Spell.name.c_str())));
     FString Kind=UTF8_TO_TCHAR(Spell.effectKind.c_str()); Kind.ReplaceInline(TEXT("_"),TEXT(" ")); if(Kind==TEXT("aoe damage")) Kind=TEXT("area damage");
     if(Mode_==ECultPlayMode::Domination&&Kind==TEXT("summon")) Kind=TEXT("area strike");
+    if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("yog_sothoth")&&I==2) Kind=TEXT("pull toward inner rim / 1.8m lip");
+    if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("shub_niggurath")&&I==0) Kind=TEXT("marked brood eruption / 0.55s impact");
+    if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("shoggoths")&&I==0) Kind=TEXT("impact: 0.50s near / up to 0.72s far");
+    if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("rhan_tegoth")&&I==0) Kind=TEXT("near bars 12s / far chevrons 7.5s");
+    if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("nyarlathotep")&&I==1) Kind=TEXT("spectral feint / real marked eruption");
+    if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("nodens")&&I==1) Kind=TEXT("aimed eruption / 0.5s impact");
+    if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("mother_hydra")&&I==1) Kind=TEXT("ally heal / unused budget shares up to 25%");
+    if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("mi_go")&&I==0) Kind=TEXT("one glancing wall bank / 75% impact");
+    if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("ghatanothoa")&&I==0) Kind=TEXT("look away: shorter stun");
     if(Mode_!=ECultPlayMode::FreeRoam&&Kind==TEXT("heal")) Kind=TEXT("heal allied heroes");
-    AbilityMeta_[I]->SetText(FText::FromString(Kind.ToUpper()+FString::Printf(TEXT(" / %gs / %g STAMINA"),double(Spell.cooldownSec),double(Spell.staminaCost))));
+    AbilityMeta_[I]->SetText(FText::FromString(Kind.ToUpper()+FString::Printf(TEXT(" / %gs COOLDOWN"),double(Spell.cooldownSec))));
    }
    const bool Sling=Mode_==ECultPlayMode::Dotgoo&&E.Id==TEXT("cthulhu_avatar");
-   AbilityNames_[3]->SetText(FText::FromString(Sling?TEXT("Minion Sling"):UTF8_TO_TCHAR(Def.rightClick.name.c_str())));
-   AbilityMeta_[3]->SetText(FText::FromString(Sling?TEXT("LIFT / THROW / 20s COOLDOWN"):TEXT("ALTERNATE ATTACK")));
+   if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("cthulhu_avatar")) DetailFlavor_->SetText(FText::FromString(E.Flavor+TEXT("\nTentacle Slam drives damaged grounded foes away from impact where level footing and clear space permit.")));
+   if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("bokrug")) DetailFlavor_->SetText(FText::FromString(E.Flavor+TEXT("\nSarnath Stone: direct strikes unchanged. Clean floor landings warn, then ripple after 0.55s; walls and body hits do not.")));
+   if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("hastur")) DetailFlavor_->SetText(FText::FromString(E.Flavor+TEXT("\nYellow Curtain: full impact along its center; outer fringe deals 80%. Same reach and windup.")));
+   if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("sghllor")) DetailFlavor_->SetText(FText::FromString(E.Flavor+TEXT("\nPulse leaves colour for 2.2s. Fracture the same foe to reclaim its full direct impact.")));
+   const auto* Secondary=CultSecondary::Find(Def.id);
+   AbilityNames_[3]->SetText(FText::FromString(Sling?TEXT("Minion Sling"):
+    Secondary?UTF8_TO_TCHAR(Secondary->Name):UTF8_TO_TCHAR(Def.rightClick.name.c_str())));
+   const FString AlternateMeta=Sling?FString::Printf(TEXT("LIFT / THROW / %gs COOLDOWN"),double(CultSecondary::Cooldown(20.f))):
+    Secondary?FString::Printf(TEXT("ALTERNATE ATTACK / %gs COOLDOWN"),double(CultSecondary::Cooldown(Secondary->Cooldown))):TEXT("ALTERNATE ATTACK");
+   AbilityMeta_[3]->SetText(FText::FromString(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("yig")?TEXT("FORKED VENOM / ")+AlternateMeta:AlternateMeta));
+   if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("nug_and_yeb")) {
+    AbilityNames_[3]->SetText(FText::FromString(TEXT("Yeb: Inhale / Compressed Jet")));
+    AbilityMeta_[3]->SetText(FText::FromString(TEXT("LMB NUG ACID / HOLD RMB COLLECT OWN POOLS / 6 CHARGES: LMB JET 4.5s")));
+   }
   }
-  ModeHint_->SetText(FText::FromString(Mode_==ECultPlayMode::FreeRoam?TEXT("Choose 3 starting beliefs next. Press B in play to change them over time."):Mode_==ECultPlayMode::Dotgoo?TEXT("Choose Q or F at level 1. Both unlock at level 3; R at level 6."):TEXT("Hold the seal. Eliminations add points.")));
+  ModeHint_->SetText(FText::FromString(Mode_==ECultPlayMode::FreeRoam?(Cast<UCultUlhuGameInstance>(GetGameInstance())->RoomAction==ECultRoomAction::Join?TEXT("Join your friend. Their world and cult beliefs are shared."):TEXT("Choose 3 starting beliefs next. Press B in play to change them over time.")):Mode_==ECultPlayMode::Dotgoo?TEXT("Choose Q or F at level 1. Both unlock at level 3; R at level 6."):TEXT("Hold the seal. Eliminations add points.")));
 	}
 
 }
 
 void UCultCharacterSelectWidget::OnBackClicked()
 {
-	if (auto* GI = Cast<UCultUlhuGameInstance>(GetGameInstance())) GI->ShowHomeScreen();
+	if (auto* GI = Cast<UCultUlhuGameInstance>(GetGameInstance())) GI->OpenModeEntry(Mode_);
 }
 
 void UCultCharacterSelectWidget::OnPlayClicked()

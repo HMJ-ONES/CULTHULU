@@ -10,6 +10,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/GameInstance.h"
+#include "Engine/EngineBaseTypes.h"
 
 #include "CultUlhuGameInstance.generated.h"
 
@@ -36,12 +37,45 @@ struct FCultRosterEntry
 	UPROPERTY(BlueprintReadOnly) float HeightM = 20.0f;
 };
 
+enum class ECultRoomAction:uint8 { None, Find, Host, Private, Join };
+
 UCLASS(Blueprintable)
 class CULTULHU_API UCultUlhuGameInstance : public UGameInstance
 {
 	GENERATED_BODY()
 
 public:
+ void OpenModeEntry(ECultPlayMode Mode);
+ void BeginRoomAction(ECultRoomAction Action,const FString& Code=FString());
+ void PublicRoomFound(const FString& Host,int Port);
+ bool CompleteRoomJoin();
+ void CopyRoomCode();
+ void LeaveCompetitiveMatch();
+ void ShowHostedRoomLobby();
+ void RejoinHostedRoom();
+ bool HostedRoomLobby=false;
+ void ValidateRoomLogin(const FString& Options,FString& Error) const;
+ FString RoomStatus,RoomCode,RoomHost,RoomKey;
+ ECultRoomAction RoomAction=ECultRoomAction::None;
+ bool RoomHosting=false,RoomPrivate=false;
+ int32 RoomPort=7777;
+ virtual void Init() override;
+ virtual void Shutdown() override;
+ FString FreeRoamSaveSlot=TEXT("FreeRoam");
+ int32 FreeRoamSeed=0;
+ bool FreeRoamMenuOpen=false;
+ bool FreeRoamReady=false;
+ FString SaveStatus;
+ void ToggleFreeRoamMenu();
+ void ResumeFreeRoam();
+ bool SaveFreeRoam();
+ bool ContinueFreeRoam();
+ void FinishFreeRoamLoad();
+ void ExitFreeRoam();
+ bool HostFreeRoam();
+ bool JoinFreeRoam(const FString& Address);
+ bool HasFreeRoamSave() const;
+ void BeginFreeRoamSession();
 	bool bPlayChosen = false;
 	// Current release roster; deferred character source files remain in assets/characters.
 	static const TArray<FCultRosterEntry>& Roster();
@@ -73,6 +107,13 @@ public:
 	static FString ModeStartLabel(ECultPlayMode Mode);
 
 private:
+ bool PendingWebRoom=false;
+ FString PendingLobbyInput;
+ bool StartOnlineRoom();
+ class FCultRoomService* Rooms_=nullptr;
+ void NetworkFailure(UWorld* World,UNetDriver* Driver,ENetworkFailure::Type Failure,const FString& Reason);
+ TArray<uint8> PendingFreeRoam_;
+ FTimerHandle AutosaveTimer_;
 	TArray<int32> InitialBeliefs_;
 	void ShowWidget(UUserWidget* Widget, bool bUIOnly);
 	void ClearMenuWidgets();
