@@ -7,8 +7,10 @@ def main():
     assert {Path(r).name for r in changed}=={'CultKitSpatial.cpp','CultSkillAttack.cpp','CultSkillAttack.h','CultCharacterModel.cpp','CultCharacterSelectWidget.cpp'},changed
     spatial=(D/'CultKitSpatial.cpp').read_text();old=(W/'before_CultKitSpatial.cpp').read_text(encoding='utf-8-sig')
     assert spatial.split('void FCultKitRuntime::ResolveSpatial',1)[1]==old.split('void FCultKitRuntime::ResolveSpatial',1)[1]
-    assert 'Def.id=="mi_go"&&Slot==0&&Id=="nerve_needle"&&Kind==Shape::Bolt&&Match->Mode()==ECultPlayMode::Domination'in spatial
-    assert 'if(Id=="nerve_needle") { Radius=14; Speed=4800; Delay=.12f; }'in spatial
+    needle=spatial.split('if(Id=="nerve_needle") {',1)[1].split('}',1)[0]
+    assert 'BankNeedle=Def.id=="mi_go"&&Slot==0&&Kind==Shape::Bolt&&Match->Mode()==ECultPlayMode::Domination' in needle
+    assert 'Radius=14; Speed=4800; Delay=BankNeedle?CultMiGo::NeedleWindup:.12f;' in needle
+    assert 'A->bNeedleBank=BankNeedle;' in spatial
     assert 'Id=="nerve_needle"||Id=="dream_pierce"'in spatial
     code=(D/'CultMiGoNeedle.cpp').read_text();attack=(D/'CultSkillAttack.cpp').read_text();oldattack=(W/'before_CultSkillAttack.cpp').read_text(encoding='utf-8-sig')
     for token in ['!Contact.bBlockingHit','!HasAuthority()','!bNeedleBank','Shape!=EShape::Bolt','Gravity!=0','WardLocked','Surface->Mobility==EComponentMobility::Static||FixedArena','Arena->ActorHasTag(TEXT("MatchArena"))','!Arena->PrimaryActorTick.bCanEverTick||!Arena->IsActorTickEnabled()','Arena->GetStaticMeshComponent()==Surface','!Surface->IsSimulatingPhysics()','GetCollisionObjectType()==ECC_WorldStatic','Contact.bStartPenetrating','NeedleBankDirection.IsNearlyZero()','Contact.Normal.GetSafeNormal()','Contact.Location+Normal','SweepSingleByChannel','NeedleBankDirection=Direction=Reflected','ForceNetUpdate()','EEvent::Contact','45.f']:

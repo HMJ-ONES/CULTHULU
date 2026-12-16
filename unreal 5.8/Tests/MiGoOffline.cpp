@@ -1,4 +1,6 @@
 #include "../Source/CultUlhu/Private/CultMiGoPolicy.h"
+#include "../Source/CultUlhu/Private/CultCombatTuning.h"
+#include "../Source/CultUlhu/Private/CultMovementTuning.h"
 #include <cassert>
 #include <iostream>
 #include <limits>
@@ -15,6 +17,19 @@ int main(){using namespace CultMiGo;int n=0;auto check=[&](bool b){assert(b);++n
  bool banked=false;int banks=0;double travel=50,reach=1000,age=.5,duration=2;
  for(int hit=0;hit<10;++hit)if(Eligible(true,banked,true,true,false,false,0,.4,.5,reach-travel,duration-age)){banked=true;++banks;travel+=100*.5+1;}
  check(banks==1&&travel==101&&age==.5&&duration==2);check(Scale(false)==1&&Scale(true)==.75f);
+ const float speed=CultCombatTuning::PlayerProjectileSpeed(4800)*CultMovement::ProjectileSpeedMultiplier;
+ check(std::abs(speed-30600.f)<.01f);
+ check(NeedleWindup==.20f);
+ for(float distance:{0.f,500.f,1000.f,1500.f,2000.f}) {
+  const float impact=NeedleWindup+distance/speed;
+  check(impact>=.2f&&impact<.27f);
+  for(int fps:{20,30,60,120}) {
+   const float counter=std::ceil(.15f*fps)/fps;
+   check(counter<impact&&counter+.18f>impact);
+  }
+ }
+ const float contact=NeedleWindup/(NeedleWindup+.31f);
+ check(std::abs(Phase(contact,contact)-.5f)<1e-6f);
  for(int i=0;i<=1000;++i){double before=i/1000.;check(before*Scale(true)<=before);float x=i/1000.f;auto phase=Phase(x,.12f/.43f);check(phase>=0&&phase<=1);}
  check(std::abs(Phase(.12f/.43f,.12f/.43f)-.5f)<1e-6);check(Phase(0,.3f)==0&&Phase(1,.3f)==1);
  std::cout<<"{\"passed\":true,\"checks\":"<<n<<",\"max_banks\":1,\"bank_damage_scale\":0.75}";}

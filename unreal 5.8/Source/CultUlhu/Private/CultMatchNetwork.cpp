@@ -10,7 +10,12 @@ struct FCultMatchNetAccess {
  static void Serialize(FArchive& A,ACultMatchDirector* M) {
   if(!M->State_) return; auto& S=*M->State_; int32 Mode=int(S.Mode); A<<Mode; if(Mode<1||Mode>2) { A.SetError(); return; }
   if(A.IsLoading()&&S.Mode!=ECultPlayMode(Mode)) { S.Mode=ECultPlayMode(Mode); if(auto* G=Cast<UCultUlhuGameInstance>(M->GetGameInstance())) G->SelectedMode=S.Mode; }
-  A<<S.Time<<S.Warmup<<S.Over<<S.Winner<<S.NextWave<<S.Wave<<S.Notice<<S.NoticeTime<<S.PingPoint<<S.PingTime<<S.PingTeam;
+  A<<S.Time<<S.Warmup<<S.Over<<S.Winner<<S.NextWave<<S.Wave<<S.Notice<<S.NoticeTime;
+  // Preserve the snapshot layout without broadcasting either team's rally.
+  FVector ReservedPoint=FVector::ZeroVector;
+  float ReservedTime=0;
+  int32 ReservedTeam=INDEX_NONE;
+  A<<ReservedPoint<<ReservedTime<<ReservedTeam;
   int32 Holder=M->Holder(); bool Contested=M->Contested(),Overtime=M->Overtime(); A<<Holder<<Contested<<Overtime;
   if(A.IsLoading()) { S.RemoteHolder=Holder; S.RemoteContested=Contested; S.RemoteOvertime=Overtime; }
   for(int Team=0;Team<2;++Team) { float Score=M->Score(Team),Core=M->CoreHealth(Team); int Towers=M->TowersAlive(Team); A<<Score<<Core<<Towers<<S.NexusDestroyed[Team]; if(A.IsLoading()) { S.RemoteScores[Team]=Score; S.RemoteCore[Team]=Core; S.RemoteTowers[Team]=Towers; } }
@@ -49,6 +54,7 @@ bool ACultMatchDirector::AddHumanPlayer(APlayerController* PC,const FString& Cha
  auto& F=State_->Fighters[SlotIndex]; auto* OldBot=F.Pawn.Get(); APawn* OldPawn=PC->GetPawn();
  const FVector Feet=CultMatchSpawn::Feet(Mode(),Team,SlotIndex%5); FTransform Transform(Feet+FVector(0,0,2000));
  auto* P=GetWorld()->SpawnActorDeferred<ACultUlhuPlayerPawn>(ACultUlhuPlayerPawn::StaticClass(),Transform,PC,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn); if(!P) return false;
+ P->TeamRally_=State_->Rallies[Team];
  P->ConfigurePlayer(Character,Team); P->Tags.Add(FName(*FString::Printf(TEXT("MatchFighter%d"),SlotIndex))); P->FinishSpawning(Transform); PC->Possess(P);
  if(auto* C=Cast<ACultUlhuPlayerController>(PC)) C->MatchSlot=SlotIndex;
  F.Pawn=P; F.Kit=Character; FString Name=Character; for(const auto& Entry:UCultUlhuGameInstance::Roster()) if(Entry.Id==Character) { Name=Entry.DisplayName; int Comma; if(Name.FindChar(',',Comma)) Name.LeftInline(Comma); break; } F.Name=FString::Printf(TEXT("Player %d / %s"),SlotIndex+1,*Name); F.Respawn=0; F.Recall=F.Invoke=0; F.RelicBlockedUntil=0; F.RelicNeedsRelease=false; F.Retreating=false; F.Shield=3; P->RespawnMatch(Feet);

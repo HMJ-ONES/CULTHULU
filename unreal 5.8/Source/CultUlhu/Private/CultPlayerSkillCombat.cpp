@@ -29,15 +29,19 @@ bool ACultUlhuPlayerPawn::CanDash() const {
 }
 float ACultUlhuPlayerPawn::DashTravelDistance() const { return WalkSpeed_*StandardDashSpeed*StandardDashTime; }
 bool ACultUlhuPlayerPawn::TryDash(FVector Direction) {
- if(!HasAuthority()) ServerDash(Direction.GetSafeNormal2D());
- if(!CanDash()||Direction.IsNearlyZero()) return false;
+ if(Direction.ContainsNaN()||Control_.Stop||IsIncapacitated()) return false;
+ const FVector Planar=Direction.GetSafeNormal2D();
+ if(Planar.IsNearlyZero()) return false;
+ // Let the server judge cooldown and stamina even if the owner's snapshot is behind.
+ if(!HasAuthority()) ServerDash(Planar);
+ if(!CanDash()) return false;
  Kit_->SpendStamina(FMath::Min(Kit_->StaminaValue(),Kit_->Def.maxStamina/3.f));
  Kit_->DelayStamina(1.85f);
  if(IsBot()) GetCharacterMovement()->bRunPhysicsWithNoController=true;
  if(auto* M=ACultMatchDirector::Find(GetWorld())) M->OnAction(this);
- DashDirection_=Direction.GetSafeNormal2D(); DashSpeed_=WalkSpeed_*StandardDashSpeed; DashTime_=StandardDashTime; EvadeTime_=.18f; DashCooldown_=1.15f;
+ DashDirection_=Planar; DashSpeed_=WalkSpeed_*StandardDashSpeed; DashTime_=StandardDashTime; EvadeTime_=.18f; DashCooldown_=1.15f;
  if(auto* Match=ACultMatchDirector::Find(GetWorld())) if(Match->Mode()==ECultPlayMode::Dotgoo) DashCooldown_=CultMovement::DotgooDashCooldown;
- if(!IsBot()) PlayCultCombatCue(GetWorld(),ECultCombatCue::Dash,.18f);
+ if(IsLocallyControlled()&&!IsBot()) PlayCultCombatCue(GetWorld(),ECultCombatCue::Dash,.18f);
  if(HasAuthority()&&!IsSwinging()) MulticastMotionCue(1,StandardDashTime);
  DriveDash(this,DashDirection_,DashSpeed_,DashTime_,WalkSpeed_); return true;
 }
@@ -55,8 +59,20 @@ void ACultUlhuPlayerPawn::StartMelee(float Damage,float Range,float Windup,float
  A->bLimbStrike=true;
  A->ImpactPower=Damage/9.f;
  A->AbilityLook=uint8(CultAbilityFX::ELook::Blade);
- TWeakObjectPtr<ACultUlhuPlayerPawn> Weak(this); A->Hit=[Weak,Damage](AActor* Target,FVector Point) { if(!Weak.IsValid()) return; auto* Pawn=Cast<ACultUlhuPlayerPawn>(Target); if(Pawn&&Pawn->IsEvading()) { Pawn->ConfirmEvade(); return; } float D=Pawn?Damage/9.f*Pawn->GetMaxHealth()/150.f:Damage;
- if(auto* M=ACultMatchDirector::Find(Weak->GetWorld())) { D=Damage*(Cast<ACultUlhuPlayerPawn>(Target)?15.f/135.f:Cast<ACultMatchUnit>(Target)&&!Cast<ACultMatchUnit>(Target)->IsStructure()?30.f/135.f:15.f/135.f)*M->DamageMultiplier(Weak.Get()); } if(auto* P=Cast<ACultPopulation>(Target)) if(!P->IsCultist()&&!P->IsSummoned()) D=FMath::Max(D,P->GetHealth()); ACultSkillAttack::Hurt(Target,D,Weak.Get(),Point); if(Weak->Kit_) Weak->Kit_->MeleeContact(Target); };
+ TWeakObjectPtr<ACultUlhuPlayerPawn> Weak(this);
+ A->Hit=[Weak,Damage](AActor* Target,FVector Point) {
+  if(!Weak.IsValid()) return;
+  auto* Pawn=Cast<ACultUlhuPlayerPawn>(Target);
+  float D=Pawn?Damage/9.f*Pawn->GetMaxHealth()/150.f:Damage;
+  if(auto* M=ACultMatchDirector::Find(Weak->GetWorld())) {
+   auto* Unit=Cast<ACultMatchUnit>(Target);
+   D=Damage*(Unit&&!Unit->IsStructure()?30.f/135.f:15.f/135.f)*M->DamageMultiplier(Weak.Get());
+  }
+  if(auto* P=Cast<ACultPopulation>(Target)) if(!P->IsCultist()&&!P->IsSummoned()) D=FMath::Max(D,P->GetHealth());
+  // ReceiveDamage handles evade and spawn protection before any combo reward.
+  const float Actual=ACultSkillAttack::Hurt(Target,D,Weak.Get(),Point);
+  if(Actual>0&&Weak.IsValid()&&Weak->Kit_) Weak->Kit_->MeleeContact(Target);
+ };
  SwingTime_=Windup+Duration;
  const FVector MovementDirection=GetVelocity().SizeSquared2D()>FMath::Square(75.f)
   ?GetCharacterMovement()->GetCurrentAcceleration().GetSafeNormal2D():FVector::ZeroVector;

@@ -26,8 +26,8 @@ public:
  bool Cast(int Slot);
  FCultCastArea CastArea(int Slot) const;
  bool CanHeal(AActor* Target) const;
- bool CastHeal(const cultulhu::SpellDef& Spell,int Slot);
  void Heavy(bool bPress);
+ void CancelHeavyHold();
  FString HeavyHint() const;
  bool HasAimedSecondary() const;
  bool SecondaryReady() const { return HeavyCooldown<=0; }
@@ -70,6 +70,8 @@ public:
  cultulhu::CharacterDef Def;
  FVector LastEffectLocation = FVector::ZeroVector;
 private:
+ bool TryCast(int Slot);
+ bool CastHeal(const cultulhu::SpellDef& Spell,int Slot);
  friend struct FCultSaveAccess;
  friend struct FCultCombatFeelTestAccess;
  friend struct FCultMobaMechanicsTestAccess;
@@ -83,6 +85,8 @@ private:
  TWeakObjectPtr<class ACultLeviathanWhip> Leviathan;
  std::vector<Mirror> Mirrors;
  cultulhu::ActiveEffects Effects;
+ // Victim-owned. Respawn creates a fresh kit and clears this window.
+ cultulhu::HardControlRecovery ControlRecovery;
  cultulhu::StaminaGauge Stamina;
  float StaminaDelay=0;
  cultulhu::ComboTracker Combo;

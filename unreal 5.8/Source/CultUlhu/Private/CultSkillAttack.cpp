@@ -65,7 +65,7 @@ float ACultSkillAttack::HealthOf(AActor* A) {
  if(auto* N=Cast<ACultDestructible>(A)) return N->IsDestroyed()?0.f:FMath::Max(0.f,N->GetHealth());
  return 0;
 }
-void ACultSkillAttack::Hurt(AActor* A,float D,AActor* S,FVector P) {
+float ACultSkillAttack::Hurt(AActor* A,float D,AActor* S,FVector P) {
  const float Before=HealthOf(A);
  int F=-1; if(auto* C=Cast<ACultUlhuPlayerPawn>(S)) F=C->GetFaction(); if(auto* C=Cast<ACultPopulation>(S)) F=C->GetFaction();
  if(auto* U=Cast<ACultMatchUnit>(A)) U->Hurt(D,S);
@@ -73,13 +73,20 @@ void ACultSkillAttack::Hurt(AActor* A,float D,AActor* S,FVector P) {
  else if(auto* Beast=Cast<ACultFeralBeast>(A)) Beast->ReceiveCombatDamage(D,S);
  else if(auto* Avatar=Cast<ACultUlhuPlayerPawn>(A)) Avatar->ReceiveDamage(D,S);
  else if(auto* Building=Cast<ACultDestructible>(A)) Building->ApplyDamage(D,P,F,S);
- if(auto* Summon=Cast<ACultPopulation>(S)) if(Summon->IsSummoned()) if(auto* Summoner=CultCombatCredit::Hero(S)) Summoner->SummonLandedDamage(FMath::Clamp(Before-HealthOf(A),0.f,Before));
- if(!Cast<ACultUlhuPlayerPawn>(A)) if(auto* Player=CultCombatCredit::Hero(S)) {
-  const float After=HealthOf(A); Player->RecordCombatHit(A,P,FMath::Clamp(Before-After,0.f,Before),After<=0);
- }
+ const float After=HealthOf(A);
+ const float Actual=FMath::Clamp(Before-After,0.f,Before);
+ if(auto* Summon=Cast<ACultPopulation>(S)) if(Summon->IsSummoned()) if(auto* Summoner=CultCombatCredit::Hero(S)) Summoner->SummonLandedDamage(Actual);
+ // Hero damage has already sent its single receipt through ReceiveDamage.
+ if(!Cast<ACultUlhuPlayerPawn>(A)) if(auto* Player=CultCombatCredit::Hero(S)) Player->RecordCombatHit(A,P,Actual,After<=0);
+ return Actual;
 }
 void ACultSkillAttack::BeginPlay() {
- Super::BeginPlay(); BornAt=GetWorld()->GetTimeSeconds(); Origin=Previous=GetActorLocation(); Direction.Normalize(); if(Shape==EShape::Sweep&&GetOwner()) SweepOffset=Origin-GetOwner()->GetActorLocation();
+ Super::BeginPlay();
+ if(HasAuthority()) InitialShape=uint8(Shape);
+ else Shape=EShape(InitialShape);
+ BornAt=GetWorld()->GetTimeSeconds();
+ Origin=Previous=GetActorLocation();
+ Direction.Normalize();
  if((Shape==EShape::Sweep||bTrackMuzzle)&&GetOwner()) SweepOffset=Origin-GetOwner()->GetActorLocation();
  if(HasAuthority()&&WardLocked) WardChargeRemaining=Windup;
  if(HasAuthority()&&FadeSeconds>0) {
@@ -93,6 +100,15 @@ void ACultSkillAttack::BeginPlay() {
 void ACultSkillAttack::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const {
  Super::GetLifetimeReplicatedProps(OutLifetimeProps);
  DOREPLIFETIME(ACultSkillAttack,WardTarget); DOREPLIFETIME(ACultSkillAttack,WardLocked); DOREPLIFETIME(ACultSkillAttack,WardChargeRemaining);
+ DOREPLIFETIME_CONDITION(ACultSkillAttack,InitialShape,COND_InitialOnly);
+ DOREPLIFETIME_CONDITION(ACultSkillAttack,Windup,COND_InitialOnly);
+ DOREPLIFETIME_CONDITION(ACultSkillAttack,Duration,COND_InitialOnly);
+ DOREPLIFETIME_CONDITION(ACultSkillAttack,Radius,COND_InitialOnly);
+ DOREPLIFETIME_CONDITION(ACultSkillAttack,Reach,COND_InitialOnly);
+ DOREPLIFETIME_CONDITION(ACultSkillAttack,Speed,COND_InitialOnly);
+ DOREPLIFETIME_CONDITION(ACultSkillAttack,HalfAngle,COND_InitialOnly);
+ DOREPLIFETIME_CONDITION(ACultSkillAttack,Direction,COND_InitialOnly);
+ DOREPLIFETIME_CONDITION(ACultSkillAttack,Age,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,SignalStyle,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,AbilityLook,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,bTrackMuzzle,COND_InitialOnly);
@@ -167,7 +183,7 @@ void ACultSkillAttack::Sweep(FVector A,FVector B,float R) {
   if(ACultChaosShield::FirstHostile(GetWorld(),GetOwner(),A,B,Collision,SweepRotation,ShieldHit)) {
    const int32 Blocking=Hits.IndexOfByPredicate([](const FHitResult& Hit) { return Hit.bBlockingHit; });
    if(Blocking==INDEX_NONE||ShieldHit.Time<=Hits[Blocking].Time) {
-    CastChecked<ACultChaosShield>(ShieldHit.GetActor())->Absorb(ImpactPower);
+    CastChecked<ACultChaosShield>(ShieldHit.GetActor())->Absorb(ImpactPower,GetOwner());
     if(auto* Pawn=Cast<ACultUlhuPlayerPawn>(GetOwner()))
      Pawn->EmitAbilityBurst(uint8(CultAbilityFX::ELook::Dread),uint8(CultAbilityFX::EEvent::Contact),
       ShieldHit.ImpactPoint,ShieldHit.ImpactNormal,FMath::Max(135.f,R*3.f));
@@ -183,20 +199,29 @@ void ACultSkillAttack::Sweep(FVector A,FVector B,float R) {
   auto* Other=H.GetActor();
   const FVector Contact=H.bStartPenetrating?A:FVector(H.ImpactPoint);
   if(auto* Shield=Cast<ACultChaosShield>(Other)) {
-   Shield->Absorb(ImpactPower);if(bLimbStrike) LimbBlockedByGuard=true;break;
+   // A single sweep may sample the same solid shell many times.
+   if(!Struck.Contains(Shield)) {
+    Struck.Add(Shield);
+    Shield->Absorb(ImpactPower,GetOwner());
+   }
+   if(bLimbStrike) LimbBlockedByGuard=true;
+   break;
   }
   if(auto* Guard=Cast<ACultSkillAttack>(Other);Guard&&Guard->IsGuarding()) {
    if(!Struck.Contains(Guard)) {
     Struck.Add(Guard);
-    Guard->DamageGuard(ImpactPower);
+    Guard->DamageGuard(ImpactPower,GetOwner());
    }
    if(bLimbStrike) LimbBlockedByGuard=true;
   }
  if(Enemy(GetOwner(),Other)&&!Struck.Contains(Other)&&(Shape!=EShape::Sweep||Clear(GetWorld(),Origin,Contact,GetOwner(),Other))) {
    Struck.Add(Other);
    if(bReportContactLane) {ContactAxisDistance=FMath::PointDistToSegment(Contact,A,B);ContactPenetrating=H.bStartPenetrating;}
+   const bool CheckContact=Shape==EShape::Sweep&&!SweepContactShown;
+   const float Before=CheckContact?HealthOf(Other):0.f;
    if(Hit) Hit(Other,Contact);
-   if(Shape==EShape::Sweep&&Struck.Num()==1) {
+   if(CheckContact&&HealthOf(Other)<Before) {
+    SweepContactShown=true;
     EmitAbilityFX(uint8(CultAbilityFX::EEvent::Contact),Contact,-Direction,FMath::Max(130.f,Radius*3.2f));
    }
   }
@@ -394,7 +419,7 @@ void ACultSkillAttack::Tick(float Dt) {
   const FVector Next=Previous+Direction*FMath::Min(FVector::Dist(Previous,Aim),double(Step));
   FHitResult ShieldHit;
   if(ACultChaosShield::FirstHostile(GetWorld(),GetOwner(),Previous,Next,FCollisionShape::MakeSphere(Radius),FQuat::Identity,ShieldHit)) {
-   CastChecked<ACultChaosShield>(ShieldHit.GetActor())->Absorb(ImpactPower);
+   CastChecked<ACultChaosShield>(ShieldHit.GetActor())->Absorb(ImpactPower,GetOwner());
    Destroy();
    return;
   }
@@ -403,7 +428,7 @@ void ACultSkillAttack::Tick(float Dt) {
    FCollisionQueryParams Query(SCENE_QUERY_STAT(CultWardGuard),false,GetOwner());
    if(GetWorld()->SweepSingleByChannel(Block,Previous,Next,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(Radius),Query)) {
     if(auto* Guard=Cast<ACultSkillAttack>(Block.GetActor());Guard&&Guard->IsGuarding()&&Guard->GetOwner()==Target) {
-     Guard->DamageGuard(ImpactPower);
+     Guard->DamageGuard(ImpactPower,GetOwner());
      Destroy();
      return;
     }

@@ -1,6 +1,5 @@
 #include "CultPlayHUD.h"
 #include "CultSecondaryProfile.h"
-#include "CultChaosShield.h"
 #include "UI/CultUIStyle.h"
 #include "CultSkillAttack.h"
 #include "CultMatchDirector.h"
@@ -117,14 +116,14 @@ void DrawCultCombat(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C) {
  const bool SecondaryAiming=Match&&Match->Mode()==ECultPlayMode::Domination&&P->IsAimingSecondary()&&!HUD->Presentation().Expanded;
  const FLinearColor AimColor=!Previewing?(SecondaryAiming?Blue:FLinearColor::White):Area.Valid?FLinearColor(.34f,1.f,.9f):FLinearColor(1.f,.55f,.29f);
  if(Previewing) {
-  if(Area.Valid&&!Area.ShieldNormal.IsNearlyZero()) {
+  if((Area.Valid||Area.ShellBlocked)&&!Area.ShieldNormal.IsNearlyZero()) {
    const FVector End=FVector::CrossProduct(FVector::UpVector,Area.ShieldNormal)*Area.Radius;
-   const FVector Height(0,0,ACultChaosShield::Height);
-   const FVector Corners[]={Area.Center-End,Area.Center+End,Area.Center+End+Height,Area.Center-End+Height};
+   const FVector Height(0,0,Area.ShieldHeight),Base=Area.ShieldBase();
+   const FVector Corners[]={Base-End,Base+End,Base+End+Height,Base-End+Height};
    for(int I=0;I<4;++I) {
     FVector2D A,B;
     if(CultHUDProjection::Project(C,Corners[I],A)&&CultHUDProjection::Project(C,Corners[(I+1)%4],B))
-     HUD->DrawLine(A.X,A.Y,B.X,B.Y,FLinearColor(.76f,.53f,1.f,.95f),2.3f*S);
+     HUD->DrawLine(A.X,A.Y,B.X,B.Y,Area.ShellBlocked?AimColor:FLinearColor(.76f,.53f,1.f,.95f),2.3f*S);
    }
   } else if(Area.Valid&&Area.Radius>0) {
    FVector2D Last=FVector2D::ZeroVector; bool LastVisible=false;
@@ -143,7 +142,7 @@ void DrawCultCombat(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C) {
     LastVisible=Visible;
    }
   }
-  FString Prompt=Area.OutOfRange?TEXT("OUT OF RANGE"):TEXT("AIM AT A SURFACE");
+  FString Prompt=Area.ShellBlocked?TEXT("SHELL BLOCKED  /  FIND CLEAR GROUND"):Area.OutOfRange?TEXT("OUT OF RANGE"):TEXT("AIM AT A SURFACE");
   if(Area.Valid) Prompt=Learning&&Area.Slot<3?FString::Printf(TEXT("RELEASE %s TO LEARN AND CAST"),Keys[Area.Slot]):
    FString::Printf(TEXT("RELEASE %s TO CAST"),Keys[Area.Slot]);
   const auto Size=Measure->Measure(Prompt,CultUI::Font(15*S,true));
@@ -154,6 +153,25 @@ void DrawCultCombat(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C) {
  for(int I:{-1,1}) { HUD->DrawLine(Mid+I*6*S,CY,Mid+I*11*S,CY,AimColor,1.5f*S); HUD->DrawLine(Mid,CY+I*6*S,Mid,CY+I*11*S,AimColor,1.5f*S); }
  Rect(AimColor,Mid-S*.65f,CY-S*.65f,1.3f*S,1.3f*S);
  if(P->HitConfirmTime()>0) for(int I:{-1,1}) for(int J:{-1,1}) HUD->DrawLine(Mid+I*13*S,CY+J*13*S,Mid+I*20*S,CY+J*20*S,Gold,2*S);
+ const auto& Control=P->ControlState();
+ const bool Locked=Control.Stun||Control.Stop||Control.Fear;
+ const bool Barrier=!Locked&&P->BarrierCueTime()>0;
+ const float Escape=P->ControlEscapeFraction();
+ const bool ShowEscape=Escape>0&&!Barrier&&Control.Speed>=1.f;
+ if((Locked||Barrier||Control.Speed<1.f||ShowEscape)&&!P->MatchDead()) {
+  const FString Label=ShowEscape?TEXT("STUN / ROOT / FEAR IMMUNE"):!Barrier?
+   (Control.Stun?TEXT("STUNNED"):Control.Stop?TEXT("ROOTED"):Control.Fear?TEXT("FEARED"):TEXT("SLOWED")):
+   P->DefendingBarrier()?
+   (P->BarrierBroken()?TEXT("GUARD BROKEN"):TEXT("ABSORBED")):
+   (P->BarrierBroken()?TEXT("BARRIER BROKEN"):TEXT("BARRIER HIT"));
+  const auto Size=Measure->Measure(Label,CultUI::Font(13*S,true));
+  const float BlockX=Mid-Size.X*.5f,BlockY=CY-34*S-Size.Y;
+  const float Alpha=Barrier?FMath::Min(1.f,P->BarrierCueTime()/.1f):1.f;
+  Rect(Ink.CopyWithNewOpacity(.8f*Alpha),BlockX-5*S,BlockY-2*S,Size.X+10*S,Size.Y+4*S);
+  if(Escape>0) Rect(Blue,BlockX,BlockY+Size.Y+2*S,Size.X*Escape,2*S);
+  const auto CueColor=ShowEscape?Blue:!Barrier?FLinearColor(1.f,.54f,.36f):P->DefendingBarrier()?Blue:FLinearColor(.82f,.65f,1.f);
+  FontText(Label,CueColor.CopyWithNewOpacity(Alpha),BlockX,BlockY,13,true);
+ }
  const bool LowStamina=Data.Stamina+.01f<Data.MaxStamina/3.f;
  const FString Dash=Data.DashCooldown>0?FString::Printf(TEXT("DASH  %.1fs"),Data.DashCooldown):LowStamina?TEXT("LOW STAMINA"):(Guidance?TEXT("TAP SHIFT DASH"):TEXT("SHIFT / DASH"));
  const FString Sprint=Guidance?(P->CanFly()?W<800?TEXT("SPACE FLY + SHIFT"):TEXT("HOLD SPACE FLY  |  + SHIFT BOOST"):TEXT("HOLD SHIFT  SPRINT")):TEXT("");

@@ -3,6 +3,9 @@
 #include <array>
 #include <cmath>
 namespace CultMiGo {
+// At 30600 cm/s the 20 m lane adds at most 66 ms before contact.
+// Put the readable warning on the committed cast, including point-blank shots.
+inline constexpr float NeedleWindup=.20f;
 using V=std::array<double,3>;
 inline double Dot(V a,V b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
 inline V Unit(V a){double n=std::sqrt(Dot(a,a));if(!std::isfinite(n)||n<1e-6)return {};for(auto&x:a)x/=n;return a;}

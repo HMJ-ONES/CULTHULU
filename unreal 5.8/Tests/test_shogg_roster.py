@@ -13,7 +13,7 @@ def main():
     assert 'A->Windup=Delay' in spatial and 'Contact=Kind==Shape::Sweep?Delay+Life*.5f:Delay'in spatial
     assert 'Impact.effectPower*=1.f-.5f*FMath::Clamp(float(FVector::Dist2D(Origin,Point))/Reach,0.f,1.f)'in spatial
     hud=(D/'CultCombatFeelHUD.cpp').read_text()
-    for token in ['A->TimeUntilActive()','A->WindupProgress()','ACultSkillAttack::Clear(P->GetWorld()','if(++Drawn>2) break;']:assert token in hud
+    for token in ['A->TimeUntilActive()','A->WindupProgress()','ACultSkillAttack::Clear(P->GetWorld()','if(Drawn==2) break;','CultThreatLabels::Place(']:assert token in hud
     save=(D/'CultFreeRoamSave.cpp').read_text();assert 'A<<Shape<<Skill->Windup<<Skill->Duration'in save
     model=(D/'CultCharacterModel.cpp').read_text();assert 'ClipRole==TEXT("shogg_slam")) SourceRole=TEXT("melee_3")'in model
     assert 'CharacterId_==TEXT("shoggoths")&&DagonMatch&&DagonMatch->Mode()==ECultPlayMode::Domination&&Overlay&&Now<ActionUntil_&&Playback.Move==Move::Q'in model

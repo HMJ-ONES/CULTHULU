@@ -4,6 +4,8 @@
 #include "Tests/AutomationEditorCommon.h"
 #include "CultAutomationPIE.h"
 #include "CultMatchState.h"
+#include "CultMatchNetwork.h"
+#include "Serialization/BufferArchive.h"
 #include "CultMobaJungle.h"
 #include "CultDominationRoute.h"
 #include "CultSkillAttack.h"
@@ -38,6 +40,103 @@
 #include "GameFramework/CharacterMovementComponent.h"
 
 struct FCultMatchTestAccess {
+ static void VerifyRallies(FAutomationTestBase* T,ACultMatchDirector* M,ACultUlhuPlayerPawn* P) {
+  auto& State=*M->State_;
+  auto* Opponent=State.Fighters[5].Pawn.Get();
+  if(!T->TestNotNull(TEXT("Opponent available to rally"),Opponent)) return;
+  FBufferArchive Before,After;
+  CultMatchNetwork::Body(Before,M);
+  const FVector Home=P->FeetLocation()+FVector(2000,0,0);
+  const FVector Away=Opponent->FeetLocation()-FVector(2000,0,0);
+  M->PingAt(P,Home);
+  M->PingAt(Opponent,Away);
+  T->TestTrue(TEXT("Opposing calls coexist and the owner retains the friendly order"),
+   State.Rallies[0].Point.Equals(Home)&&State.Rallies[1].Point.Equals(Away)&&P->TeamRally_.Point.Equals(Home));
+  T->TestTrue(TEXT("Rally expires on match time even without another snapshot"),
+   P->TeamRally_.Active(State.Time+11.9f)&&!P->TeamRally_.Active(State.Time+12.f));
+  CultMatchNetwork::Body(After,M);
+  T->TestTrue(TEXT("Public snapshot and objective notice contain no rally changes"),
+   Before.Num()>0&&Before.Num()==After.Num()&&FMemory::Memcmp(Before.GetData(),After.GetData(),Before.Num())==0);
+  State.Rallies[0]={};
+  State.Rallies[1]={};
+  P->TeamRally_={};
+ }
+ static void VerifyOwnerControl(FAutomationTestBase* T,ACultUlhuPlayerPawn* P) {
+  FCultControlProjection Sources;
+  Sources.Set(10,true,false,0,FVector::ZeroVector,true);
+  Sources.Set(20,false,true,1,FVector(1200,0,0),false);
+  Sources.Tick(0);
+  P->CastPreviewSlot_=1;
+  P->MeleeBuffer_=.18f;
+  P->OwnerControl_.Capture(Sources);
+  P->OnRep_OwnerControl();
+  T->TestTrue(TEXT("Stacked control suppresses action and cancels previews and buffered melee"),
+   P->Control_.Stop&&P->Control_.Fear&&P->Control_.Stun&&P->CastPreviewSlot_==INDEX_NONE&&!P->HasBufferedMelee());
+  P->ServerSprint_Implementation(true);
+  T->TestFalse(TEXT("A late sprint packet cannot start a sprint under stun"),P->NetworkSprinting_);
+  Sources.Set(10,false,false,1,FVector::ZeroVector,false);
+  Sources.Tick(0);
+  P->OwnerControl_.Capture(Sources);
+  P->OnRep_OwnerControl();
+  T->TestTrue(TEXT("Releasing stun keeps the independent fear source"),
+   !P->Control_.Stop&&P->Control_.Fear&&P->Control_.Origin.Equals(FVector(1200,0,0)));
+  P->ServerSprint_Implementation(true);
+  T->TestTrue(TEXT("Fear cannot gain sprint speed from a late packet"),
+   !P->NetworkSprinting_&&P->GetCharacterMovement()->MaxWalkSpeed==P->WalkSpeed_);
+  Sources.Set(20,false,false,.5f,FVector::ZeroVector,false);
+  Sources.Tick(0);
+  P->OwnerControl_.Capture(Sources);
+  P->OnRep_OwnerControl();
+  P->SetSprinting(false);
+  T->TestTrue(TEXT("Slow alone restores actions and also affects crouched speed"),
+   !P->IsIncapacitated()&&FMath::IsNearlyEqual(P->GetCharacterMovement()->MaxWalkSpeedCrouched,P->WalkSpeed_*.28f,.01f));
+  const float Now=P->GetWorld()->GetTimeSeconds();
+  P->OwnerControl_.HardControlReadyAt=Now+.175f;
+  T->TestTrue(TEXT("Half the recovery window remains after 175 ms"),FMath::IsNearlyEqual(P->ControlEscapeFraction(),.5f,.01f));
+  P->OwnerControl_.HardControlReadyAt=Now-.1f;
+  T->TestEqual(TEXT("A late update cannot replay the escape cue"),P->ControlEscapeFraction(),0.f);
+  P->OwnerControl_={};
+  P->OnRep_OwnerControl();
+  P->SetSprinting(false);
+ }
+ static void VerifyCombatPackets(FAutomationTestBase* T,ACultUlhuPlayerPawn* P) {
+  const FVector Origin=P->GetActorLocation();
+  const float Stamina=P->Kit_->StaminaValue(),Cooldown=P->DashCooldown_,Evade=P->EvadeTime_;
+  P->ServerDash_Implementation(FVector::UpVector);
+  T->TestTrue(TEXT("Vertical dash cannot spend stamina, grant evasion or start cooldown"),
+   Stamina==P->Kit_->StaminaValue()&&Cooldown==P->DashCooldown_&&Evade==P->EvadeTime_);
+  const float SavedTime=P->NetworkAimAt_;
+  const FVector SavedOrigin=P->NetworkAimOrigin_,SavedDirection=P->NetworkAimDirection_;
+  P->NetworkAimAt_=-100.f;
+  P->ServerCombatInput_Implementation(P->HeldAimUpdate,true,Origin,FVector::RightVector);
+  T->TestTrue(TEXT("A late aim sample cannot start a heavy or install stale aim"),
+   !P->IsRmbHeld()&&P->NetworkAimAt_==-100.f);
+  P->bRmbHeld_=P->InputHeld_[int32(ECultPlayerInput::Heavy)]=true;
+  P->ServerCombatInput_Implementation(P->HeldAimUpdate,true,Origin,FVector::RightVector);
+  T->TestTrue(TEXT("A held aim sample updates direction without committing an attack"),
+   P->IsRmbHeld()&&P->NetworkAimDirection_.Equals(FVector::RightVector)&&P->NetworkAimAt_>=0);
+  P->bRmbHeld_=P->InputHeld_[int32(ECultPlayerInput::Heavy)]=false;
+  P->InputHeld_[int32(ECultPlayerInput::Primary)]=true;
+  P->ServerCombatInput_Implementation(uint8(ECultPlayerInput::Primary),false,Origin,FVector::ZeroVector);
+  T->TestFalse(TEXT("A release with no aim still clears primary"),P->InputHeld_[int32(ECultPlayerInput::Primary)]);
+  P->NetworkAimAt_=SavedTime;
+  P->NetworkAimOrigin_=SavedOrigin;
+  P->NetworkAimDirection_=SavedDirection;
+ }
+ static void HoldCombatInputs(ACultUlhuPlayerPawn* P) {
+  for(int32 I=0;I<=int32(ECultPlayerInput::Interact);++I) P->InputHeld_[I]=true;
+  P->CastPreviewSlot_=2;
+  P->MeleeBuffer_=.18f;
+  P->EnhancedSprint_=true;
+  P->EnhancedMove_=FVector2D(0,1);
+  P->PreviousShift_=true;
+  P->ShiftHeldSeconds_=.04f;
+ }
+ static bool CombatInputsClear(ACultUlhuPlayerPawn* P) {
+  for(int32 I=0;I<=int32(ECultPlayerInput::Interact);++I) if(P->InputHeld_[I]) return false;
+  return P->CastPreviewSlot_==INDEX_NONE&&!P->HasBufferedMelee()&&!P->EnhancedSprint_&&
+   P->EnhancedMove_.IsNearlyZero()&&!P->PreviousShift_;
+ }
  static void FinishForMenuTest(ACultMatchDirector* M) { M->Finish(0); }
  static void VerifyBotHeavyOpportunity(FAutomationTestBase* T,ACultMatchDirector* M) {
   auto* W=M->GetWorld(); M->SetActorTickEnabled(false); M->State_->Warmup=0; M->State_->Over=false;
@@ -70,6 +169,37 @@ struct FCultMatchTestAccess {
   for(auto* Shot:Shots()) Shot->Destroy();
   Bot->HeavyAttack(); Bot->ReleaseHeavy();
   T->TestEqual(TEXT("The new secondary enforces its cooldown"),Shots().Num(),0);
+  if(!M->State_->Moba) {
+   // Dagon aims the shell along +X. Obstruct one wing outside the central ground ray.
+   auto Cube=[&](FVector Position,FVector Scale) {
+    auto* Actor=W->SpawnActor<AStaticMeshActor>(Position,FRotator::ZeroRotator);
+    auto* Mesh=Actor->GetStaticMeshComponent();
+    Mesh->SetMobility(EComponentMobility::Movable);
+    Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube")));
+    Mesh->SetWorldScale3D(Scale);
+    Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+    Mesh->SetCollisionObjectType(ECC_WorldStatic);
+    return Actor;
+   };
+   Enemy->RelocateMatch(FVector(3200,0,60000));
+   auto* Floor=Cube(FVector(0,0,59950),FVector(100,100,1));
+   auto* Blocker=Cube(FVector(1664,1400,60500),FVector(2,2,10));
+   const auto Blocked=Bot->Kit_->CastArea(0);
+   T->TestTrue(TEXT("An obstructed shell wing gives a blocked preview"),Blocked.ShellBlocked&&!Blocked.Valid);
+   T->TestFalse(TEXT("The same obstruction rejects release"),Bot->Kit_->Cast(0));
+   T->TestEqual(TEXT("Blocked shell spends no cooldown"),Bot->Kit_->Cooldown(0),0.f);
+   Blocker->Destroy();
+   const auto Clear=Bot->Kit_->CastArea(0);
+   T->TestTrue(TEXT("Removing the obstruction opens placement"),Clear.Valid&&!Clear.ShellBlocked);
+   T->TestTrue(TEXT("The preview matches Dagon's authored shell height"),
+    FMath::IsNearlyEqual(Clear.ShieldHeight,Bot->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()*1.56f));
+   T->TestTrue(TEXT("A clear shell can deploy"),Bot->Kit_->Cast(0));
+   bool Matched=false;
+   for(TActorIterator<ACultChaosShield> It(W);It;++It)
+    if(It->GetOwner()==Bot) Matched=It->GetActorTransform().Equals(Clear.ShieldTransform(),.01f);
+   T->TestTrue(TEXT("The shell occupies the preview transform"),Matched);
+   Floor->Destroy();
+  }
  }
  static void VerifyBotAbilityOpportunity(FAutomationTestBase* T,ACultMatchDirector* M) {
   auto* W=M->GetWorld(); M->SetActorTickEnabled(false); M->State_->Warmup=0; M->State_->Over=false;
@@ -83,11 +213,23 @@ struct FCultMatchTestAccess {
   M->GrantXP(6,300);
   Bot->RelocateMatch(FVector(0,0,60000)); Enemy->RelocateMatch(FVector(23000,0,60000));
   Bot->SetBotAim(Enemy);
+  Fighter.Shield=3.f; Fighter.Recall=2.f;
   T->TestFalse(TEXT("An out-of-range area cast preserves the cooldown"),Bot->Kit_->Cast(1));
+  T->TestTrue(TEXT("Bad aim preserves protection and recall"),Fighter.Shield==3.f&&Fighter.Recall==2.f);
   T->TestEqual(TEXT("No cooldown is spent on an invalid aim point"),Bot->Kit_->Cooldown(1),0.f);
   Enemy->RelocateMatch(FVector(3600,0,60000));
   const auto Aim=Bot->CameraAim();
+  M->State_->Fighters[0].Shield=3.f;
+  const FVector ProtectedAt=Enemy->GetActorLocation();
+  Bot->ResolveSkillHit(Bot->Kit_->Def.fAbility,Enemy,ProtectedAt,1);
+  auto Pull=Bot->Kit_->Def.fAbility; Pull.effectKind="pull"; Pull.effectPower=10.f;
+  Bot->ResolveSkillHit(Pull,Enemy,Bot->GetActorLocation(),2);
+  Enemy->Control_.Tick(0);
+  T->TestFalse(TEXT("Spawn protection prevents fear"),Enemy->Control_.Fear);
+  T->TestTrue(TEXT("Spawn protection prevents displacement"),Enemy->GetActorLocation().Equals(ProtectedAt,.1f));
+  M->State_->Fighters[0].Shield=0;
   T->TestTrue(TEXT("The same bot casts Nightmare Veil at a valid distant target"),Bot->Kit_->Cast(1));
+  T->TestTrue(TEXT("A committed cast ends protection and recall"),Fighter.Shield==0&&Fighter.Recall==0);
   bool Disk=false;
   for(TActorIterator<ACultSkillAttack> It(W);It;++It)
    if(It->GetOwner()==Bot&&It->Shape==ACultSkillAttack::EShape::GroundDisk) {
@@ -97,6 +239,17 @@ struct FCultMatchTestAccess {
   Enemy->Control_.Tick(0);
   T->TestTrue(TEXT("The bot's fear zone commits at the crosshair surface"),Disk);
   T->TestTrue(TEXT("The distant occupant receives fear from the aimed zone"),Enemy->Control_.Fear);
+  if(!M->State_->Moba) {
+   auto* Ally=M->Fighters()[5].Pawn.Get();
+   auto Stun=Bot->Kit_->Def.fAbility; Stun.effectKind="stun"; Stun.effectPower=1.f;
+   Ally->ResolveSkillHit(Stun,Enemy,Enemy->GetActorLocation(),0);
+   Enemy->Control_.Tick(0);
+   T->TestTrue(TEXT("A second caster cannot chain stun onto fear"),Enemy->Control_.Fear&&!Enemy->Control_.Stun);
+   auto Slow=Stun; Slow.effectKind="debuff";
+   Ally->ResolveSkillHit(Slow,Enemy,Enemy->GetActorLocation(),0);
+   Enemy->Control_.Tick(0);
+   T->TestTrue(TEXT("Soft control can still land during fear"),Enemy->Control_.Speed<1.f);
+  }
  }
  static void VerifyBotMeleeReach(FAutomationTestBase* T,ACultMatchDirector* M) {
   auto* W=M->GetWorld(); M->SetActorTickEnabled(false); M->State_->Warmup=0; M->State_->Over=false;
@@ -116,7 +269,12 @@ struct FCultMatchTestAccess {
   auto Swings=[&]() { TArray<ACultSkillAttack*> Out; for(TActorIterator<ACultSkillAttack> It(W);It;++It) if(It->GetOwner()==Bot&&It->Shape==ACultSkillAttack::EShape::Sweep) Out.Add(*It); return Out; };
   Reset(FVector(2900,0,60000)); M->BotThink(5,.016f);
   T->TestEqual(TEXT("A twenty-metre bot preserves its swing when the target is beyond actual melee reach"),Swings().Num(),0);
-  Reset(FVector(1000,0,60000)); const float Before=Enemy->GetHealth(); M->BotThink(5,.016f); auto Close=Swings();
+  Reset(FVector(1000,0,60000));
+  Fighter.Shield=3.f; Bot->SmashCooldown_=.4f; Bot->Smash();
+  T->TestEqual(TEXT("Rejected swing preserves protection"),Fighter.Shield,3.f);
+  Bot->SmashCooldown_=0;
+  const float Before=Enemy->GetHealth(); M->BotThink(5,.016f); auto Close=Swings();
+  T->TestEqual(TEXT("Accepted swing ends protection"),Fighter.Shield,0.f);
   T->TestEqual(TEXT("The same bot commits a swing against a physically reachable target"),Close.Num(),1);
   for(auto* A:Close) {
    A->Tick(0);
@@ -127,6 +285,23 @@ struct FCultMatchTestAccess {
    }
   }
   T->TestTrue(TEXT("Reachable control swing causes real physical contact damage"),Enemy->GetHealth()<Before);
+  if(!M->State_->Moba) {
+   Reset(FVector(1000,0,60000)); Bot->Smash();
+   auto FollowUp=Swings();
+   T->TestEqual(TEXT("The follow-up carries the slow"),Bot->Kit_->MeleeStage(),2);
+   T->TestEqual(TEXT("One follow-up swing"),FollowUp.Num(),1);
+   for(auto* Attack:FollowUp) {
+    // Replay the same contact callback independently of sweep deduplication.
+    auto Contact=[&]() { Attack->Hit(Enemy,Enemy->GetActorLocation()); Enemy->Control_.Tick(0); };
+    const float HP=Enemy->GetHealth();
+    M->State_->Fighters[0].Shield=3.f; Contact();
+    T->TestTrue(TEXT("Shield rejects damage and combo slow"),Enemy->GetHealth()==HP&&Enemy->Control_.Speed==1.f);
+    M->State_->Fighters[0].Shield=0; Enemy->EvadeTime_=.1f; Contact();
+    T->TestTrue(TEXT("Evade rejects damage and combo slow"),Enemy->GetHealth()==HP&&Enemy->Control_.Speed==1.f);
+    Enemy->EvadeTime_=0; Contact();
+    T->TestTrue(TEXT("An exposed target takes damage and combo slow"),Enemy->GetHealth()<HP&&Enemy->Control_.Speed<1.f);
+   }
+  }
   if(M->State_->Moba) {
    Reset(M->Base(0));
    auto* Floor=W->SpawnActor<AStaticMeshActor>(FVector(0,0,59950),FRotator::ZeroRotator); auto* C=Floor->GetStaticMeshComponent(); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube"))); C->SetWorldScale3D(FVector(200,200,1)); C->SetCollisionProfileName(TEXT("BlockAll"));
@@ -354,7 +529,11 @@ struct FCultMatchTestAccess {
   T->TestFalse(TEXT("Match summons cannot receive healing either"),H->CanHealActor(Cultist));
   T->TestEqual(TEXT("Summon damage also bypasses all belief/exertion modifiers in matches"),ACultWorldDirector::Find(M->GetWorld())->CultDamage(Cultist,10.f),10.f);
   H->Kit_->Sprint(false,10.f); H->Kit_->SetCooldown(1,0); H->SetBotAim(Cultist);
+  auto& Support=M->State_->Fighters[3];
+  Support.Shield=3.f; Support.Recall=2.f;
   const float CultHp=Cultist->GetHealth(); T->TestFalse(TEXT("A real cast aimed at a match summon is refused"),H->Kit_->Cast(1)); T->TestEqual(TEXT("Refused target receives no healing"),Cultist->GetHealth(),CultHp); T->TestEqual(TEXT("Refused heal does not spend cooldown"),H->Kit_->Cooldown(1),0.f);
+  T->TestTrue(TEXT("Rejected heal preserves protection and recall"),Support.Shield==3.f&&Support.Recall==2.f);
+  Support.Shield=Support.Recall=0;
   auto* GI=Cast<UCultUlhuGameInstance>(H->GetGameInstance()); const auto Mode=GI->SelectedMode; GI->SelectedMode=ECultPlayMode::FreeRoam;
   T->TestTrue(TEXT("Friendly cult creatures are healable in Free Roam"),H->CanHealActor(Cultist));
   T->TestTrue(TEXT("A Free Roam heal actually reaches its friendly cult creature"),H->Kit_->Cast(1)); T->TestTrue(TEXT("Cult creature gains real native health"),Cultist->GetHealth()>CultHp);
@@ -575,14 +754,21 @@ public:
    if(Survived) Shot->Destroy();
    return Survived;
   };
+  const float HitBefore=Tank->HitConfirmTime();
+  const float CueBefore=Tank->BarrierCueTime();
   Test->TestTrue(TEXT("A friendly projectile crosses the veil"),Fire(Tank,true,ACultSkillAttack::EShape::Bolt,25));
   Test->TestEqual(TEXT("Allied fire does not spend integrity"),Shield->Durability(),75.f);
+  Test->TestEqual(TEXT("Pass-through produces no barrier cue"),Tank->BarrierCueTime(),CueBefore);
   Test->TestFalse(TEXT("A hostile projectile stops at the veil"),Fire(Foe,false,ACultSkillAttack::EShape::Bolt,25));
   Test->TestEqual(TEXT("Hostile projectiles wear down the veil"),Shield->Durability(),50.f);
+  Test->TestTrue(TEXT("A real interception gives the owner an intact guard cue"),
+   Tank->BarrierCueTime()>0&&Tank->DefendingBarrier()&&!Tank->BarrierBroken());
   Fire(Foe,false,ACultSkillAttack::EShape::Beam,25);
   Test->TestEqual(TEXT("A hostile beam also stops and damages the veil"),Shield->Durability(),25.f);
   Fire(Foe,false,ACultSkillAttack::EShape::Bolt,25);
   Test->TestFalse(TEXT("The barrier breaks at zero durability"),IsValid(Shield));
+  Test->TestTrue(TEXT("A break takes priority over rapid blocks"),Tank->BarrierBroken()&&Tank->BarrierCueTime()>0);
+  Test->TestEqual(TEXT("Absorbing shots gives no damage marker"),Tank->HitConfirmTime(),HitBefore);
   Test->TestTrue(TEXT("The next enemy shot passes the destroyed veil"),Fire(Foe,false,ACultSkillAttack::EShape::Bolt,25));
   return true;
  }
@@ -626,7 +812,13 @@ public:
     FCultMatchTestAccess::VerifyMobaTerrain(Test,M);
     P->RelocateMatch(FCultMobaJungle::Entry(2,false)); At=W->GetTimeSeconds(); Phase=10; return false;
    }
-   float PausedTime=M->Elapsed(); M->TogglePause(); Test->TestFalse(TEXT("Competitive Escape menu never pauses the world"),UGameplayStatics::IsGamePaused(W)); M->Tick(1); Test->TestTrue(TEXT("Match advances behind the local menu"),M->Elapsed()>PausedTime); M->TogglePause(); Test->TestFalse(TEXT("Resume unpauses the game"),UGameplayStatics::IsGamePaused(W));
+   if(!Moba) FCultMatchTestAccess::VerifyRallies(Test,M,P);
+   FCultMatchTestAccess::VerifyOwnerControl(Test,P);
+   FCultMatchTestAccess::VerifyCombatPackets(Test,P);
+   FCultMatchTestAccess::HoldCombatInputs(P);
+   float PausedTime=M->Elapsed(); M->TogglePause();
+   Test->TestTrue(TEXT("Menu clears combat edges and the pending cast"),FCultMatchTestAccess::CombatInputsClear(P));
+   Test->TestFalse(TEXT("Competitive Escape menu never pauses the world"),UGameplayStatics::IsGamePaused(W)); M->Tick(1); Test->TestTrue(TEXT("Match advances behind the local menu"),M->Elapsed()>PausedTime); M->TogglePause(); Test->TestFalse(TEXT("Resume unpauses the game"),UGameplayStatics::IsGamePaused(W));
    Test->TestTrue(TEXT("Spawn view faces the battlefield rather than the back of its temple"),FMath::Abs(FMath::FindDeltaAngleDegrees(W->GetFirstPlayerController()->GetControlRotation().Yaw,0.f))<2);
    auto* Doctrines=ACultWorldDirector::Find(W);
    Test->TestFalse(TEXT("Competitive belief changes are refused by the game service"),Doctrines->RequestBelief(0,5));
@@ -650,6 +842,7 @@ public:
     Test->TestFalse(TEXT("Contesting the seal immediately clears a stale scoring announcement"),M->Announcement().Contains(TEXT("controls the seal")));
     Before=M->Score(0); M->Tick(.05f); Test->TestEqual(TEXT("Contested points stop scoring"),M->Score(0),Before);
     FCultMatchTestAccess::Unshield(M); int Deaths=M->Fighters()[5].Deaths;
+    FCultMatchTestAccess::HoldCombatInputs(Enemy);
     const FString ObjectiveNotice=M->Announcement();
     ACultSkillAttack::Hurt(Enemy,1000,P,Enemy->GetActorLocation());
     Test->TestEqual(TEXT("A physical hero elimination preserves the current objective announcement"),M->Announcement(),ObjectiveNotice);
@@ -657,6 +850,10 @@ public:
     Test->TestTrue(TEXT("A real hero kill scores exactly five points"),FMath::IsNearlyEqual(M->Score(0)-Before,5.f));
     Test->TestEqual(TEXT("Death is recorded once"),M->Fighters()[5].Deaths,Deaths+1);
     Test->TestTrue(TEXT("Defeated hero enters a timed respawn rather than reforming immediately"),M->RespawnFor(Enemy)>0&&Enemy->MatchDead());
+    Test->TestTrue(TEXT("Death clears held combat inputs and previews"),FCultMatchTestAccess::CombatInputsClear(Enemy));
+    Enemy->RoutePlayerInput(ECultPlayerInput::Primary,true);
+    Enemy->RoutePlayerInput(ECultPlayerInput::R,true);
+    Test->TestTrue(TEXT("Respawn presses cannot latch the next life"),FCultMatchTestAccess::CombatInputsClear(Enemy));
     ACultSkillAttack::Hurt(Enemy,1000,P,Enemy->GetActorLocation()); Test->TestEqual(TEXT("Dead targets cannot award repeated kills"),M->Fighters()[5].Deaths,Deaths+1);
     M->Tick(5.1f); Test->TestTrue(TEXT("The same hero returns alive at its team temple"),Enemy->GetHealth()>0&&!Enemy->MatchDead()&&FVector::Dist2D(Enemy->FeetLocation(),M->Base(1))<6500);
     FCultMatchTestAccess::HoldBots(M,true); FCultMatchTestAccess::Park(M); P->RelocateMatch(FVector::ZeroVector); for(TActorIterator<ACultSkillAttack> It(W);It;++It) It->Destroy();

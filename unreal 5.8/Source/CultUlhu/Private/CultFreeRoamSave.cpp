@@ -185,8 +185,15 @@ struct FCultSaveAccess {
   }
   if(auto* Skill=Cast<ACultSkillAttack>(Body)) {
    int32 Shape=int32(Skill->Shape),Old=Shape;
-   A<<Shape<<Skill->Windup<<Skill->Duration<<Skill->Radius<<Skill->Reach<<Skill->Speed<<Skill->HalfAngle<<Skill->Direction<<Skill->Age<<Skill->Origin<<Skill->Previous<<Skill->SweepOffset;
-   if(A.IsLoading()) { Skill->Shape=ACultSkillAttack::EShape(Shape); if(Old!=Shape) Skill->BuildPresentation(); }
+   float SampleAge=Skill->Age;
+   A<<Shape<<Skill->Windup<<Skill->Duration<<Skill->Radius<<Skill->Reach<<Skill->Speed<<Skill->HalfAngle<<Skill->Direction<<SampleAge<<Skill->Origin<<Skill->Previous<<Skill->SweepOffset;
+   if(A.IsLoading()) {
+    // A delayed body sample must not restart a completed warning. Held
+    // rocks alone reuse the actor and reset their clock on release.
+    Skill->Age=Skill->RockExtents.X>0?SampleAge:FMath::Max(Skill->Age,SampleAge);
+    Skill->Shape=ACultSkillAttack::EShape(Shape);
+    if(Old!=Shape) Skill->BuildPresentation();
+   }
    return;
   }
   if(auto* Hero=Cast<ACultUlhuPlayerPawn>(Body)) { A<<Hero->Notice_<<Hero->NoticeTime_<<Hero->SwingTime_<<Hero->bRmbHeld_; }

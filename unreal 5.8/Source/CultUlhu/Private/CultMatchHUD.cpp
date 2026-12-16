@@ -48,6 +48,7 @@ void ACultMatchDirector::Draw(ACultPlayHUD* HUD,UCanvas* C,ACultUlhuPlayerPawn* 
  if(!State_||!C||!P) return;
  const int Ally=P->GetFaction(),Enemy=1-Ally,LocalSlot=Slot(P);
  const float S=FMath::Clamp(FMath::Min(C->SizeX/1600.f,C->SizeY/900.f),.55f,2.f),W=C->SizeX,H=C->SizeY,M=W*.5f;
+ const bool RallyActive=!IsOver()&&P->TeamRally_.Active(State_->Time);
  const bool Blackglass=State_->Capture!=nullptr&&State_->Moba==nullptr;
  const FLinearColor Blue=P->TeamColorFor(Ally),Red=P->TeamColorFor(Enemy),White=CultUI::Bone,Gold=CultUI::Gold,Ink=CultUI::Panel,Muted=CultUI::Muted;
  auto Text=[&](const FString& T,float X,float Y,float Size,FLinearColor Col) { CultCanvasLabel(C,T,Col,X,Y,Size*S); };
@@ -236,6 +237,19 @@ void ACultMatchDirector::Draw(ACultPlayHUD* HUD,UCanvas* C,ACultUlhuPlayerPawn* 
   for(int Side:{-1,1}) for(int X=-14000;X<14000;X+=2200) { const auto A=Point(FVector(X,Side*12500,0)),B=Point(FVector(X+1000,Side*12500,0)); HUD->DrawLine(A.X,A.Y,B.X,B.Y,Tunnel,1.2f*S); }
   for(int Side:{-1,1}) { const auto A=Point(FVector(-3500,Side*24000,0)),B=Point(FVector(3500,Side*24000,0)); HUD->DrawLine(A.X,A.Y,B.X,B.Y,Tunnel,2*S); }
  }
+ // Keep an off-camera call visible without covering the seal or hero glyphs.
+ if(RallyActive) {
+  const auto At=Point(P->TeamRally_.Point);
+  const float X=FMath::Clamp(float(At.X),MX+2*S,MX+Map-2*S);
+  const float Y=FMath::Clamp(float(At.Y),MY+2*S,MY+Map-2*S);
+  const float Fade=FMath::Clamp(P->TeamRally_.ExpiresAt-State_->Time,0.f,1.f);
+  const auto Color=Gold.CopyWithNewOpacity(Fade);
+  for(int HSign:{-1,1}) for(int VSign:{-1,1}) {
+   const float EdgeX=X+HSign*9*S,EdgeY=Y+VSign*9*S;
+   HUD->DrawLine(EdgeX,EdgeY,X+HSign*5*S,EdgeY,Color,2*S);
+   HUD->DrawLine(EdgeX,EdgeY,EdgeX,Y+VSign*5*S,Color,2*S);
+  }
+ }
  for(auto& U:State_->Units) if(U.IsValid()&&U->Health>0) { auto A=Point(U->GetActorLocation()); const float Size=U->IsStructure()?6*S:2*S; HUD->DrawRect(U->Team==Ally?Blue:Red,A.X-Size*.5f,A.Y-Size*.5f,Size,Size); }
  for(const auto& F:State_->Fighters) if(F.Pawn.IsValid()&&F.Respawn<=0) {
   auto A=Point(F.Pawn->FeetLocation());const bool Self=F.Pawn.Get()==P;
@@ -284,10 +298,10 @@ void ACultMatchDirector::Draw(ACultPlayHUD* HUD,UCanvas* C,ACultUlhuPlayerPawn* 
   }
  }
  FBox2D GoalBounds(ForceInit);
- if((View.ShowWorldGoal||State_->PingTime>0)&&!View.Expanded) if(auto* PC=HUD->GetOwningPlayerController()) {
-  FVector2D Screen; FVector Goal=State_->PingTime>0?State_->PingPoint:State_->Capture?Objective():Base(Enemy);
+ if((View.ShowWorldGoal||RallyActive)&&!View.Expanded) if(auto* PC=HUD->GetOwningPlayerController()) {
+  FVector2D Screen; FVector Goal=RallyActive?P->TeamRally_.Point:State_->Capture?Objective():Base(Enemy);
   if(CultHUDProjection::Project(C,Goal+FVector(0,0,500),Screen)&&Screen.Y>210*S&&Screen.Y< H-240*S) {
-   const FString Label=State_->PingTime>0?TEXT("RALLY"):State_->Capture?FString::Printf(TEXT("SEAL  %.0fm"),FVector::Dist2D(P->FeetLocation(),Goal)/100.f):CoreOpen(Enemy)?TEXT("ENEMY GOD - EXPOSED"):LaneWardsCleared(Enemy)?TEXT("DESTROY NEXUS WARD"):TEXT("PUSH ALL THREE LANES");
+   const FString Label=RallyActive?TEXT("RALLY"):State_->Capture?FString::Printf(TEXT("SEAL  %.0fm"),FVector::Dist2D(P->FeetLocation(),Goal)/100.f):CoreOpen(Enemy)?TEXT("ENEMY GOD - EXPOSED"):LaneWardsCleared(Enemy)?TEXT("DESTROY NEXUS WARD"):TEXT("PUSH ALL THREE LANES");
    const auto Size=Measure->Measure(Label,CultUI::Font(13*S)); const float LabelX=FMath::Clamp(float(Screen.X)-float(Size.X)*.5f,24*S,MX-24*S-float(Size.X));
    float LabelY=Screen.Y;
    if(ObjectiveAlert.bIsValid&&FBox2D(FVector2D(LabelX-6*S,LabelY-4*S),FVector2D(LabelX+Size.X+6*S,LabelY+Size.Y+4*S)).Intersect(ObjectiveAlert.ExpandBy(4*S))) LabelY=ObjectiveAlert.Max.Y+8*S;

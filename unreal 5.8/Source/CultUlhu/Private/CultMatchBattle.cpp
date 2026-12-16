@@ -151,8 +151,11 @@ void ACultMatchDirector::BotThink(int I,float Dt) {
   else F.RouteStep=2;
  }
  const float Ranged=P->BotRangedReach();
+ const auto& Rally=State_->Rallies[F.Team];
+ const bool RallyActive=Rally.Active(State_->Time);
+ const bool FollowRally=RallyActive&&I%5<3;
  const bool HoldFlank=!State_->Moba&&I%5==4&&F.DomFlankCompleted&&Holder()==F.Team&&!F.Retreating&&
-  !(State_->PingTime>0&&State_->PingTeam==F.Team);
+  !RallyActive;
  if(HoldFlank) {
   const float Side=P->FeetLocation().Y>=0?1.f:-1.f;
   Goal=FVector((F.Team?1:-1)*1900,Side*(CaptureHalfExtent().Y+1500),0);
@@ -211,7 +214,7 @@ void ACultMatchDirector::BotThink(int I,float Dt) {
   const float D=FVector::Dist2D(P->FeetLocation(),B->GetActorLocation());
   if(D<Best&&ACultSkillAttack::Clear(GetWorld(),P->GetActorLocation(),B->GetActorLocation(),P,B)) { Best=D; Enemy=B; }
  }
- if(State_->PingTime>0&&F.Team==State_->PingTeam&&I%5<3) { Goal=State_->PingPoint; if(Enemy&&FVector::Dist2D(Enemy->GetActorLocation(),Goal)>6000) Enemy=nullptr; }
+ if(FollowRally) { Goal=Rally.Point; if(Enemy&&FVector::Dist2D(Enemy->GetActorLocation(),Goal)>6000) Enemy=nullptr; }
  if(F.Retreating) { Enemy=nullptr; Goal=State_->Moba&&FVector::Dist2D(P->FeetLocation(),Base(F.Team))>6500?FCultMobaRoute::Follow(F.Team,F.Lane,P->FeetLocation(),0.f):Base(F.Team)+FVector(F.Team?-2600:2600,((I%5)-2)*400,0); F.RouteStep=1; }
  if(Enemy) {
   if(State_->Moba&&F.RouteStep>=2&&Cast<ACultMatchUnit>(Enemy)) {
@@ -253,7 +256,7 @@ void ACultMatchDirector::BotThink(int I,float Dt) {
 
  }
  float Stop=Cast<ACultFeralBeast>(Enemy)?1100:Enemy&&State_->Moba&&F.RouteStep>=2?CultMeleeGeometry::ApproachDistance(P,Enemy):400;
- const bool UpperOwned=!State_->Moba&&CultDominationUpper::Update(this,F,State_->UpperRoutes,I,State_->PingTime>0&&F.Team==State_->PingTeam&&I%5<3,Enemy,Goal,Stop);
+ const bool UpperOwned=!State_->Moba&&CultDominationUpper::Update(this,F,State_->UpperRoutes,I,FollowRally,Enemy,Goal,Stop);
  if(UpperOwned) { P->SetBotAim(Enemy); if(Enemy) Best=FVector::Dist2D(P->FeetLocation(),Enemy->GetActorLocation()); }
  const bool RouteReady=(State_->Moba?F.RouteStep>=2:!F.DomPath.IsValidIndex(F.DomPathIndex))&&!UpperOwned;
  if(Enemy&&!F.Retreating&&RouteReady&&!Cast<ACultMatchUnit>(Enemy)&&!Cast<ACultFeralBeast>(Enemy)) {

@@ -302,6 +302,47 @@ static void test_cc_durations() {
     CHECK_CLOSE(fx.moveMultiplier(9), 0.2f, 1e-6f);
 }
 
+static void test_shared_control_recovery() {
+    EventBus bus;
+    GameClock clock;
+    BeliefSystem beliefs{bus, clock};
+    adoptNow(beliefs, Belief::Magic);
+    int events = 0;
+    bus.subscribe(EventType::CCApplied, [&](const GameEvent&) { ++events; });
+    HardControlRecovery victim;
+    double now = 10.0;
+    ActiveEffects first, second;
+    auto gate = [&](uint64_t id, float duration) {
+        return id != 7 || victim.accept(now, duration);
+    };
+    first.setHardControlGate(gate);
+    second.setHardControlGate(gate);
+    CHECK(!first.apply(7, CCType::Stun, 0.f, beliefs, bus));
+    CHECK(first.apply(7, CCType::Fear, 5.f, beliefs, bus));
+    CHECK(!first.apply(7, CCType::Fear, 5.f, beliefs, bus));
+    CHECK(!second.apply(7, CCType::Stun, 1.f, beliefs, bus));
+    CHECK(events == 1);
+    CHECK_CLOSE(victim.readyAt(), 13.35, 1e-6);
+    CHECK(second.activeCount() == 0);
+    CHECK(second.apply(8, CCType::Stun, 1.f, beliefs, bus));
+    CHECK(second.apply(7, CCType::Slow, 10.f, beliefs, bus));
+    first.tick(2.75);
+    CHECK(first.isStunned(7));
+    first.tick(.25);
+    second.tick(3.);
+    CHECK(!first.isStunned(7));
+    CHECK(second.moveMultiplier(7) > 0.f);
+    now = 13.0;
+    CHECK(!second.apply(7, CCType::Root, 2.f, beliefs, bus));
+    now += HardControlRecovery::escapeSeconds - .001;
+    CHECK(!second.apply(7, CCType::Stun, 1.f, beliefs, bus));
+    CHECK(events == 3);
+    now = 13.0 + HardControlRecovery::escapeSeconds;
+    CHECK(second.apply(7, CCType::Stun, 1.f, beliefs, bus));
+    CHECK(!first.apply(7, CCType::Fear, 5.f, beliefs, bus));
+    CHECK(events == 4);
+}
+
 // ---- commands: obedience math ----
 
 static void test_obedience_math() {
@@ -513,6 +554,7 @@ int main() {
     test_freeroam_spawns();
     test_asset_slots();
     test_cc_durations();
+    test_shared_control_recovery();
     test_obedience_math();
     test_ambient_generation();
     test_civilian_wander();

@@ -18,12 +18,14 @@ const char* ccTypeName(CCType type) {
     return "Unknown";
 }
 
-void ActiveEffects::apply(uint64_t entityId, CCType type,
+bool ActiveEffects::apply(uint64_t entityId, CCType type,
                           float baseDurationSeconds,
                           const BeliefSystem& beliefs, EventBus& bus) {
     const BeliefSystem* defender = victimBeliefs_ ? victimBeliefs_(entityId) : &beliefs;
     float duration = defender ? combat::ccDuration(baseDurationSeconds, *defender) : baseDurationSeconds;
-    if (duration <= 0.0f) return;
+    if (duration <= 0.0f || type == CCType::Count) return false;
+    if (type != CCType::Slow && hardControlGate_ &&
+        !hardControlGate_(entityId, duration)) return false;
 
     CCEffect& eff = fx_[entityId][static_cast<int>(type)];
     if (type == CCType::Slow) {
@@ -45,6 +47,7 @@ void ActiveEffects::apply(uint64_t entityId, CCType type,
     e.amount = duration;
     e.tag = ccTypeName(type);
     bus.publish(e);
+    return true;
 }
 
 void ActiveEffects::tick(double dt) {

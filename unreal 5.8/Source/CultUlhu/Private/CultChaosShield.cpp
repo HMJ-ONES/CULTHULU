@@ -1,4 +1,5 @@
 #include "CultChaosShield.h"
+#include "CultCombatCredit.h"
 #include "CultRhanPolicy.h"
 #include "CultMatchDirector.h"
 #include "CultAbilityFX.h"
@@ -78,9 +79,10 @@ void ACultChaosShield::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
  DOREPLIFETIME(ACultChaosShield,SolidShell);DOREPLIFETIME(ACultChaosShield,ShellHeight);
 }
 
-void ACultChaosShield::Absorb(float Amount) {
+void ACultChaosShield::Absorb(float Amount,AActor* Source) {
  if(!HasAuthority()||Remaining<=0||Amount<=0) return;
  Remaining=FMath::Max(0.f,Remaining-Amount);
+ if(Source) CultCombatCredit::BarrierContact(Source,GetOwner(),Remaining<=0);
  if(Remaining<=0) {
   if(auto* Pawn=Cast<ACultUlhuPlayerPawn>(GetOwner()))
    Pawn->EmitAbilityBurst(uint8(CultAbilityFX::ELook::Dread),uint8(CultAbilityFX::EEvent::Release),
@@ -148,18 +150,21 @@ void ACultChaosShield::UpdateAppearance() {
  };
  const float HalfHeight=Height*.5f;
  Strip(FVector(0,-HalfWidth,0),FVector(0,HalfWidth,0),FVector(0,0,HalfHeight),.16f+.12f*Strength);
+ // Keep the blocking boundary legible through the last point of integrity.
+ const float EdgeAlpha=.32f+.23f*Strength;
+ const float GlyphAlpha=.22f+.23f*Strength;
  for(int Side:{-1,1}) {
-  Strip(FVector(0,Side*(HalfWidth-23),-HalfHeight),FVector(0,Side*(HalfWidth-23),HalfHeight),FVector(0,23,0),.55f*Strength);
-  Strip(FVector(0,-HalfWidth,Side*(HalfHeight-23)),FVector(0,HalfWidth,Side*(HalfHeight-23)),FVector(0,0,23),.55f*Strength);
+  Strip(FVector(0,Side*(HalfWidth-23),-HalfHeight),FVector(0,Side*(HalfWidth-23),HalfHeight),FVector(0,23,0),EdgeAlpha);
+  Strip(FVector(0,-HalfWidth,Side*(HalfHeight-23)),FVector(0,HalfWidth,Side*(HalfHeight-23)),FVector(0,0,23),EdgeAlpha);
   for(int Mark=-2;Mark<=2;++Mark) {
    const float Y=Mark*725.f,Z=Side*560.f;
    if(FossilVariant==1) {
     // Two parallel fossil bars vs reaching chevrons; same strips/triangles.
-    Strip(FVector(0,Y-175,Z),FVector(0,Y+175,Z),FVector(0,17,0),.45f*Strength);
-    Strip(FVector(0,Y-175,Z+Side*105),FVector(0,Y+175,Z+Side*105),FVector(0,17,0),.45f*Strength);
+    Strip(FVector(0,Y-175,Z),FVector(0,Y+175,Z),FVector(0,0,17),GlyphAlpha);
+    Strip(FVector(0,Y-175,Z+Side*105),FVector(0,Y+175,Z+Side*105),FVector(0,0,17),GlyphAlpha);
    } else {
-    Strip(FVector(0,Y-175,Z),FVector(0,Y,Z+Side*225),FVector(0,17,0),.45f*Strength);
-    Strip(FVector(0,Y,Z+Side*225),FVector(0,Y+175,Z),FVector(0,17,0),.45f*Strength);
+    Strip(FVector(0,Y-175,Z),FVector(0,Y,Z+Side*225),FVector(0,17,0),GlyphAlpha);
+    Strip(FVector(0,Y,Z+Side*225),FVector(0,Y+175,Z),FVector(0,17,0),GlyphAlpha);
    }
   }
  }

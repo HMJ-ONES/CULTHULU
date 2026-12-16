@@ -1,5 +1,6 @@
 #include "CultKitRuntime.h"
 #include "CultYogPolicy.h"
+#include "CultMiGoPolicy.h"
 #include "CultYigFork.h"
 #include "CultShoggPolicy.h"
 #include "CultBorrowedFace.h"
@@ -112,7 +113,12 @@ bool FCultKitRuntime::LaunchSpatial(const cultulhu::SpellDef& S,int Slot,FVector
  if(S.effectKind=="heavy") { if(Def.rightClick.kind==cultulhu::HeavyAttackKind::MeleeHeavy) { Kind=Shape::Sweep; Reach+=Body; Origin=Owner->FeetLocation()+FVector(0,0,FMath::Min(H*.48f,Reach*.55f)); Radius=FMath::Clamp(H*.04f,30.f,130.f); Delay=.24f; Life=.25f; } else { Radius=Def.rightClick.kind==cultulhu::HeavyAttackKind::AcidSpit?65:40; Speed=2200; Delay=.25f; } }
  // Individual source spells keep their identity: thin fast needles, wide slow cries,
  // paired fangs, a short piercing beam, and delayed ground impacts.
- if(Id=="nerve_needle") { Radius=14; Speed=4800; Delay=.12f; }
+ bool BankNeedle=false;
+ if(Id=="nerve_needle") {
+  if(const auto* Match=ACultMatchDirector::Find(Owner->GetWorld()))
+   BankNeedle=Def.id=="mi_go"&&Slot==0&&Kind==Shape::Bolt&&Match->Mode()==ECultPlayMode::Domination;
+  Radius=14; Speed=4800; Delay=BankNeedle?CultMiGo::NeedleWindup:.12f;
+ }
  if(Id=="dream_pierce"||Id=="abyssal_harpoon") { Radius=24; Speed=3400; }
  if(Id=="tattered_shriek") { Radius=100; Speed=1800; Delay=.3f; }
  if(Id=="tidal_surge") { Radius=85; Speed=3200; Delay=.28f; }
@@ -189,7 +195,7 @@ bool FCultKitRuntime::LaunchSpatial(const cultulhu::SpellDef& S,int Slot,FVector
   A->ImpactPower=(Kind==Shape::Sweep?S.effectPower*(10.f/135.f):
    FMath::Clamp(S.effectPower*.12f/Bolts,3.f,18.f))*(Kind==Shape::Sweep?CultCombatTuning::PlayerMeleeDamage:CultCombatTuning::PlayerProjectileDamage);
   A->bLimbStrike=Kind==Shape::Sweep;
-  if(const auto* Match=ACultMatchDirector::Find(Owner->GetWorld())) A->bNeedleBank=Def.id=="mi_go"&&Slot==0&&Id=="nerve_needle"&&Kind==Shape::Bolt&&Match->Mode()==ECultPlayMode::Domination;
+  A->bNeedleBank=BankNeedle;
   if(const auto* Match=ACultMatchDirector::Find(Owner->GetWorld())) A->bTideCrest=Def.id=="dagon"&&Slot==1&&Id=="tidal_surge"&&Kind==Shape::Bolt&&Match->Mode()==ECultPlayMode::Domination;
   if(Kind==Shape::Bolt) A->ConfigureProjectileFlight(Reach,(Secondary&&Secondary->LongFlight)||Id=="nerve_needle"||Id=="dream_pierce"||Id=="abyssal_harpoon"||Id=="gate_lash");
   A->AbilityLook=uint8(CultAbilityFX::ForSlot(UTF8_TO_TCHAR(Def.id.c_str()),Slot));
@@ -254,18 +260,30 @@ bool FCultKitRuntime::LaunchSpatial(const cultulhu::SpellDef& S,int Slot,FVector
  return true;
 }
 void FCultKitRuntime::ResolveSpatial(cultulhu::SpellDef S,AActor* Target,FVector Point,int Slot) {
- if(!ACultSkillAttack::Alive(Target)) return; if(auto* P=::Cast<ACultUlhuPlayerPawn>(Target)) if(P->IsEvading()) { P->ConfirmEvade(); return; }
+ if(!Owner->HasAuthority()||!ACultSkillAttack::Alive(Target)) return;
+ if(auto* Hero=::Cast<ACultUlhuPlayerPawn>(Target)) {
+  // Reject protected contacts before the mirror can move or disable a hero.
+  if(auto* Match=ACultMatchDirector::Find(Owner->GetWorld());Match&&!Match->DamageAllowed(Hero,Owner)) return;
+  if(Hero->IsEvading()) { Hero->ConfirmEvade(); return; }
+ }
  auto* D=ACultWorldDirector::Find(Owner->GetWorld()); if(!D) return; Snapshot(); Mirror* Found=nullptr; for(auto& M:Mirrors) if(M.Actor==Target) Found=&M; if(!Found||!Found->Core->alive()) return;
  if(auto* U=::Cast<ACultMatchUnit>(Target)) if(U->IsStructure()&&(S.effectKind=="pull"||S.effectKind=="fear_aura"||S.effectKind=="stun"||S.effectKind=="debuff")) return;
  auto& T=*Found->Core; auto& B=D->Beliefs(Owner->GetFaction()); auto& Bus=D->Bus(Owner->GetFaction()); const auto& K=S.effectKind;
- if(K=="stun"||K=="debuff"||K=="fear_aura") Effects.apply(T.id(),K=="debuff"?cultulhu::CCType::Slow:K=="fear_aura"?cultulhu::CCType::Fear:cultulhu::CCType::Stun,S.effectPower,B,Bus);
- else if(K=="pull") {
+ bool ControlLanded=false;
+ if(K=="stun"||K=="debuff"||K=="fear_aura") {
+  const auto Type=K=="debuff"?cultulhu::CCType::Slow:K=="fear_aura"?cultulhu::CCType::Fear:cultulhu::CCType::Stun;
+  ControlLanded=Effects.apply(T.id(),Type,S.effectPower,B,Bus);
+ } else if(K=="pull") {
   const double Distance=FVector::Dist2D(Point,Target->GetActorLocation());
   double PullDistance=FMath::Min(S.effectPower*100.f,Distance);
   if(Owner->HasAuthority()&&Def.id=="yog_sothoth"&&Slot==2&&S.id=="key_and_gate")
    if(const auto* Match=ACultMatchDirector::Find(Owner->GetWorld());Match&&Match->Mode()==ECultPlayMode::Domination) PullDistance=CultYog::Pull(Distance,S.effectPower*100.f);
   const FVector Delta=(Point-Target->GetActorLocation()).GetSafeNormal2D()*PullDistance;
-  Target->SetActorLocation(Target->GetActorLocation()+Delta,true); T.setPosition(P(Target->GetActorLocation())); Found->BeforePosition=Target->GetActorLocation();
+  const FVector BeforePull=Target->GetActorLocation();
+  Target->SetActorLocation(BeforePull+Delta,true);
+  Found->BeforePosition=Target->GetActorLocation();
+  ControlLanded=!Found->BeforePosition.Equals(BeforePull,.1f);
+  T.setPosition(P(Found->BeforePosition));
  }
  else {
   float Base=S.effectPower;
@@ -281,5 +299,8 @@ void FCultKitRuntime::ResolveSpatial(cultulhu::SpellDef S,AActor* Target,FVector
   cultulhu::castSpell(Caster->id(),Caster->type(),T,Base,cultulhu::DamageType::Shadow,CC,Seconds,B,Bus,Effects,cultulhu::EventType::CivilianSlain,BuffMult*D->CombatMultiplier(Owner->GetFaction()));
   if(K=="heavy"&&Def.rightClick.kind==cultulhu::HeavyAttackKind::EldritchGrasp&&!(::Cast<ACultMatchUnit>(Target)&&::Cast<ACultMatchUnit>(Target)->IsStructure())) { FVector Delta=(Owner->FeetLocation()-Target->GetActorLocation())*.4f; Target->SetActorLocation(Target->GetActorLocation()+Delta,true); T.setPosition(P(Target->GetActorLocation())); Found->BeforePosition=Target->GetActorLocation(); }
  }
- LastEffectLocation=Point; Apply(); if(K=="stun"||K=="debuff"||K=="fear_aura"||K=="pull") { Owner->HitConfirm(); ACultBlastFX::SpawnBlast(Owner->GetWorld(),ECultBlastKind::HitFlash,Point,.4f); }
+ LastEffectLocation=Point;
+ Apply();
+ if(ControlLanded&&IsValid(Target)&&!Owner->IsBot()&&Owner->GetController())
+  Owner->ClientControlContact(Slot,Target->GetActorLocation());
 }

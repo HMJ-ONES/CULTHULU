@@ -122,7 +122,7 @@ void ACultMatchDirector::Tick(float Dt) {
  for(auto& Entry:State_->Eliminations) Entry.Remaining-=Dt;
  State_->Eliminations.RemoveAll([](const auto& Entry){return Entry.Remaining<=0;});
  if(State_->Warmup>0) { State_->Warmup=FMath::Max(0.f,State_->Warmup-Dt); if(State_->Warmup<=0) Announce(TEXT("The battle begins. Follow your objective marker.")); return; }
- State_->Time+=Dt; State_->Clock.advance(Dt); State_->PingTime=FMath::Max(0.f,State_->PingTime-Dt);
+ State_->Time+=Dt; State_->Clock.advance(Dt);
  UpdateFighters(Dt);
  if(State_->Capture) {
   int Counts[2]={0,0};
@@ -221,7 +221,17 @@ void ACultMatchDirector::Ping(ACultUlhuPlayerPawn* P) {
 }
 void ACultMatchDirector::PingAt(ACultUlhuPlayerPawn* P,FVector Point) {
  if(!HasAuthority()||!CanAct(P)||Point.ContainsNaN()||FVector::Dist2D(Point,P->FeetLocation())>30000) return;
- const auto PingExtent=CultBattlefieldLayout::HalfExtent(Mode()==ECultPlayMode::Dotgoo)-FVector2D(2000); State_->PingPoint=Point; State_->PingPoint.X=FMath::Clamp(Point.X,-PingExtent.X,PingExtent.X); State_->PingPoint.Y=FMath::Clamp(Point.Y,-PingExtent.Y,PingExtent.Y); State_->PingTime=12; State_->PingTeam=P->GetFaction(); Announce(TEXT("Rally ping sent."));
+ const int32 Team=Fighter(P)->Team;
+ if(Team<0||Team>=2) return;
+ const auto Extent=CultBattlefieldLayout::HalfExtent(Mode()==ECultPlayMode::Dotgoo)-FVector2D(2000);
+ auto& Rally=State_->Rallies[Team];
+ Rally.Point=FVector(FMath::Clamp(Point.X,-Extent.X,Extent.X),FMath::Clamp(Point.Y,-Extent.Y,Extent.Y),Point.Z);
+ Rally.ExpiresAt=State_->Time+12.f;
+ for(const auto& F:State_->Fighters) {
+  if(F.Team!=Team||!F.Pawn.IsValid()||F.Pawn->IsBot()) continue;
+  F.Pawn->TeamRally_=Rally;
+  F.Pawn->ForceNetUpdate();
+ }
 }
 void ACultMatchDirector::Finish(int T) {
  if(State_->Over) return; State_->LocalMenu=false; State_->Over=true; State_->Winner=T;
@@ -234,7 +244,19 @@ void ACultMatchDirector::Finish(int T) {
 void ACultMatchDirector::TogglePause() {
  if(!State_||State_->Over) return;
  State_->LocalMenu=!State_->LocalMenu;
- if(auto* PC=GetWorld()->GetFirstPlayerController()) { PC->bShowMouseCursor=IsPaused(); if(IsPaused()) { if(auto* P=Cast<ACultUlhuPlayerPawn>(PC->GetPawn())) { P->RoutePlayerInput(ECultPlayerInput::Heavy,false); P->RoutePlayerInput(ECultPlayerInput::Interact,false); } FInputModeGameAndUI Input; Input.SetHideCursorDuringCapture(false); PC->SetInputMode(Input); } else PC->SetInputMode(FInputModeGameOnly()); }
+ if(auto* PC=GetWorld()->GetFirstPlayerController()) {
+  PC->bShowMouseCursor=IsPaused();
+  if(IsPaused()) {
+   if(auto* P=Cast<ACultUlhuPlayerPawn>(PC->GetPawn())) P->CancelPendingInput();
+   FInputModeGameAndUI Input;
+   Input.SetHideCursorDuringCapture(false);
+   PC->SetInputMode(Input);
+  } else {
+   FInputModeGameOnly Input;
+   Input.SetConsumeCaptureMouseDown(false);
+   PC->SetInputMode(Input);
+  }
+ }
 }
 void ACultMatchDirector::Rematch() {
  if(!State_||!IsOver()) return; if(!HasAuthority()) { if(auto* P=Cast<ACultUlhuPlayerPawn>(UGameplayStatics::GetPlayerPawn(this,0))) P->Notify(TEXT("Only the host can restart the room.")); return; }

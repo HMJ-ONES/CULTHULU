@@ -61,7 +61,7 @@ static void testCatalogParses() {
     static const char* kinds[] = {"aoe_damage", "fear_aura", "summon",
                                   "buff",       "projectile", "heal",
                                   "shield",     "debuff",     "dash",
-                                  "pull",       "stun"};
+                                  "pull",       "stun",       "chaos_shield"};
     for (const char* k : kinds) {
         const FxPreset* p = r.library.find(k);
         if (!p) std::cout << "  MISSING preset for effect kind '" << k

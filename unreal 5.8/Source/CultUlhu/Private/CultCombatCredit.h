@@ -14,4 +14,12 @@ inline ACultUlhuPlayerPawn* Hero(AActor* Source) {
  }
  return nullptr;
 }
+
+// Barrier integrity is separate from health, hit markers and elimination credit.
+inline void BarrierContact(AActor* Source,AActor* Defender,bool Broken) {
+ auto* Attacker=Hero(Source);
+ auto* Guard=Hero(Defender);
+ if(Attacker) Attacker->RecordBarrierContact(false,Broken);
+ if(Guard&&Guard!=Attacker) Guard->RecordBarrierContact(true,Broken);
+}
 }

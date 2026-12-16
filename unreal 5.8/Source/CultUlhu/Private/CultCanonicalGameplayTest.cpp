@@ -66,7 +66,14 @@ bool FCultCanonicalGameplayTest::RunTest(const FString& Parameters)
  TestTrue(TEXT("Tentacle Slam warning does not damage a structure instantly"),Building->GetHealth()==Hp);
  Player->AbilityF(); TestTrue(TEXT("Nightmare Veil casts at the aim point"),Player->GetLastEffectLocation().Equals(Point,1));
  int Before=0; for(TActorIterator<ACultPopulation> It(W);It;++It) if(It->GetFaction()==0) ++Before;
- Player->RoutePlayerInput(ECultPlayerInput::R,true); int After=0; for(TActorIterator<ACultPopulation> It(W);It;++It) if(It->GetFaction()==0) ++After;
+ Player->RoutePlayerInput(ECultPlayerInput::R,true);
+ TestEqual(TEXT("R starts the summon preview"),Player->CastAreaPreview().Slot,2);
+ Player->RoutePlayerInput(ECultPlayerInput::R,false,true);
+ Player->RoutePlayerInput(ECultPlayerInput::R,false);
+ TestEqual(TEXT("Cancel and duplicate release leave no preview"),Player->CastAreaPreview().Slot,INDEX_NONE);
+ Player->RoutePlayerInput(ECultPlayerInput::R,true);
+ TestEqual(TEXT("A fresh press after cancel can preview again"),Player->CastAreaPreview().Slot,2);
+ int After=0; for(TActorIterator<ACultPopulation> It(W);It;++It) if(It->GetFaction()==0) ++After;
  TestEqual(TEXT("The summon preview does not create units"),After,Before);
  const float BuildingHp=Building->GetHealth(); Player->AbilityQ(); TestEqual(TEXT("Original cooldown blocks an immediate repeat cast"),Building->GetHealth(),BuildingHp);
  Building->Destroy();

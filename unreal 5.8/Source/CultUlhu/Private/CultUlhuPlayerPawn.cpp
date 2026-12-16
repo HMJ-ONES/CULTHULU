@@ -9,7 +9,6 @@ CSV_DECLARE_CATEGORY_EXTERN(CultRuntime);
 #include "CultMatchDirector.h"
 #include "CultMatchUnit.h"
 #include "Camera/PlayerCameraManager.h"
-#include "CultCombatAudio.h"
 #include "CultCombatCredit.h"
 #include "CultVesselSurface.h"
 #include "CultCharacterModel.h"
@@ -40,6 +39,7 @@ CSV_DECLARE_CATEGORY_EXTERN(CultRuntime);
 #include "CultUlhuGameInstance.h"
 #include "CultPopulation.h"
 #include "CultKitRuntime.h"
+#include "GameFramework/GameStateBase.h"
 #include "CultPlayHUD.h"
 #include "CultLivingLandscape.h"
 #include "CultMovementTuning.h"
@@ -294,7 +294,13 @@ void ACultUlhuPlayerPawn::SetupPlayerInputComponent(UInputComponent* IC)
 	IC->BindAxisKey(EKeys::MouseX, this, &ACultUlhuPlayerPawn::LookYaw);
 	IC->BindAxisKey(EKeys::MouseY, this, &ACultUlhuPlayerPawn::LookPitch);
 }
-void ACultUlhuPlayerPawn::RoutePlayerInput(ECultPlayerInput Action,bool Down) {
+void ACultUlhuPlayerPawn::RoutePlayerInput(ECultPlayerInput Action,bool Down,bool Canceled) {
+ // Cancellation ends only the matching preview. Normal release cleanup still runs.
+ if(Canceled&&!Down) {
+  if(Action>=ECultPlayerInput::Q&&Action<=ECultPlayerInput::R) {
+   if(CastPreviewSlot_==int32(Action)-int32(ECultPlayerInput::Q)) CastPreviewSlot_=INDEX_NONE;
+  } else if(Action==ECultPlayerInput::Heavy&&CastPreviewSlot_==3) CastPreviewSlot_=INDEX_NONE;
+ }
  if(auto* G=Cast<UCultUlhuGameInstance>(GetGameInstance())) if(G->FreeRoamMenuOpen&&IsLocallyControlled()) return;
  const int32 Index=static_cast<int32>(Action);
  if(Index<0||Index>=static_cast<int32>(ECultPlayerInput::Count)||InputHeld_[Index]==Down) return;
@@ -304,6 +310,9 @@ void ACultUlhuPlayerPawn::RoutePlayerInput(ECultPlayerInput Action,bool Down) {
  if(Action==ECultPlayerInput::Primary) if(auto* PC=Cast<APlayerController>(GetController())) if(PC->IsLocalController()) if(auto* HUD=Cast<ACultPlayHUD>(PC->GetHUD())) if(HUD->FaithVisible()||HUD->RegionMapVisible()||PC->IsInputKeyDown(EKeys::LeftAlt)) {
   InputHeld_[Index]=Down; if(Down) HUD->CommandClick(); else HUD->CommandRelease(); return;
  }
+ // Keep result and cursor clicks above available while the vessel is dead.
+ if(bMatchDead_&&(Action<=ECultPlayerInput::Interact||Action==ECultPlayerInput::Taunt)) return;
+ if(Down&&IsIncapacitated()&&(Action<=ECultPlayerInput::R||Action==ECultPlayerInput::Taunt)) return;
  if(Action>=ECultPlayerInput::Q&&Action<=ECultPlayerInput::R) {
   InputHeld_[Index]=Down;
   UseAbility(Index-static_cast<int32>(ECultPlayerInput::Q),Down);
@@ -408,6 +417,37 @@ void ACultUlhuPlayerPawn::ReturnToMenu()
 		{ if(GI->SelectedMode==ECultPlayMode::FreeRoam) GI->ToggleFreeRoamMenu(); else GI->ReturnToMenu(); }
 }
 
+bool ACultUlhuPlayerPawn::MeleePrimary() const
+{
+ return !Kit_||!Kit_->Primary.Ranged();
+}
+
+float ACultUlhuPlayerPawn::PrimaryRecoveryDuration() const
+{
+ const auto& Primary=Kit_?Kit_->Primary:CultPrimary::FProfile{};
+ const float Swing=CultAttackMotion::MeleeWindup+CultAttackMotion::MeleeActive+CultAttackMotion::MeleeFollowThrough;
+ return Primary.Ranged()?Primary.Recovery:FMath::Max(Primary.Recovery,Swing);
+}
+
+void ACultUlhuPlayerPawn::BeginPrimaryRecovery()
+{
+ // Buffered input commits here only when the attack actually starts.
+ if(auto* Match=ACultMatchDirector::Find(GetWorld())) Match->OnAction(this);
+ SmashCooldown_=PrimaryRecoveryDuration();
+ if(!IsLocallyControlled()&&!IsBot()&&GetNetMode()!=NM_Standalone) {
+  PrimaryReadyAt_=GetWorld()->GetTimeSeconds()+SmashCooldown_;
+  ForceNetUpdate();
+ }
+}
+
+float ACultUlhuPlayerPawn::MeleeRecovery() const
+{
+ if(HasAuthority()) return SmashCooldown_;
+ // Cosmetic only. A late update shows the remaining interval, never a replay.
+ const auto* State=GetWorld()->GetGameState();
+ return State&&!bMatchDead_?FMath::Clamp(PrimaryReadyAt_-float(State->GetServerWorldTimeSeconds()),0.f,PrimaryRecoveryDuration()):0.f;
+}
+
 void ACultUlhuPlayerPawn::Smash()
 {
  if(!HasAuthority()) return;
@@ -415,19 +455,26 @@ void ACultUlhuPlayerPawn::Smash()
   if(M->IsOver()||(M->IsPaused()&&IsLocallyControlled())) { M->ClickResult(); return; }
   if(!M->CanAct(this)) return;
   if(auto* PC=Cast<APlayerController>(GetController())) if(PC->IsInputKeyDown(EKeys::LeftAlt)) { if(auto* HUD=Cast<ACultPlayHUD>(PC->GetHUD())) { if(HUD->FaithVisible()) HUD->CommandClick(); else M->Ping(this); } return; }
-  M->OnAction(this);
  }
  if(auto* PC=Cast<APlayerController>(GetController())) if(auto* HUD=Cast<ACultPlayHUD>(PC->GetHUD())) if(HUD->FaithVisible()||HUD->RegionMapVisible()||PC->IsInputKeyDown(EKeys::LeftAlt)) { HUD->CommandClick(); return; }
- if(Kit_ && Kit_->LeftClick()) return;
-	if(Control_.Stun || Control_.Fear || Control_.Stop) return;
+ if(Control_.Stun||Control_.Fear) return;
+ if(Kit_&&Kit_->LeftClick()) {
+  if(auto* Match=ACultMatchDirector::Find(GetWorld())) Match->OnAction(this);
+  return;
+ }
+ if(Control_.Stop) return;
  const auto Primary=Kit_?Kit_->Primary:CultPrimary::FProfile{};
  if(Primary.Ranged()) {
   if(IsDashing()) return;
-  if(SmashCooldown_<=0&&Kit_->LaunchPrimary()) SmashCooldown_=Primary.Recovery;
+  if(SmashCooldown_<=0&&Kit_->LaunchPrimary()) BeginPrimaryRecovery();
   return;
  }
- if (SmashCooldown_ > 0.0f || IsSwinging()) { if(!IsBot()&&SmashCooldown_<=.18f) MeleeBuffer_=.18f; return; }
- MeleeBuffer_=0; SmashCooldown_=FMath::Max(Primary.Recovery,CultAttackMotion::MeleeWindup+CultAttackMotion::MeleeActive+CultAttackMotion::MeleeFollowThrough);
+ if(SmashCooldown_>0||IsSwinging()) {
+  if(!IsBot()&&SmashCooldown_<=MeleeBufferWindow) MeleeBuffer_=MeleeBufferWindow;
+  return;
+ }
+ MeleeBuffer_=0;
+ BeginPrimaryRecovery();
  const float ComboMult=Kit_?Kit_->BeginMelee():1.f;
 
  StartMelee(Primary.Damage*9.f*ComboMult);
@@ -445,7 +492,9 @@ float ACultUlhuPlayerPawn::GetHealth() const { return Kit_&&HasAuthority()?Kit_-
 void ACultUlhuPlayerPawn::SetSprinting(bool bSprint)
 {
 	const float Speed=DashTime_>0?DashSpeed_:WalkSpeed_*(bSprint?CultMovement::SprintRatio:1.f);
-	GetCharacterMovement()->MaxWalkSpeed = Speed * (Control_.Stop?0.f:Control_.Speed);
+	const float Factor=Control_.Stop?0.f:Control_.Speed;
+ GetCharacterMovement()->MaxWalkSpeed=Speed*Factor;
+ GetCharacterMovement()->MaxWalkSpeedCrouched=WalkSpeed_*.56f*Factor;
 }
 
 UCapsuleComponent* ACultUlhuPlayerPawn::CombatCapsule() const
@@ -549,7 +598,11 @@ void ACultUlhuPlayerPawn::UseAbility(int Slot,bool Held)
   if(Kit_->Cooldown(Slot)>0) return;
   if(Held) { CastPreviewSlot_=Slot; return; }
   const auto Area=Kit_->CastArea(Slot);
-  if(Area.Slot!=INDEX_NONE&&!Area.Valid) { Notify(Area.OutOfRange?TEXT("Target out of range"):TEXT("Aim at a surface")); return; }
+  // A moving pawn can clear the preview before the server processes release.
+  if(Area.Slot!=INDEX_NONE&&!Area.Valid&&(!Area.ShellBlocked||HasAuthority())) {
+   Notify(Area.ShellBlocked?TEXT("Shell needs clear ground ahead."):Area.OutOfRange?TEXT("Target out of range"):TEXT("Aim at a surface"));
+   return;
+  }
   if(!HasAuthority()) {
    const auto Aim=CameraAim();
    ServerCombatInput(uint8(ECultPlayerInput::Q)+Slot,false,Aim.TraceStart,(Aim.ImpactPoint-Aim.TraceStart).GetSafeNormal());
@@ -593,10 +646,18 @@ void ACultUlhuPlayerPawn::ReceiveDamage(float Amount,AActor* Source)
  if(Actual>0) {
   if(auto* Attacker=CultCombatCredit::Hero(Source)) Attacker->MarkCombat();
   const bool PlayHurtCue=HurtFeedbackTime_<=.23f;
-  HurtFeedbackTime_=.32f; bIncomingDirection_=IsValid(Source); if(bIncomingDirection_) IncomingOrigin_=Source->GetActorLocation();
+  const bool Directional=IsValid(Source);
+  const FVector Origin=Directional?Source->GetActorLocation():FVector::ZeroVector;
+  if(!IsBot()&&(IsLocallyControlled()||GetNetMode()==NM_Standalone)) {
+   ClientCombatHurt_Implementation(Origin,Directional);
+  } else {
+   // Keep physical source direction and Bokrug's reaction gate on authority.
+   HurtFeedbackTime_=.32f;
+   bIncomingDirection_=Directional;
+   IncomingOrigin_=Origin;
+   if(!IsBot()&&GetController()) ClientCombatHurt(Origin,Directional);
+  }
   if(auto* Attacker=CultCombatCredit::Hero(Source)) Attacker->RecordCombatHit(this,GetActorLocation(),Actual,Health_<=0);
-  AddCameraKick(.2f);
-  if(!IsBot()&&PlayHurtCue) PlayCultCombatCue(GetWorld(),ECultCombatCue::Hurt,.32f);
   if(PlayHurtCue&&Health_>0&&CharacterId_==TEXT("bokrug")) MulticastMotionCue(3,.27f);
  }
  if(Health_<=0) {
@@ -674,6 +735,13 @@ void ACultUlhuPlayerPawn::TryJump() {
 }
 void ACultUlhuPlayerPawn::ToggleStats() { bStats_=!bStats_; }
 
+void ACultUlhuPlayerPawn::OnRep_OwnerControl()
+{
+ OwnerControl_.Apply(Control_);
+ if(Control_.Stop||Control_.Fear||Control_.Stun) MeleeBuffer_=0;
+ if(Control_.Fear||Control_.Stun) CastPreviewSlot_=INDEX_NONE;
+}
+
 void ACultUlhuPlayerPawn::Tick(float DeltaSeconds)
 {
  CSV_SCOPED_TIMING_STAT(CultRuntime, HeroTick);
@@ -693,14 +761,20 @@ void ACultUlhuPlayerPawn::Tick(float DeltaSeconds)
   TorsoCollision_->SetRelativeLocation(FVector(0,0,bIsCrouched?21.f:37.f));
  }
  if(GetNetMode()!=NM_DedicatedServer||!VesselArms_.IsEmpty()) UpdateVesselMotion(DeltaSeconds);
+ // Feedback expires even while dead or locked out. Buffered input never runs here.
+ TickCombatFeedback(DeltaSeconds);
  if(bMatchDead_) { if(Kit_) Kit_->AdvanceCooldowns(DeltaSeconds); return; }
- Control_.Tick(DeltaSeconds); NoticeTime_=FMath::Max(0.f,NoticeTime_-DeltaSeconds);
- DashCooldown_=FMath::Max(0.f,DashCooldown_-DeltaSeconds); EvadeTime_=FMath::Max(0.f,EvadeTime_-DeltaSeconds); SwingTime_=FMath::Max(0.f,SwingTime_-DeltaSeconds); HitConfirmTime_=FMath::Max(0.f,HitConfirmTime_-DeltaSeconds);
+ if(HasAuthority()) {
+  Control_.Tick(DeltaSeconds);
+  if(!IsBot()&&!IsLocallyControlled()&&OwnerControl_.Capture(Control_)) ForceNetUpdate();
+ }
+ NoticeTime_=FMath::Max(0.f,NoticeTime_-DeltaSeconds);
+ DashCooldown_=FMath::Max(0.f,DashCooldown_-DeltaSeconds); EvadeTime_=FMath::Max(0.f,EvadeTime_-DeltaSeconds); SwingTime_=FMath::Max(0.f,SwingTime_-DeltaSeconds);
  if(IsBot()) GetCharacterMovement()->bRunPhysicsWithNoController=true;
  if(DashTime_>0) { DashTime_=FMath::Max(0.f,DashTime_-DeltaSeconds); if(Control_.Stop) { GetCharacterMovement()->RemoveRootMotionSource(TEXT("CultDash")); DashTime_=0; } }
  if(Control_.Stop) GetCharacterMovement()->StopMovementImmediately();
  if(Control_.Stop||Control_.Stun||Control_.Fear) GetCharacterMovement()->RemoveRootMotionSource(TEXT("CultMeleeStep"));
- if(Control_.Stun||Control_.Fear) for(TActorIterator<ACultSkillAttack> It(GetWorld());It;++It) if(It->GetOwner()==this&&It->Shape==ACultSkillAttack::EShape::Sweep) It->Destroy();
+ if(HasAuthority()&&(Control_.Stun||Control_.Fear)) for(TActorIterator<ACultSkillAttack> It(GetWorld());It;++It) if(It->GetOwner()==this&&It->Shape==ACultSkillAttack::EShape::Sweep) It->Destroy();
 
  if(Kit_) {
   if(HasAuthority()) { Kit_->Tick(DeltaSeconds); Health_=Kit_->Hp(); }
@@ -708,14 +782,21 @@ void ACultUlhuPlayerPawn::Tick(float DeltaSeconds)
  }
  UpdateRecovery(DeltaSeconds);
  if(auto* M=ACultMatchDirector::Find(GetWorld());M&&!M->CanAct(this)) {
+  MeleeBuffer_=0;
+  ProcessShift(false,FVector::ZeroVector,0.f,false);
+  if(NetworkSprinting_&&!HasAuthority()&&IsLocallyControlled()) ServerSprint(false);
+  NetworkSprinting_=false;
+  SetSprinting(false);
   UpdateFlight(false,false,DeltaSeconds);
   GetCharacterMovement()->StopMovementImmediately();
   return;
  }
  if(HasAuthority()&&!IsBot()&&!IsLocallyControlled()&&GetNetMode()!=NM_Standalone) {
   const bool Space=InputHeld_[static_cast<int32>(ECultPlayerInput::Jump)];
-  UpdateFlight(Space,NetworkSprinting_,DeltaSeconds);
-  if(!GetCharacterMovement()->IsFlying()) SetSprinting(Kit_?Kit_->Sprint(NetworkSprinting_&&!DashTime_,DeltaSeconds):false);
+  // Control can arrive on the host before the owner's sprint release.
+  const bool Boost=NetworkSprinting_&&!Control_.Stop&&!IsIncapacitated();
+  UpdateFlight(Space,Boost,DeltaSeconds);
+  if(!GetCharacterMovement()->IsFlying()) SetSprinting(Kit_?Kit_->Sprint(Boost&&!DashTime_,DeltaSeconds):false);
   GroundCheckTime_-=DeltaSeconds; if(GroundCheckTime_<=0) { GroundCheckTime_=.05f; GuardTerrainBoundary(); }
  }
  SmashCooldown_=FMath::Max(0.f,SmashCooldown_-DeltaSeconds);
@@ -727,7 +808,7 @@ void ACultUlhuPlayerPawn::Tick(float DeltaSeconds)
   if(InputHeld_[static_cast<int32>(ECultPlayerInput::Primary)]&&!PC->IsInputKeyDown(EKeys::LeftMouseButton)) RoutePlayerInput(ECultPlayerInput::Primary,false);
  }
  if(!HasAuthority()&&IsLocallyControlled()&&Kit_&&!Kit_->HasAimedSecondary()&&InputHeld_[static_cast<int32>(ECultPlayerInput::Heavy)]&&GetWorld()->GetTimeSeconds()-NetworkAimAt_>.1f) {
-  NetworkAimAt_=GetWorld()->GetTimeSeconds(); const auto Aim=CameraAim(); const FVector Origin=Camera_->GetComponentLocation(); ServerCombatInput(uint8(ECultPlayerInput::Heavy),true,Origin,(Aim.ImpactPoint-Origin).GetSafeNormal());
+  NetworkAimAt_=GetWorld()->GetTimeSeconds(); const auto Aim=CameraAim(); const FVector Origin=Camera_->GetComponentLocation(); ServerCombatInput(HeldAimUpdate,true,Origin,(Aim.ImpactPoint-Origin).GetSafeNormal());
  }
 	if (!PC || !PC->IsLocalController()) return;
 

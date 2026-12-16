@@ -3,6 +3,7 @@
 #include "CultSkillAttack.h"
 #include "CultCanvasLabel.h"
 #include "CultHUDProjection.h"
+#include "CultThreatLabels.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/PlayerCameraManager.h"
@@ -51,35 +52,52 @@ void DrawCultCombatFeel(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C)
    HUD->DrawRect(Blue,X-24*S,Y+26*S,48*S*Progress,2*S);
   }
  }
- const float Recovery=FMath::Clamp(P->MeleeRecovery()/.62f,0.f,1.f);
- if(Recovery>0) HUD->DrawRect(FLinearColor(.02f,.05f,.09f,.8f),X-45*S,C->SizeY-104*S,90*S,3*S);
- if(Recovery>0) HUD->DrawRect(FLinearColor(.55f,.65f,.7f),X-45*S,C->SizeY-104*S,90*S*(1.f-Recovery),3*S);
+ const float Remaining=P->MeleeRecovery();
+ if(Remaining>0&&!P->MatchDead()) {
+  const float Duration=FMath::Max(.01f,P->PrimaryRecoveryDuration());
+  const float Progress=1.f-FMath::Clamp(Remaining/Duration,0.f,1.f);
+  const float Left=X-45*S,Top=C->SizeY-104*S,Width=90*S;
+  const float Window=ACultUlhuPlayerPawn::MeleeBufferWindow;
+  const bool Melee=!PC->bShowMouseCursor&&P->MeleePrimary()&&!P->IsIncapacitated()&&!P->ControlState().Stop&&!P->IsRmbHeld();
+  HUD->DrawRect(FLinearColor(.02f,.05f,.09f,.8f),Left,Top,Width,3*S);
+  HUD->DrawRect(Melee&&Remaining<=Window?Blue:FLinearColor(.55f,.65f,.7f),Left,Top,Width*Progress,3*S);
+  if(Melee) HUD->DrawRect(Blue,Left+Width*(1.f-Window/Duration),Top-S,S,5*S);
+ }
 
  // World geometry shows the real volume. Keep only two small timed labels here.
- TArray<ACultSkillAttack*> Threats;
+ using CultThreatLabels::FAnchor;
+ struct FThreat { ACultSkillAttack* Attack; FAnchor Anchor; int Priority; };
+ TArray<FThreat,TInlineAllocator<8>> Threats;
+ const float Top=100*S,Bottom=FMath::Min(C->SizeY-180*S,HUD->CombatContentTop()-12*S);
  for(TActorIterator<ACultSkillAttack> It(P->GetWorld());It;++It) {
   if(!It->IsWindingUp()||!ACultSkillAttack::Alive(It->GetOwner())) continue;
   if(It->Shape==ACultSkillAttack::EShape::Bolt||It->Shape==ACultSkillAttack::EShape::Beam) continue;
-  if(It->Shape==ACultSkillAttack::EShape::Sweep&&!ACultSkillAttack::Enemy(P,It->GetOwner())) continue;
-  if(FVector::Dist2D(It->GetActorLocation(),P->GetActorLocation())>It->Reach+P->GetSimpleCollisionRadius()+4000) continue;
-  if(!ACultSkillAttack::Clear(P->GetWorld(),PC->PlayerCameraManager->GetCameraLocation(),It->GetActorLocation(),P,It->GetOwner())) continue;
-  Threats.Add(*It);
+  const bool Enemy=ACultSkillAttack::Enemy(P,It->GetOwner());
+  if(It->Shape==ACultSkillAttack::EShape::Sweep&&!Enemy) continue;
+  const float Edge=FVector::Dist2D(It->GetActorLocation(),P->GetActorLocation())-It->Reach-P->GetSimpleCollisionRadius();
+  if(Edge>4000) continue;
+  FVector2D Screen;
+  if(!CultHUDProjection::Project(C,It->GetActorLocation()+FVector(0,0,120),Screen)||Screen.X<70*S||Screen.X>C->SizeX-120*S) continue;
+  Threats.Add(FThreat{*It,{float(Screen.X),float(Screen.Y)},CultThreatLabels::Priority(Enemy,Edge<500)});
  }
- Threats.Sort([P](const ACultSkillAttack& A,const ACultSkillAttack& B){
-  const bool CloseA=ACultSkillAttack::Enemy(P,A.GetOwner())&&FVector::Dist2D(A.GetActorLocation(),P->GetActorLocation())<A.Reach+P->GetSimpleCollisionRadius()+500;
-  const bool CloseB=ACultSkillAttack::Enemy(P,B.GetOwner())&&FVector::Dist2D(B.GetActorLocation(),P->GetActorLocation())<B.Reach+P->GetSimpleCollisionRadius()+500;
-  return CloseA!=CloseB?CloseA:A.TimeUntilActive()<B.TimeUntilActive();
+ Threats.Sort([](const FThreat& A,const FThreat& B){
+  if(A.Priority!=B.Priority) return A.Priority<B.Priority;
+  return A.Attack->TimeUntilActive()<B.Attack->TimeUntilActive();
  });
  int Drawn=0;
- for(auto* A:Threats) {
-  FVector2D Label;
-  if(!CultHUDProjection::Project(C,A->GetActorLocation()+FVector(0,0,120),Label)||Label.X<70*S||Label.X>C->SizeX-120*S||Label.Y<100*S||Label.Y>C->SizeY-180*S) continue;
-  if(Label.Y+4*S>HUD->CombatContentTop()-8*S) continue;
-  if(++Drawn>2) break;
-  const bool Enemy=ACultSkillAttack::Enemy(P,A->GetOwner());
+ FAnchor First{};
+ for(const auto& Threat:Threats) {
+  if(Drawn==2) break;
+  auto Label=Threat.Anchor;
+  if(!CultThreatLabels::Place(Label,Drawn?&First:nullptr,S,Top,Bottom)) continue;
+  auto* A=Threat.Attack;
+  if(!ACultSkillAttack::Clear(P->GetWorld(),PC->PlayerCameraManager->GetCameraLocation(),A->GetActorLocation(),P,A->GetOwner())) continue;
+  if(!Drawn) First=Label;
+  ++Drawn;
+  const bool Enemy=Threat.Priority<2;
   const float Progress=A->WindupProgress(); auto Color=Enemy?Coral:Blue; Color.A=.55f+Progress*.45f;
   const TCHAR* Kind=A->Shape==ACultSkillAttack::EShape::Sweep?TEXT("SWING"):A->Shape==ACultSkillAttack::EShape::Sphere?TEXT("AURA"):A->Shape==ACultSkillAttack::EShape::Cone?TEXT("CONE"):TEXT("IMPACT");
-  CultCanvasLabel(C,FString::Printf(TEXT("%s  %.1fs"),Kind,A->TimeUntilActive()),Color,Label.X-45*S,Label.Y-18*S,12*S);
+  CultCanvasLabel(C,FString::Printf(TEXT("%s  %.1fs"),Kind,FMath::Max(.1f,A->TimeUntilActive())),Color,Label.X-45*S,Label.Y-18*S,12*S);
   HUD->DrawRect(FLinearColor(.015f,.025f,.035f,.85f),Label.X-45*S,Label.Y,90*S,3*S);
   HUD->DrawRect(Color,Label.X-45*S,Label.Y,90*S*Progress,3*S);
  }

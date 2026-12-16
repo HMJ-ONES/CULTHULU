@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <functional>
 #include <unordered_map>
+#include <utility>
 
 namespace cultulhu {
 
@@ -32,16 +33,38 @@ struct CCEffect {
     float slowFactor = 0.5f;    // Slow only: movement multiplier (0.2..1.0)
 };
 
+// Optional per-victim window shared by all attacking effect trackers.
+// The first hard disable runs for its full adjusted duration. Rejected
+// attempts never extend the window. Slows retain their own stacking rules.
+class HardControlRecovery {
+public:
+    static constexpr double escapeSeconds = 0.35;
+    double readyAt() const { return readyAt_; }
+
+    bool accept(double now, float duration) {
+        if (duration <= 0.0f || now < readyAt_) return false;
+        readyAt_ = now + duration + escapeSeconds;
+        return true;
+    }
+
+private:
+    double readyAt_ = 0.0;
+};
+
 // Tracks timed crowd-control effects per entity id. Stun/Root/Fear
 // refresh to the longest remaining duration; stacking Slow multiplies
 // the movement factor down to a 0.2 floor.
 class ActiveEffects {
 public:
     void setVictimBeliefs(std::function<const BeliefSystem*(uint64_t)> resolver) { victimBeliefs_ = std::move(resolver); }
+    // Optional victim policy runs after duration modifiers, before any event.
+    using HardControlGate = std::function<bool(uint64_t, float)>;
+    void setHardControlGate(HardControlGate gate) { hardControlGate_ = std::move(gate); }
+
     // Apply a CC effect. The base duration is scaled by belief modifiers
     // (combat::ccDuration: Magic shortens foe CC). Publishes CCApplied with
     // tag=ccTypeName, amount=final duration, targetId=entityId.
-    void apply(uint64_t entityId, CCType type, float baseDurationSeconds,
+    bool apply(uint64_t entityId, CCType type, float baseDurationSeconds,
                const BeliefSystem& beliefs, EventBus& bus);
 
     // Advance all timers by dt seconds, erasing expired effects.
@@ -60,6 +83,7 @@ public:
 
 private:
     std::function<const BeliefSystem*(uint64_t)> victimBeliefs_;
+    HardControlGate hardControlGate_;
     // entity id -> (cc type index -> effect)
     std::unordered_map<uint64_t, std::unordered_map<int, CCEffect>> fx_;
 

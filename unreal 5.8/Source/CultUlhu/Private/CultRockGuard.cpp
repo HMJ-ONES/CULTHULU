@@ -1,4 +1,5 @@
 #include "CultKitRuntime.h"
+#include "CultCombatCredit.h"
 #include "CultSecondaryProfile.h"
 #include "CultAbilityFX.h"
 #include "CultMovementTuning.h"
@@ -98,9 +99,10 @@ void FCultKitRuntime::TickRock() {
  Owner->PlayAttackMotion(CultAttackMotion::EMove::Lower,.12f,.46f);
 }
 
-void ACultSkillAttack::DamageGuard(float Amount) {
+void ACultSkillAttack::DamageGuard(float Amount,AActor* Source) {
  if(!HasAuthority()||!bRockGuard||IsActorBeingDestroyed()||Amount<=0) return;
  GuardIntegrity-=Amount;
+ if(Source) CultCombatCredit::BarrierContact(Source,GetOwner(),GuardIntegrity<=0);
  if(GuardIntegrity>0) return;
  EmitAbilityFX(uint8(CultAbilityFX::EEvent::Contact),GetActorLocation(),FVector::UpVector,RockExtents.GetMax());
  Destroy();

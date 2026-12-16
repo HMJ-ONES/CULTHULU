@@ -69,13 +69,15 @@ public:
 	UInputMappingContext* MappingContext = nullptr;
 
 	virtual void BeginPlay() override;
+ virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void SetupInputComponent() override;
 
 private:
+ void OnCultActivationChanged(bool Active);
  bool FreeRoamCharacterChosen_=false;
  int CharacterJoinAttempts_=0;
  void OnActionStarted(ECultPlayerInput Input);
- void OnActionCompleted(ECultPlayerInput Input);
+ void OnActionCompleted(ECultPlayerInput Input,bool Canceled);
  void OnMove(const struct FInputActionValue& Value);
  void OnMoveCompleted();
  void OnSprintStarted();

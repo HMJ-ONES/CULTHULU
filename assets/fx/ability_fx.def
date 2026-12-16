@@ -165,6 +165,21 @@ texture = spark
 duration = 1.2
 loop = false
 
+[chaos_shield]
+display_name = Veil Inscription
+emitter = ring
+count = 16
+lifetime = 0.25,0.45
+speed = 0.3,0.8
+spread = 180
+size = 0.35,0.7
+colors = 542c89,b799ff
+additive = true
+gravity = 0.0
+texture = rune
+duration = 0.45
+loop = false
+
 [shield]
 display_name = Warding Carapace
 emitter = sphere

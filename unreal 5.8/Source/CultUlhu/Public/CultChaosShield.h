@@ -16,7 +16,7 @@ public:
  void MakeShell(float ShellHeight);
  // Deferred accepted placement only; no later resnapshot.
  void ConfigureFossilVeil(FVector Ground);
- void Absorb(float Amount);
+ void Absorb(float Amount,AActor* Source=nullptr);
  float Durability() const { return Remaining; }
  static bool FirstHostile(UWorld* World,AActor* Source,FVector Start,FVector End,
   const FCollisionShape& Shape,FQuat Rotation,FHitResult& Hit);

@@ -27,6 +27,24 @@
 #endif
 
 struct FCultCombatFeelTestAccess {
+ static void VerifyOwnerFeedback(FAutomationTestBase* T,ACultUlhuPlayerPawn* P) {
+  const FVector Point=P->GetActorLocation();
+  const float Hp=P->GetHealth();
+  P->TickCombatFeedback(3.f);
+  P->ClientCombatHit_Implementation(nullptr,11,Point,0.f,true);
+  T->TestTrue(TEXT("A zero-damage receipt cannot confirm a kill"),P->ImpactTexts_.IsEmpty()&&P->KillConfirmTime_==0);
+  P->ClientCombatHit_Implementation(nullptr,11,Point,3.f,false);
+  P->ClientCombatHit_Implementation(nullptr,11,Point,2.f,true);
+  P->ClientCombatHit_Implementation(nullptr,12,Point,1.f,false);
+  T->TestTrue(TEXT("Destroyed targets keep independent totals and the lethal receipt"),
+   P->ImpactTexts_.Num()==2&&P->ImpactTexts_[0].Amount==5.f&&P->ImpactTexts_[0].Killed&&P->HitConfirmTime_==.28f);
+  P->ClientCombatHurt_Implementation(Point,true);
+  P->ClientCombatEvade_Implementation();
+  T->TestTrue(TEXT("Owner feedback changes no health"),P->GetHealth()==Hp);
+  P->TickCombatFeedback(3.f);
+  T->TestTrue(TEXT("Cosmetic expiry needs no action tick"),P->ImpactTexts_.IsEmpty()&&
+   P->HitConfirmTime_==0&&P->KillConfirmTime_==0&&P->HurtFeedbackTime_==0&&P->EvadeConfirmTime_==0);
+ }
  static void VerifyHeroCorpse(FAutomationTestBase* T,ACultUlhuPlayerPawn* P) {
   const FVector Before=P->GetActorLocation(),Scale=P->GetActorScale3D();
   auto* Corpse=ACultCorpse::Leave(P); T->TestNotNull(TEXT("Hero death creates a persistent body"),Corpse); if(!Corpse) return;
@@ -106,9 +124,13 @@ public:
   auto* PC=W->GetFirstPlayerController();
   const float Now=W->GetTimeSeconds();
   if(Phase==0) {
+   FCultCombatFeelTestAccess::VerifyOwnerFeedback(Test,P);
    SavedHp=P->GetHealth(); SavedStamina=FCultCombatFeelTestAccess::Stamina(P);
    PC->bShowMouseCursor=false; FCultCombatFeelTestAccess::Ready(P);
    P->Smash(); Test->TestTrue(TEXT("A click starts a committed physical swing"),P->IsSwinging());
+   Test->TestEqual(TEXT("Recovery starts at the full authored primary interval"),P->MeleeRecovery(),P->PrimaryRecoveryDuration());
+   Test->TestTrue(TEXT("Melee recovery covers active swing and follow-through"),P->MeleePrimary()&&
+    P->PrimaryRecoveryDuration()>=CultAttackMotion::MeleeWindup+CultAttackMotion::MeleeActive+CultAttackMotion::MeleeFollowThrough);
    for(TActorIterator<ACultSkillAttack> It(W);It;++It) if(It->GetOwner()==P&&It->Shape==ACultSkillAttack::EShape::Sweep) FirstAngle=It->HalfAngle;
    Test->AddInfo(FString::Printf(TEXT("First physical melee angle %.1f at %.3f frame dt %.3f"),FirstAngle,Now,W->GetDeltaSeconds()));
    At=Now; Phase=1; return false;
@@ -163,6 +185,15 @@ public:
    auto* Civilian=W->SpawnActor<ACultPopulation>(Arena+FVector(800,0,0),FRotator::ZeroRotator,Params);
    ACultSkillAttack::Hurt(Civilian,135,P,Civilian->GetActorLocation());
    Test->TestTrue(TEXT("One-hit civilians report their real one HP"),P->ImpactTexts().Last().Amount==1&&P->ImpactTexts().Last().Killed);
+   FCultCombatFeelTestAccess::Ready(P,.181f); P->Smash();
+   Test->TestFalse(TEXT("Click outside recovery window is ignored"),P->HasBufferedMelee());
+   FCultCombatFeelTestAccess::Ready(P,.18f); P->Smash();
+   Test->TestTrue(TEXT("First instant of recovery window accepts a click"),P->HasBufferedMelee());
+   P->SetControlState(false,false,.5f,P->GetActorLocation(),false,519);
+   Test->TestTrue(TEXT("Slow preserves the queued swing"),P->HasBufferedMelee());
+   P->SetControlState(true,false,0,P->GetActorLocation(),false,519);
+   P->SetControlState(false,false,1,P->GetActorLocation(),false,519);
+   Test->TestFalse(TEXT("Root ending between ticks still cancels the swing"),P->HasBufferedMelee());
    FCultCombatFeelTestAccess::Ready(P,.1f); P->Smash(); P->SetControlState(true,false,0,P->GetActorLocation(),true,519);
    P->Tick(.01f); Test->TestFalse(TEXT("Stun clears queued melee instead of firing it later"),P->HasBufferedMelee());
    P->SetControlState(false,false,1,P->GetActorLocation(),false,519); P->Tick(.01f);

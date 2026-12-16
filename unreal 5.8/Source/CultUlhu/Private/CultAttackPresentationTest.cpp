@@ -3,6 +3,7 @@
 #include "Tests/AutomationEditorCommon.h"
 #include "Tests/AutomationCommon.h"
 #include "CultSkillAttack.h"
+#include "CultFreeRoamSave.h"
 #include "CultMatchUnit.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -27,6 +28,7 @@
 #include "Misc/FileHelper.h"
 
 struct FCultAttackPresentationTestAccess {
+ static bool InitialShapeMatches(ACultSkillAttack* A) { return A->InitialShape==uint8(A->Shape); }
  static FBox Geometry(ACultSkillAttack* A) {
   FBox B(ForceInit); if(auto* S=A->Telegraph->GetProcMeshSection(0)) for(auto& V:S->ProcVertexBuffer) B+=V.Position; return B;
  }
@@ -89,7 +91,12 @@ public:
    Contact->Windup=.5f; Contact->Duration=.3f; int Contacts=0;
    Contact->Hit=[&](AActor* Actor,FVector){ if(Actor==Target) ++Contacts; };
    FCultAttackPresentationTestAccess::Advance(Contact,.2f); Test->TestEqual(TEXT("Warning phase cannot hit an actor"),Contacts,0);
+   Test->TestTrue(TEXT("Ground disk is identified in its initial replication"),FCultAttackPresentationTestAccess::InitialShapeMatches(Contact));
+   TArray<uint8> Warning;
+   CultFreeRoamSave::CaptureBody(Contact,Warning);
    FCultAttackPresentationTestAccess::Advance(Contact,.4f); Test->TestEqual(TEXT("The same committed volume contacts only when active"),Contacts,1);
+   CultFreeRoamSave::ApplyBody(Contact,Warning);
+   Test->TestFalse(TEXT("An old warning sample cannot restart the impact clock"),Contact->IsWindingUp());
    Contact->Destroy(); Target->Destroy();
    auto* Beam=Attack(S::Beam,Friendly,FVector(0,0,41000));
    Test->TestFalse(TEXT("Beam core stays hidden during its charge"),FCultAttackPresentationTestAccess::CoreVisible(Beam));

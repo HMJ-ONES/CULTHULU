@@ -11,7 +11,13 @@ public:
  ACultSkillAttack();
  enum class EShape { Bolt, Sweep, Sphere, GroundDisk, Cone, Beam };
  EShape Shape=EShape::Bolt;
- float Windup=.18f, Duration=.22f, Radius=35, Reach=2000, Speed=2400, HalfAngle=45;
+ // Seed the first rendered frame before the periodic body snapshot arrives.
+ UPROPERTY(Replicated) float Windup=.18f;
+ UPROPERTY(Replicated) float Duration=.22f;
+ UPROPERTY(Replicated) float Radius=35;
+ UPROPERTY(Replicated) float Reach=2000;
+ UPROPERTY(Replicated) float Speed=2400;
+ UPROPERTY(Replicated) float HalfAngle=45;
  FVector PrimaryAim=FVector::ZeroVector;
  // Optional read-only lane metadata, populated only after the normal accepted
  // sweep/cover/once-only gates. Never a second target query or damage path.
@@ -34,10 +40,10 @@ public:
  UPROPERTY(Replicated) FVector RockExtents=FVector::ZeroVector;
  void ReleaseGuard(FVector Aim);
  bool IsGuarding() const { return bRockGuard; }
- void DamageGuard(float Amount);
+ void DamageGuard(float Amount,AActor* Source=nullptr);
  float GuardIntegrity=48.f;
  float ImpactPower=9.f;
- FVector Direction=FVector::ForwardVector;
+ UPROPERTY(Replicated) FVector Direction=FVector::ForwardVector;
  // Only ward shots use a target lock; character and minion bolts remain physical skill shots.
  UPROPERTY(Replicated) TWeakObjectPtr<AActor> WardTarget;
  UPROPERTY(Replicated) bool WardLocked=false;
@@ -61,7 +67,8 @@ public:
  static bool Enemy(AActor* Source,AActor* Other);
  static bool Clear(UWorld* W,FVector From,FVector To,AActor* Source,AActor* Target);
  static bool AreaContact(EShape Kind,FVector Origin,FVector Direction,float Reach,float Radius,float HalfAngle,AActor* Target,FVector& Point);
- static void Hurt(AActor* Target,float Damage,AActor* Source,FVector Point);
+ // Return net health lost across the contact, capped at the original health.
+ static float Hurt(AActor* Target,float Damage,AActor* Source,FVector Point);
 private:
  friend struct FCultSaveAccess;
  friend struct FCultAttackPresentationTestAccess;
@@ -74,7 +81,9 @@ private:
  FVector LaunchVelocity=FVector::ZeroVector;
  UPROPERTY() TObjectPtr<class UBoxComponent> GuardCollision;
  float WardCountdownReceivedAt=0;
- float Age=0,Travel=0;
+ UPROPERTY(Replicated) uint8 InitialShape=0;
+ UPROPERTY(Replicated) float Age=0;
+ float Travel=0;
  float FalloffStart=0;
  UPROPERTY(Replicated) float FadeAt=0;
  UPROPERTY(Replicated) float FadeSeconds=0;
@@ -83,6 +92,7 @@ private:
  bool FirstTick=true;
  bool InstantDeliveryResolved=false;
  bool LimbBlockedByGuard=false;
+ bool SweepContactShown=false;
  FVector Origin,Previous,SweepOffset;
  TSet<TWeakObjectPtr<AActor>> Struck;
  UPROPERTY() class UStaticMeshComponent* Visual=nullptr;

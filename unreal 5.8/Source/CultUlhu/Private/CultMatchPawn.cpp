@@ -9,16 +9,50 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
-void ACultUlhuPlayerPawn::SetMatchDead() {
+void ACultUlhuPlayerPawn::ResetCombatInput() {
  CastPreviewSlot_=INDEX_NONE;
- InputHeld_[static_cast<int32>(ECultPlayerInput::Interact)]=false;
- InputHeld_[static_cast<int32>(ECultPlayerInput::Jump)]=false;
+ MeleeBuffer_=0;
+ bRmbHeld_=false;
+ EnhancedMove_=FVector2D::ZeroVector;
+ EnhancedSprint_=false;
+ ProcessShift(false,FVector::ZeroVector,0.f,false);
+ for(int32 I=int32(ECultPlayerInput::Jump);I<=int32(ECultPlayerInput::Interact);++I) InputHeld_[I]=false;
+ InputHeld_[int32(ECultPlayerInput::Taunt)]=false;
+ StopJumping();
+ NetworkSprinting_=false;
  FlightNeedsRelease_=false;
+}
+
+void ACultUlhuPlayerPawn::CancelPendingInput() {
+ const bool HeldHeavy=bRmbHeld_;
+ const bool HeldInteract=IsHoldingInteract();
+ ResetCombatInput();
+ if(!HasAuthority()) {
+  // A released click can still be buffered on the server. Order cancellation
+  // with the player's existing reliable combat RPCs, even with no keys down.
+  if(IsLocallyControlled()) ServerCancelPendingInput();
+  return;
+ }
+ if(HeldHeavy&&Kit_) Kit_->CancelHeavyHold();
+ if(HeldInteract) if(auto* M=ACultMatchDirector::Find(GetWorld())) M->InterruptRelicClaim(this,false);
+}
+
+void ACultUlhuPlayerPawn::ServerCancelPendingInput_Implementation() {
+ if(!IsBot()&&ACultMatchDirector::IsMatch(GetWorld())) CancelPendingInput();
+}
+
+void ACultUlhuPlayerPawn::SetMatchDead() {
+ ResetCombatInput();
  AttackPlayback_={};
  HeldAttack_={};
  if(HasAuthority()&&IsValid(ActiveRock_)) { ActiveRock_->Destroy(); ActiveRock_=nullptr; }
- PreviousShift_=false; ShiftHeldSeconds_=.18f; ShiftDirection_=FVector::ZeroVector;
- bMatchDead_=true; MeleeBuffer_=SwingTime_=DashTime_=0; bRmbHeld_=false;
+ if(HasAuthority()) {
+  OwnerControl_={};
+  PrimaryReadyAt_=0;
+ }
+ SmashCooldown_=0;
+ Control_=FCultControlProjection();
+ bMatchDead_=true; SwingTime_=DashTime_=0;
  GetCharacterMovement()->RemoveRootMotionSource(TEXT("CultDash")); GetCharacterMovement()->RemoveRootMotionSource(TEXT("CultMeleeStep")); GetCharacterMovement()->DisableMovement();
  SetActorHiddenInGame(true); SetActorEnableCollision(false);
 }
@@ -36,6 +70,7 @@ void ACultUlhuPlayerPawn::RelocateMatch(FVector Feet) {
 void ACultUlhuPlayerPawn::RespawnMatch(FVector Feet) {
  float CDs[3]={}; if(Kit_) for(int I=0;I<3;++I) CDs[I]=Kit_->Cooldown(I);
  delete Kit_; Kit_=new FCultKitRuntime(this); Kit_->Initialize(CharacterId_); for(int I=0;I<3;++I) Kit_->SetCooldown(I,CDs[I]); Health_=Kit_->Hp();
+ OwnerControl_={};
  bMatchDead_=false; Control_=FCultControlProjection(); MeleeBuffer_=SwingTime_=DashTime_=DashCooldown_=SmashCooldown_=0; EvadeTime_=0; bRmbHeld_=false;
  Tags.Remove(TEXT("CorpseRecorded")); SetActorHiddenInGame(false); SetActorEnableCollision(true);
  GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn,ECR_Overlap);

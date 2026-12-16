@@ -1,6 +1,8 @@
 // CULT-ULHU player controller implementation.
 #include "CultUlhuPlayerController.h"
 #include "CultUlhuGameInstance.h"
+#include "CultMatchDirector.h"
+#include "Framework/Application/SlateApplication.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
@@ -11,6 +13,9 @@
 void ACultUlhuPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+ if(IsLocalController()&&FSlateApplication::IsInitialized()) {
+  FSlateApplication::Get().OnApplicationActivationStateChanged().AddUObject(this,&ACultUlhuPlayerController::OnCultActivationChanged);
+ }
  if(IsLocalController()&&GetNetMode()==NM_Client) if(auto* G=Cast<UCultUlhuGameInstance>(GetGameInstance())) ServerChooseFreeRoamCharacter(G->SelectedCharacterId);
 	if (IsLocalController() && !GetWorld()->GetName().Contains(TEXT("L_MainMenu")))
 	{
@@ -31,6 +36,18 @@ void ACultUlhuPlayerController::BeginPlay()
 	}
 }
 
+void ACultUlhuPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+ if(FSlateApplication::IsInitialized()) FSlateApplication::Get().OnApplicationActivationStateChanged().RemoveAll(this);
+ Super::EndPlay(EndPlayReason);
+}
+
+void ACultUlhuPlayerController::OnCultActivationChanged(bool Active)
+{
+ if(Active||!IsLocalController()||!ACultMatchDirector::IsMatch(GetWorld())) return;
+ if(auto* P=Cast<ACultUlhuPlayerPawn>(GetPawn())) P->CancelPendingInput();
+}
+
 void ACultUlhuPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
@@ -44,8 +61,8 @@ void ACultUlhuPlayerController::SetupInputComponent()
   {CommandMenuAction,ECultPlayerInput::Command}};
  for(const auto& Entry:Actions) if(Entry.Key) {
   EI->BindAction(Entry.Key,ETriggerEvent::Started,this,&ACultUlhuPlayerController::OnActionStarted,Entry.Value);
-  EI->BindAction(Entry.Key,ETriggerEvent::Completed,this,&ACultUlhuPlayerController::OnActionCompleted,Entry.Value);
-  EI->BindAction(Entry.Key,ETriggerEvent::Canceled,this,&ACultUlhuPlayerController::OnActionCompleted,Entry.Value);
+  EI->BindAction(Entry.Key,ETriggerEvent::Completed,this,&ACultUlhuPlayerController::OnActionCompleted,Entry.Value,false);
+  EI->BindAction(Entry.Key,ETriggerEvent::Canceled,this,&ACultUlhuPlayerController::OnActionCompleted,Entry.Value,true);
  }
  if(MoveAction) {
   EI->BindAction(MoveAction,ETriggerEvent::Triggered,this,&ACultUlhuPlayerController::OnMove);
@@ -61,8 +78,8 @@ void ACultUlhuPlayerController::SetupInputComponent()
 void ACultUlhuPlayerController::OnActionStarted(ECultPlayerInput Input) {
  if(auto* P=Cast<ACultUlhuPlayerPawn>(GetPawn())) P->RoutePlayerInput(Input,true);
 }
-void ACultUlhuPlayerController::OnActionCompleted(ECultPlayerInput Input) {
- if(auto* P=Cast<ACultUlhuPlayerPawn>(GetPawn())) P->RoutePlayerInput(Input,false);
+void ACultUlhuPlayerController::OnActionCompleted(ECultPlayerInput Input,bool Canceled) {
+ if(auto* P=Cast<ACultUlhuPlayerPawn>(GetPawn())) P->RoutePlayerInput(Input,false,Canceled);
 }
 void ACultUlhuPlayerController::OnMove(const FInputActionValue& Value) {
  if(auto* P=Cast<ACultUlhuPlayerPawn>(GetPawn())) P->SetEnhancedMove(Value.Get<FVector2D>().GetClampedToMaxSize(1));

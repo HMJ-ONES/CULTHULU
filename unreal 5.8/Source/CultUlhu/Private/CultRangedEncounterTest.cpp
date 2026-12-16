@@ -7,6 +7,10 @@
 #include "CultMatchDirector.h"
 #include "CultSkillAttack.h"
 #include "CultKitRuntime.h"
+#include "CultAutomationPIE.h"
+#include "CultMiGoPolicy.h"
+#include "CultCombatTuning.h"
+#include "CultMovementTuning.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -25,19 +29,19 @@ void RangedKey(APlayerController* PC,FKey Key,EInputEvent Event) {
 }
 }
 class FCultRangedEncounterObservation:public IAutomationLatentCommand {
- FAutomationTestBase* Test; int Phase=0,Case=0; double Began=FPlatformTime::Seconds(); float At=0,CastAt=0,Before=0;
+ ECultPlayMode Mode; FAutomationTestBase* Test; int Phase=0,Case=0; double Began=FPlatformTime::Seconds(); float At=0,CastAt=0,Before=0;
  TWeakObjectPtr<ACultUlhuPlayerPawn> Target,Shooter; TWeakObjectPtr<ACultMatchDirector> Match; TWeakObjectPtr<ACultSkillAttack> Shot; TWeakObjectPtr<AStaticMeshActor> Wall;
  TUniquePtr<FCultKitRuntime> Delivery; TSharedPtr<int> Contacts; TSharedPtr<float> FirstContact; TSharedPtr<FVector> EndPoint; FVector Direction,Velocity,Start; float MaxTurn=0; bool Countered=false;
  FString CSV=TEXT("case,contact_count,damage,cast_vx,cast_vy,direction_x,direction_y,max_direction_change,displacement_cm,first_contact_s\n");
- const TCHAR* Name() const { return Case==0?TEXT("stationary"):Case==1?TEXT("steady_strafe"):Case==2?TEXT("dash_after_release"):Case==3?TEXT("cover_after_release"):TEXT("sprint_strafe"); }
+ const TCHAR* Name() const { return Case==0?TEXT("stationary"):Case==1?TEXT("steady_strafe"):Case==2?TEXT("dash_during_warning"):Case==3?TEXT("cover_during_warning"):TEXT("sprint_reversal"); }
  void ReleaseKeys(UWorld* W) { if(auto* PC=W->GetFirstPlayerController()) for(auto Key:{EKeys::D,EKeys::A,EKeys::LeftShift}) RangedKey(PC,Key,IE_Released); }
 public:
- explicit FCultRangedEncounterObservation(FAutomationTestBase* T):Test(T) {}
+ explicit FCultRangedEncounterObservation(FAutomationTestBase* T,ECultPlayMode InMode):Mode(InMode),Test(T) {}
  bool Update() override {
   if(FPlatformTime::Seconds()-Began>100) { Test->AddError(TEXT("Moving-target encounter timed out")); return true; }
   UWorld* W=nullptr; for(auto& C:GEngine->GetWorldContexts()) if(C.World()&&C.World()->IsGameWorld()) W=C.World(); if(!W) return false;
   if(W->GetName().Contains(TEXT("L_MainMenu"))) {
-   if(Phase==0) { auto* G=Cast<UCultUlhuGameInstance>(W->GetGameInstance()); G->SelectedCharacterId=TEXT("mi_go"); G->OpenCharacterSelect(ECultPlayMode::Dotgoo); G->OpenBeliefSelect(); Phase=1; } return false;
+   if(Phase==0) { auto* G=Cast<UCultUlhuGameInstance>(W->GetGameInstance()); G->SelectedCharacterId=TEXT("mi_go"); G->OpenCharacterSelect(Mode); G->OpenBeliefSelect(); Phase=1; } return false;
   }
   auto* M=ACultMatchDirector::Find(W); if(!M||M->Fighters().Num()!=10||M->Warmup()>0||M->Elapsed()<4) return false;
   const float Now=W->GetTimeSeconds();
@@ -70,7 +74,7 @@ public:
   // the real key polling, stamina, acceleration, capsule and character physics.
   if((Phase==3||Phase==4)&&Case>0) {
    auto* PC=W->GetFirstPlayerController();
-   RangedKey(PC,Case==2&&Countered?EKeys::A:EKeys::D,IE_Pressed);
+   RangedKey(PC,(Case==2||Case==4)&&Countered?EKeys::A:EKeys::D,IE_Pressed);
    if(Case==4) RangedKey(PC,EKeys::LeftShift,IE_Pressed);
   }
   if(Phase==3) {
@@ -80,7 +84,11 @@ public:
    Test->TestTrue(TEXT("Actual source Q casts without bypassing its resource/cooldown path"),Delivery->Cast(0));
    for(TActorIterator<ACultSkillAttack> It(W);It;++It) if(It->GetOwner()==Shooter.Get()) Shot=*It;
    if(!Shot.IsValid()) { Test->AddError(TEXT("Canonical Q created no physical shot")); return true; }
-   Test->TestEqual(TEXT("Needle uses the faster projectile tuning"),Shot->Speed,6480.f); Test->TestEqual(TEXT("Needle remains a narrow shot"),Shot->Radius,17.5f);
+   const float Speed=CultCombatTuning::PlayerProjectileSpeed(4800.f)*CultMovement::ProjectileSpeedMultiplier;
+   Test->TestEqual(TEXT("Needle uses the configured flight speed"),Shot->Speed,Speed);
+   Test->TestEqual(TEXT("Needle warning matches the mode"),Shot->Windup,Mode==ECultPlayMode::Domination?CultMiGo::NeedleWindup:.12f);
+   Test->TestEqual(TEXT("Only Domination enables a wall bank"),Shot->bNeedleBank,Mode==ECultPlayMode::Domination);
+   Test->TestEqual(TEXT("Needle remains a narrow shot"),Shot->Radius,17.5f);
    Direction=Shot->Direction; auto Original=Shot->Hit; auto Count=Contacts; auto ContactTime=FirstContact; const float ShotBegan=Now; auto Victim=Target;
    Shot->Hit=[Original,Count,ContactTime,ShotBegan,Victim](AActor* Hit,FVector Point) { if(Hit==Victim.Get()) { ++*Count; if(*ContactTime<0) *ContactTime=Hit->GetWorld()->GetTimeSeconds()-ShotBegan; } if(Original) Original(Hit,Point); };
    auto Finished=Shot->Finished; auto End=EndPoint; Shot->Finished=[Finished,End](FVector Point) { *End=Point; if(Finished) Finished(Point); };
@@ -89,12 +97,13 @@ public:
   }
   if(Phase==4) {
    if(Shot.IsValid()) MaxTurn=FMath::Max(MaxTurn,float((Shot->Direction-Direction).Size()));
-   if(!Countered&&Now-CastAt>(Case==2?.32f:.24f)&&(Case==2||Case==3)) {
-    Test->TestTrue(TEXT("Counterplay begins after the actual windup has completed"),Shot.IsValid()&&!Shot->IsWindingUp());
+   // React to committed aim. At 30600 cm/s the whole lane takes under 66 ms.
+   if(!Countered&&Case>=2&&Shot.IsValid()&&Shot->WindupProgress()>=.35f) {
+    Test->TestTrue(TEXT("The defender responds during the visible warning"),Shot->IsWindingUp()&&*Contacts==0);
     Countered=true;
-    if(Case==2) {
+    if(Case==2||Case==4) {
      RangedKey(W->GetFirstPlayerController(),EKeys::D,IE_Released); RangedKey(W->GetFirstPlayerController(),EKeys::A,IE_Pressed);
-     Test->TestTrue(TEXT("A real opposing dash can be started after projectile release"),Target->TryDash(FVector(0,-1,0)));
+     if(Case==2) Test->TestTrue(TEXT("A real opposing dash can start during anticipation"),Target->TryDash(FVector(0,-1,0)));
     } else {
      Wall=W->SpawnActor<AStaticMeshActor>(FVector(-1800,0,1500),FRotator::ZeroRotator); auto* Mesh=Wall->GetStaticMeshComponent(); Mesh->SetMobility(EComponentMobility::Movable); Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube"))); Mesh->SetWorldScale3D(FVector(1.2f,70,30)); Mesh->SetCollisionProfileName(TEXT("BlockAll"));
     }
@@ -106,6 +115,7 @@ public:
     Test->TestEqual(FString::Printf(TEXT("%s receives one real canonical projectile contact"),Name()),*Contacts,1);
     Test->TestTrue(TEXT("A real contact produces native competitive damage"),Damage>0);
    } else {
+    Test->TestTrue(TEXT("The counter was actually attempted"),Countered);
     Test->TestEqual(FString::Printf(TEXT("%s avoids physical contact, not just health loss"),Name()),*Contacts,0);
     Test->TestEqual(TEXT("An avoided shot causes no damage"),Damage,0.f);
     if(Case==2) Test->TestTrue(TEXT("Dash evasion has expired by the observation"),!Target->IsEvading());
@@ -134,7 +144,7 @@ public:
     Test->TestTrue(TEXT("Human casts keep the exact explicitly aimed direction"),It->Direction.Equals((ManualPoint-It->GetActorLocation()).GetSafeNormal(),.00001f)); It->Destroy();
    }
    Shooter->GetCharacterMovement()->Velocity=OldVelocity; Target->SetBotAim(nullptr);
-   const auto Directory=FPaths::ProjectSavedDir()/TEXT("Reports"); IFileManager::Get().MakeDirectory(*Directory,true); FFileHelper::SaveStringToFile(CSV,*(Directory/TEXT("MovingTargetEncounters.csv")));
+   const auto Directory=FPaths::ProjectSavedDir()/TEXT("Reports"); IFileManager::Get().MakeDirectory(*Directory,true); FFileHelper::SaveStringToFile(CSV,*(Directory/(Mode==ECultPlayMode::Domination?TEXT("DominationMovingTargets.csv"):TEXT("MovingTargetEncounters.csv"))));
    for(const auto& F:M->Fighters()) if(F.Pawn.IsValid()) { F.Pawn->SetActorEnableCollision(true); F.Pawn->RespawnMatch(M->Base(F.Team)+FVector(F.Team?-2600:2600,0,0)); }
    M->SetActorTickEnabled(true); Delivery.Reset(); return true;
   }
@@ -142,5 +152,17 @@ public:
  }
 };
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCultRangedEncounterTest,"CultUlhu.Menu.RangedEncounters",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
-bool FCultRangedEncounterTest::RunTest(const FString&) { ADD_LATENT_AUTOMATION_COMMAND(FStartPIECommand(false)); ADD_LATENT_AUTOMATION_COMMAND(FCultRangedEncounterObservation(this)); return true; }
+bool FCultRangedEncounterTest::RunTest(const FString&) {
+ ADD_LATENT_AUTOMATION_COMMAND(FCultStartFreshPIE());
+ ADD_LATENT_AUTOMATION_COMMAND(FCultRangedEncounterObservation(this,ECultPlayMode::Dotgoo));
+ ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
+ return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FCultDomRangedEncounterTest,"CultUlhu.Menu.DominationRangedEncounters",EAutomationTestFlags::EditorContext|EAutomationTestFlags::EngineFilter)
+bool FCultDomRangedEncounterTest::RunTest(const FString&) {
+ ADD_LATENT_AUTOMATION_COMMAND(FCultStartFreshPIE());
+ ADD_LATENT_AUTOMATION_COMMAND(FCultRangedEncounterObservation(this,ECultPlayMode::Domination));
+ ADD_LATENT_AUTOMATION_COMMAND(FEndPlayMapCommand());
+ return true;
+}
 #endif

@@ -169,7 +169,7 @@ void ACultTwinAcid::Step() {
   const uint32 ContactId=Contact?A->GetUniqueID():Jet&&HitShield?HitShield->GetUniqueID():0;
   const bool DirectPulse=CultTwinAcidPolicy::Pulse(Clock,JetUntil-4.5f,JetUntil,.5f,ContactId,PulseSlots[0],PulseSamples[0],PulseTargets[0]);
   const bool ImpulsePulse=CultTwinAcidPolicy::Pulse(Clock,JetUntil-4.5f,JetUntil,1.f,ContactId,PulseSlots[1],PulseSamples[1],PulseTargets[1]);
-  if(DirectPulse&&Jet&&HitShield) HitShield->Absorb(1.f);
+  if(DirectPulse&&Jet&&HitShield) HitShield->Absorb(1.f,P);
   if(Contact) {
    if(DirectPulse) ACultSkillAttack::Hurt(A,1.f,P,JetEnd);
    bool Refreshed=false;

@@ -63,7 +63,8 @@ struct ACultMatchDirector::FState {
  CultPracticeTrial::FDrill PracticeTrial;
  double RitualSnapshotAt=-1;
  TArray<FCultMatchElimination> Eliminations;
- int32 PingTeam=0; FVector PingPoint=FVector::ZeroVector; float PingTime=0;
+ // Authority only. Each human receives just their own team's order.
+ FCultTeamRally Rallies[2];
  struct FRelic {
   FVector Point;
   FString Name;
