@@ -269,6 +269,8 @@ static float BurstLife(EEvent Stage,bool Attached,float Windup,ECultCombatCue& C
   case EEvent::Wake: Cue=ECultCombatCue::Wake; return .44f;
   case EEvent::Brine: Cue=ECultCombatCue::Brine; return .61f;
   case EEvent::Undertow: return .38f;
+  case EEvent::Block: return .23f;
+  case EEvent::Shatter: return .42f;
   case EEvent::Remedy: Cue=ECultCombatCue::Remedy; return .61f;
   case EEvent::Renewal: Cue=ECultCombatCue::Renewal; return CultShogg::RenewalDuration;
   case EEvent::Fold: Cue=ECultCombatCue::Rift; return .43f;
@@ -276,6 +278,29 @@ static float BurstLife(EEvent Stage,bool Attached,float Windup,ECultCombatCue& C
   default: return Windup+(Attached?.38f:Stage==EEvent::Arrival?.88f:Stage==EEvent::Recovery?.76f:.68f);
  }
 }
+
+// Leave two places for windups and two more for hero-specific bursts.
+// Recount each spawn so a completed windup immediately gives up its priority.
+struct FBurstBudget {
+ int Total=0,Released=0,Ordinary=0;
+
+ static bool Signature(EEvent Stage) {
+  return Stage>=EEvent::Fold&&Stage!=EEvent::Block;
+ }
+
+ void Observe(EEvent Stage,bool Charging) {
+  ++Total;
+  if(Charging) return;
+  ++Released;
+  if(!Signature(Stage)) ++Ordinary;
+ }
+
+ bool Allows(EEvent Stage,bool Charging) const {
+  if(Total>=24) return false;
+  if(Charging) return true;
+  return Released<22&&(Signature(Stage)||Ordinary<20);
+ }
+};
 }
 
 ACultAbilityFX* ACultAbilityFX::Spawn(UWorld* World,CultAbilityFX::ELook Style,CultAbilityFX::EEvent Stage,
@@ -293,10 +318,20 @@ ACultAbilityFX* ACultAbilityFX::Spawn(UWorld* World,CultAbilityFX::ELook Style,C
   FVector Eye; FRotator View;
   PC->GetPlayerViewPoint(Eye,View);
   const float CullDistance=FMath::Max(15500.f,Size*13.f);
-  if(FVector::DistSquared(Eye,Point)>FMath::Square(CullDistance)) return nullptr;
+  const double DistanceSquared=FVector::DistSquared(Eye,Point);
+  if(DistanceSquared>FMath::Square(CullDistance)) return nullptr;
+  // Audible casts have their own per-world limit, even when filaments are full.
+  if(Cue!=ECultCombatCue::Count) {
+   const float Range=Stage==EEvent::NeedleTurn?3600.f:8500.f;
+   const float Gain=1.f-float(FMath::Sqrt(DistanceSquared))/Range;
+   if(Gain>0) PlayCultCombatCue(World,Cue,.21f*Gain*Gain);
+  }
  }
- int32 Existing=0;
- for(TActorIterator<ACultAbilityFX> It(World);It;++It) if(++Existing>=24) return nullptr;
+ FBurstBudget Budget;
+ for(TActorIterator<ACultAbilityFX> It(World);It;++It) {
+  Budget.Observe(It->Event,It->Age<It->Windup);
+  if(!Budget.Allows(Stage,Elapsed<ChargeTime)) return nullptr;
+ }
 
  auto* Base=FilamentMaterial();
  if(!Base) return nullptr;
@@ -313,19 +348,11 @@ ACultAbilityFX* ACultAbilityFX::Spawn(UWorld* World,CultAbilityFX::ELook Style,C
  FX->Windup=ChargeTime;
  FX->Age=Elapsed;
  FX->Life=Lifetime;
- if(Stage==EEvent::NeedleTurn) FX->TurnDirection=Direction.GetSafeNormal();
+ if(Stage==EEvent::NeedleTurn||Stage==EEvent::Block||Stage==EEvent::Shatter)
+  FX->TurnDirection=Direction.GetSafeNormal();
  if(Stage==EEvent::Renewal) {
   FX->Scale=165.f;
   if(Size>0&&Size<=6000.f) FX->StitchSource=Direction.GetSafeNormal()*Size;
- }
- if(Cue!=ECultCombatCue::Count) {
-  if(auto* PC=World->GetFirstPlayerController()) {
-   FVector Eye; FRotator View;
-   PC->GetPlayerViewPoint(Eye,View);
-   const float Range=Stage==EEvent::NeedleTurn?3600.f:8500.f;
-   const float Gain=1.f-float(FVector::Dist(Eye,Point))/Range;
-   if(Gain>0) PlayCultCombatCue(World,Cue,.21f*Gain*Gain);
-  }
  }
  FX->Material=UMaterialInstanceDynamic::Create(Base,FX);
  FX->Filaments->SetMaterial(0,FX->Material);
@@ -366,6 +393,23 @@ void ACultAbilityFX::Draw() {
    Alpha(Colors.Body,Opacity*.52f),Alpha(Colors.Tip,Opacity),19);
   Burst.Mesh.Arc(FVector::ZeroVector,Right,(Up+Axis*.5).GetSafeNormal(),Radius*.67f,-Phase*3,3.9f-Phase*3,Radius*.019f,
    Alpha(Colors.Tip,Opacity*.7f),Alpha(Colors.Body,Opacity*.35f),13);
+ } else if(Event==EEvent::Block||Event==EEvent::Shatter) {
+  // The impact normal can point straight up on a shell roof.
+  const FVector Normal=TurnDirection.IsNearlyZero()?Axis:TurnDirection;
+  FVector U,V;
+  Normal.FindBestAxisVectors(U,V);
+  const bool Broken=Event==EEvent::Shatter;
+  const FVector Bias=Normal*6.f;
+  for(int32 I=0;I<4;++I) {
+   const float Angle=I*.5f*PI;
+   const FVector Out=U*FMath::Cos(Angle)+V*FMath::Sin(Angle);
+   const FVector Center=Broken?Out*(Scale*.58f*Ease)-FVector::UpVector*(Scale*.34f*Phase*Phase):Bias;
+   const float Span=Broken?.58f*(1.f-.75f*Phase):.72f;
+   Burst.Mesh.Arc(Center,U,V,Broken?Scale*.38f:Radius,Angle-Span,Angle+Span,Scale*.024f,
+    Alpha(Colors.Tip,Opacity),Alpha(Colors.Body,Opacity*.8f),6);
+   if(!Broken) Burst.Mesh.Ribbon(Bias+Out*(Radius*.8f),Bias+Out*(Radius*.47f),
+    Scale*.03f,Scale*.008f,Alpha(Colors.Tip,Opacity),Alpha(Colors.Body,Opacity*.45f));
+  }
  } else if(Event==EEvent::NeedleTurn) {
   // A short fork opens at the wall along the actual outgoing 3D heading.
   // It marks the turn only, with no contact ring or predicted target.

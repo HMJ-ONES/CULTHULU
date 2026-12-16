@@ -104,7 +104,7 @@ void ACultUlhuPlayerPawn::ClientBarrierContact_Implementation(bool Defending,boo
  bBarrierBroken_=Broken;
  bDefendingBarrier_=Defending;
  BarrierCueTime_=Broken?.65f:.35f;
- PlayCultCombatCue(GetWorld(),ECultCombatCue::Barrier,Broken?.28f:.16f);
+ PlayCultCombatCue(GetWorld(),Broken?ECultCombatCue::Shatter:ECultCombatCue::Barrier,Broken?.28f:.16f);
 }
 
 void ACultUlhuPlayerPawn::TickCombatFeedback(float Dt)

@@ -13,6 +13,7 @@ constexpr int Rate=22050;
 static void Render(ECultCombatCue Kind,TArray<int16>& Samples)
 {
  const bool Whoosh=Kind==ECultCombatCue::Dash||Kind==ECultCombatCue::Evade;
+ const bool Shatter=Kind==ECultCombatCue::Shatter;
  const bool Barrier=Kind==ECultCombatCue::Barrier;
  const bool Cannon=Kind==ECultCombatCue::GateCannon;
  const bool Rift=Kind==ECultCombatCue::Rift;
@@ -23,7 +24,7 @@ static void Render(ECultCombatCue Kind,TArray<int16>& Samples)
  const bool Brine=Kind==ECultCombatCue::Brine;
  const bool Wake=Kind==ECultCombatCue::Wake;
  const bool Brood=Kind==ECultCombatCue::BroodSurge;
- const float Duration=Brood?.26f:Wake?.29f:Brine?.32f:Remedy?.23f:Turn?.095f:Renewal?.28f:Nightmare?.32f:Rift?.21f:Cannon?.24f:Whoosh?.13f:Kind==ECultCombatCue::Kill?.16f:.085f;
+ const float Duration=Shatter?.22f:Brood?.26f:Wake?.29f:Brine?.32f:Remedy?.23f:Turn?.095f:Renewal?.28f:Nightmare?.32f:Rift?.21f:Cannon?.24f:Whoosh?.13f:Kind==ECultCombatCue::Kill?.16f:.085f;
  const int Count=FMath::RoundToInt(Duration*Rate);
  Samples.SetNumUninitialized(Count);
  FRandomStream Noise(9247); float Phase=0,Filtered=0;
@@ -31,7 +32,7 @@ static void Render(ECultCombatCue Kind,TArray<int16>& Samples)
   const float T=float(I)/Rate,Progress=T/Duration;
   const float Envelope=FMath::Min(1.f,T/.003f)*FMath::Pow(1.f-Progress,2.f);
   Filtered=FMath::Lerp(Filtered,Noise.FRandRange(-1.f,1.f),Whoosh?.35f:.12f);
-  const float Pitch=Brood?FMath::Lerp(124.f,53.f,Progress):
+  const float Pitch=Shatter?FMath::Lerp(320.f,72.f,FMath::Sqrt(Progress)):Brood?FMath::Lerp(124.f,53.f,Progress):
    Wake?FMath::Lerp(210.f,72.f,FMath::Sqrt(Progress)):
    Brine?FMath::Lerp(165.f,294.f,FMath::Sqrt(Progress)):
    Remedy?330.f+180.f*FMath::Sin(.5f*PI*Progress):
@@ -39,7 +40,8 @@ static void Render(ECultCombatCue Kind,TArray<int16>& Samples)
    Renewal?FMath::Lerp(230.f,460.f,Progress):Nightmare?88.f+48.f*FMath::Sin(Progress*PI):Rift?FMath::Lerp(510.f,86.f,FMath::Sqrt(Progress)):Barrier?320.f:Cannon?FMath::Lerp(135.f,47.f,FMath::Sqrt(Progress)):Whoosh?FMath::Lerp(700.f,230.f,Progress):Kind==ECultCombatCue::Kill?660.f:Kind==ECultCombatCue::Hurt?85.f:FMath::Lerp(180.f,65.f,Progress);
   Phase+=2*PI*Pitch/Rate;
   const float Tone=FMath::Sin(Phase);
-  const float Value=Brood?Tone*.42f+Filtered*(.26f+.28f*FMath::Cos(Progress*6*PI)):
+  const float Value=Shatter?Tone*.35f+FMath::Sin(Phase*2.71f)*.23f+Filtered*.41f:
+   Brood?Tone*.42f+Filtered*(.26f+.28f*FMath::Cos(Progress*6*PI)):
    Wake?Tone*.43f+Filtered*(.24f+.32f*Progress)+FMath::Sin(Phase*1.5f)*.2f:
    Brine?Tone*.36f+FMath::Sin(Phase*1.33f)*.26f+Filtered*.27f:
    Remedy?Tone*.32f+FMath::Sin(Phase*2.01f)*.22f+Filtered*.38f:

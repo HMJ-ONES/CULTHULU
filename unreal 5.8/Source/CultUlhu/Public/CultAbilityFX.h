@@ -13,7 +13,7 @@ enum class ELook : uint8 {
  None, Abyss, Tendrils, Dread, Tide, Ember, Obsidian, Sigil, Nerve,
  Stasis, Spore, Mend, Blade, Venom, Prism, Gate, Brood, Chitin, Stone, Count
 };
-enum class EEvent : uint8 { Release, Contact, Arrival, Recovery, Fold, Nightmare, Renewal, NeedleTurn, Remedy, Brine, Undertow, Wake, BroodSurge, Count };
+enum class EEvent : uint8 { Release, Contact, Arrival, Recovery, Fold, Nightmare, Renewal, NeedleTurn, Remedy, Brine, Undertow, Wake, BroodSurge, Block, Shatter, Count };
 
 ELook ForSlot(const FString& Id,int32 Slot);
 void CastCue(ACultUlhuPlayerPawn* Pawn,const FString& Id,uint8 Move,float Windup,float Age);

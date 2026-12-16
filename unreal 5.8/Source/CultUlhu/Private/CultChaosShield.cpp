@@ -102,14 +102,21 @@ void ACultChaosShield::AdvanceErosion(uint8 Stage) {
  ForceNetUpdate();
 }
 
-void ACultChaosShield::Absorb(float Amount,AActor* Source) {
+void ACultChaosShield::Absorb(float Amount,AActor* Source,const FHitResult* Contact) {
  if(!HasAuthority()||Remaining<=0||Amount<=0) return;
  Remaining=FMath::Max(0.f,Remaining-Amount);
  if(Source) CultCombatCredit::BarrierContact(Source,GetOwner(),Remaining<=0);
+ if(auto* Pawn=Cast<ACultUlhuPlayerPawn>(GetOwner())) {
+  using namespace CultAbilityFX;
+  const uint8 Style=uint8(SolidShell?ELook::Tide:FossilVariant?ELook::Chitin:ELook::Dread);
+  if(Remaining<=0) {
+   Pawn->EmitAbilityBurst(Style,uint8(EEvent::Shatter),GetActorLocation(),GetActorForwardVector(),700.f);
+  } else if(Contact&&Contact->GetActor()==this) {
+   const FVector Normal=Contact->ImpactNormal.IsNearlyZero()?GetActorForwardVector():FVector(Contact->ImpactNormal);
+   Pawn->EmitAbilityBurst(Style,uint8(EEvent::Block),Contact->ImpactPoint,Normal,170.f);
+  }
+ }
  if(Remaining<=0) {
-  if(auto* Pawn=Cast<ACultUlhuPlayerPawn>(GetOwner()))
-   Pawn->EmitAbilityBurst(uint8(CultAbilityFX::ELook::Dread),uint8(CultAbilityFX::EEvent::Release),
-    GetActorLocation(),GetActorForwardVector(),700.f);
   Collision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
   Destroy();
  } else {

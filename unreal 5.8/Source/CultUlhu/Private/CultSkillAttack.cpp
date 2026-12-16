@@ -188,10 +188,7 @@ void ACultSkillAttack::Sweep(FVector A,FVector B,float R) {
   if(ACultChaosShield::FirstHostile(GetWorld(),GetOwner(),A,B,Collision,SweepRotation,ShieldHit)) {
    const int32 Blocking=Hits.IndexOfByPredicate([](const FHitResult& Hit) { return Hit.bBlockingHit; });
    if(Blocking==INDEX_NONE||ShieldHit.Time<=Hits[Blocking].Time) {
-    CastChecked<ACultChaosShield>(ShieldHit.GetActor())->Absorb(ImpactPower,GetOwner());
-    if(auto* Pawn=Cast<ACultUlhuPlayerPawn>(GetOwner()))
-     Pawn->EmitAbilityBurst(uint8(CultAbilityFX::ELook::Dread),uint8(CultAbilityFX::EEvent::Contact),
-      ShieldHit.ImpactPoint,ShieldHit.ImpactNormal,FMath::Max(135.f,R*3.f));
+    CastChecked<ACultChaosShield>(ShieldHit.GetActor())->Absorb(ImpactPower,GetOwner(),&ShieldHit);
     if(Shape==EShape::Bolt) { Destroy(); return; }
     Previous=ShieldHit.bStartPenetrating?A:FVector(ShieldHit.ImpactPoint);
     return;
@@ -207,7 +204,7 @@ void ACultSkillAttack::Sweep(FVector A,FVector B,float R) {
    // A single sweep may sample the same solid shell many times.
    if(!Struck.Contains(Shield)) {
     Struck.Add(Shield);
-    Shield->Absorb(ImpactPower,GetOwner());
+    Shield->Absorb(ImpactPower,GetOwner(),&H);
    }
    if(bLimbStrike) LimbBlockedByGuard=true;
    if(Shape==EShape::Beam) Previous=Contact;
@@ -425,7 +422,7 @@ void ACultSkillAttack::Tick(float Dt) {
   const FVector Next=Previous+Direction*FMath::Min(FVector::Dist(Previous,Aim),double(Step));
   FHitResult ShieldHit;
   if(ACultChaosShield::FirstHostile(GetWorld(),GetOwner(),Previous,Next,FCollisionShape::MakeSphere(Radius),FQuat::Identity,ShieldHit)) {
-   CastChecked<ACultChaosShield>(ShieldHit.GetActor())->Absorb(ImpactPower,GetOwner());
+   CastChecked<ACultChaosShield>(ShieldHit.GetActor())->Absorb(ImpactPower,GetOwner(),&ShieldHit);
    Destroy();
    return;
   }

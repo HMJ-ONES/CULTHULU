@@ -99,13 +99,40 @@ CHECKS = r"""
 int main(){
  using Cue=ECultCombatCue;
  using Event=CultAbilityFX::EEvent;
- const int lifeMs[]={680,680,880,760,430,560,610,180,610,610,380,440,480};
+ // Saturate with sparks, then add two signature releases and two windups.
+ CultAbilityFX::FBurstBudget budget;
+ for(int i=0;i<20;++i){
+  assert(budget.Allows(Event::Contact,false));
+  budget.Observe(Event::Contact,false);
+ }
+ assert(!budget.Allows(Event::Arrival,false));
+ assert(!budget.Allows(Event::Block,false));
+ assert(budget.Allows(Event::Shatter,false));
+ for(int i=0;i<2;++i){
+  assert(budget.Allows(Event::Fold,false));
+  budget.Observe(Event::Fold,false);
+ }
+ assert(!budget.Allows(Event::NeedleTurn,false));
+ for(int i=0;i<2;++i){
+  assert(budget.Allows(Event::Release,true));
+  budget.Observe(Event::Release,true);
+ }
+ assert(!budget.Allows(Event::Release,true));
+ // Existing windups must count toward the reserve, independent of spawn order.
+ CultAbilityFX::FBurstBudget mixed;
+ for(int i=0;i<4;++i)mixed.Observe(Event::Release,true);
+ for(int i=0;i<20;++i){
+  assert(mixed.Allows(Event::Contact,false));
+  mixed.Observe(Event::Contact,false);
+ }
+ assert(!mixed.Allows(Event::Nightmare,false));
+ const int lifeMs[]={680,680,880,760,430,560,610,180,610,610,380,440,480,230,420};
  static_assert(sizeof(lifeMs)/sizeof(int)==int(Event::Count));
  for(int i=0;i<int(Event::Count);++i){
   Cue sound=Cue::Hit;
   float life=BurstLife(Event(i),false,0,sound);
   assert(std::abs(life-lifeMs[i]*.001f)<.00001f);
-  assert((sound==Cue::Count)==(i<4||Event(i)==Event::Undertow));
+  assert((sound==Cue::Count)==(i<4||Event(i)==Event::Undertow||Event(i)==Event::Block||Event(i)==Event::Shatter));
   assert(visible(Event(i),-.01f)==life);
   assert(visible(Event(i),life/2)==life/2);
   assert(!visible(Event(i),life)&&!visible(Event(i),life+1.f));
@@ -116,7 +143,7 @@ int main(){
  PlayCultCombatCue(&a,Cue::Hit,NAN);
  PlayCultCombatCue(&a,Cue::Hit,0);
  assert(voices.empty());
- const int ms[]={85,160,130,130,85,240,85,210,320,280,95,230,320,290,260};
+ const int ms[]={85,160,130,130,85,240,85,220,210,320,280,95,230,320,290,260};
  static_assert(sizeof(ms)/sizeof(int)==int(Cue::Count));
  for(int pass=0;pass<2;++pass)for(int i=0;i<int(Cue::Count);++i){
   PlayCultCombatCue(&a,Cue(i));

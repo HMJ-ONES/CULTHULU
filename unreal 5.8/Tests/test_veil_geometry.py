@@ -9,6 +9,78 @@ MODULE = Path(__file__).resolve().parents[1] / "Source/CultUlhu"
 
 
 class VeilGeometry(unittest.TestCase):
+    def test_confirmed_absorption(self):
+        source = (MODULE / "Private/CultChaosShield.cpp").read_text()
+        body = source[source.index("void ACultChaosShield::Absorb"):source.index("bool ACultChaosShield::FirstHostile")]
+        probe = r"""
+#include <cassert>
+using uint8=unsigned char;
+namespace CultAbilityFX {
+ enum class ELook:uint8 {Tide,Chitin,Dread};
+ enum class EEvent:uint8 {Block,Shatter};
+}
+namespace FMath {float Max(float a,float b){return a>b?a:b;}}
+struct FVector {int x;bool IsNearlyZero()const{return x==0;}};
+struct AActor {};
+struct FHitResult {
+ AActor* actor; FVector ImpactPoint,ImpactNormal;
+ AActor* GetActor()const{return actor;}
+};
+struct ACultUlhuPlayerPawn:AActor {
+ int calls=0;
+ uint8 style,event;
+ FVector point,normal;
+ void EmitAbilityBurst(uint8 s,uint8 e,FVector p,FVector n,float){
+  ++calls;style=s;event=e;point=p;normal=n;
+ }
+};
+template<class T> T* Cast(AActor* a){return static_cast<T*>(a);}
+namespace CultCombatCredit {void BarrierContact(AActor*,AActor*,bool){}}
+enum class ECollisionEnabled {NoCollision};
+struct Box {void SetCollisionEnabled(ECollisionEnabled){}};
+struct ACultChaosShield:AActor {
+ ACultUlhuPlayerPawn owner{};
+ bool authority=false,SolidShell=false,FossilVariant=true,destroyed=false;
+ float Remaining=10;
+ Box box,*Collision=&box;
+ bool HasAuthority(){return authority;}
+ AActor* GetOwner(){return &owner;}
+ FVector GetActorLocation(){return {17};}
+ FVector GetActorForwardVector(){return {1};}
+ void Destroy(){destroyed=true;}
+ void UpdateAppearance(){}
+ void ForceNetUpdate(){}
+ void Absorb(float,AActor*,const FHitResult*);
+};
+""" + body + r"""
+int main(){
+ using namespace CultAbilityFX;
+ ACultChaosShield s;
+ AActor caster;
+ FHitResult h{&s,{42},{-1}};
+ auto& p=s.owner;
+ s.Absorb(3,&caster,&h);
+ s.authority=true;
+ s.Absorb(0,&caster,&h);
+ assert(p.calls==0&&s.Remaining==10);
+ s.Absorb(3,&caster,&h);
+ assert(p.calls==1&&p.style==uint8(ELook::Chitin)&&p.event==uint8(EEvent::Block));
+ assert(p.point.x==42&&p.normal.x==-1&&!s.destroyed&&s.Remaining==7);
+ s.SolidShell=true;
+ h.ImpactNormal={0};
+ s.Absorb(2,&caster,&h);
+ assert(p.calls==2&&p.style==uint8(ELook::Tide)&&p.normal.x==1);
+ s.Absorb(5,&caster,&h);
+ s.Absorb(5,&caster,&h);
+ assert(p.calls==3&&p.event==uint8(EEvent::Shatter)&&p.point.x==17&&s.destroyed);
+}
+"""
+        with tempfile.TemporaryDirectory() as temp:
+            binary = Path(temp) / "absorb"
+            subprocess.run([os.environ.get("CXX", "c++"), "-std=c++17", "-x", "c++",
+                            "-", "-o", binary], input=probe, text=True, check=True)
+            subprocess.run([binary], check=True)
+
     def test_shell_ribs(self):
         source = (MODULE / "Private/CultChaosShield.cpp").read_text()
         layout = source.split(" CultAbilityFX::FFilaments Rim;", 1)[1].split(
