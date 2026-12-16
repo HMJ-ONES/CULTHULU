@@ -27,6 +27,7 @@ public:
  static ACultAbilityFX* Spawn(UWorld* World,CultAbilityFX::ELook Look,CultAbilityFX::EEvent Event,
   FVector Point,FVector Direction,float Size,ACultUlhuPlayerPawn* Anchor=nullptr,float Charge=0,float Age=0,
   bool TrailCaster=false);
+ static void CancelMuzzleCharge(ACultUlhuPlayerPawn* Caster);
  void Tick(float DeltaSeconds) override;
 
 private:
@@ -41,5 +42,5 @@ private:
  FVector StitchSource=FVector::ZeroVector;
  FVector Axis=FVector::ForwardVector;
  float Scale=100,Age=0,Windup=0,Life=.63f;
- bool bFollowsCaster=false,bTrailCaster=false;
+ bool bFollowsCaster=false,bTrailCaster=false,bMuzzleCharge=false;
 };

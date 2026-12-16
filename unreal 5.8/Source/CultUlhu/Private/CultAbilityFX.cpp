@@ -344,6 +344,7 @@ ACultAbilityFX* ACultAbilityFX::Spawn(UWorld* World,CultAbilityFX::ELook Style,C
  if(FX->Axis.IsNearlyZero()) FX->Axis=FVector::ForwardVector;
  FX->Follow=Anchor;
  FX->bFollowsCaster=Anchor!=nullptr;
+ FX->bMuzzleCharge=Anchor&&Anchor->AttackPlayback().Move==CultAttackMotion::EMove::Primary;
  FX->bTrailCaster=TrailCaster;
  FX->Windup=ChargeTime;
  FX->Age=Elapsed;
@@ -361,8 +362,23 @@ ACultAbilityFX* ACultAbilityFX::Spawn(UWorld* World,CultAbilityFX::ELook Style,C
  return FX;
 }
 
+void ACultAbilityFX::CancelMuzzleCharge(ACultUlhuPlayerPawn* Caster) {
+ // Simulated proxies receive the dash cue but do not run the dash input timer.
+ // Only Gate Collapse currently has a caster-attached primary charge.
+ if(!Caster||Caster->GetCharacterId()!=TEXT("yog_sothoth")) return;
+ for(TActorIterator<ACultAbilityFX> It(Caster->GetWorld());It;++It) {
+  if(It->bMuzzleCharge&&It->Follow.Get()==Caster&&It->Age<It->Windup) It->Destroy();
+ }
+}
+
 void ACultAbilityFX::Tick(float DeltaSeconds) {
  Super::Tick(DeltaSeconds);
+ // Check the old phase too. A single 33 ms update can cross release after
+ // the server has cancelled a tracked primary during dash or control.
+ if(bMuzzleCharge&&Age<Windup) {
+  const auto* Caster=Follow.Get();
+  if(!Caster||Caster->IsDashing()||Caster->IsIncapacitated()) { Destroy(); return; }
+ }
  Age+=DeltaSeconds;
  if(Age>=Life) { Destroy(); return; }
  Draw();
@@ -373,7 +389,7 @@ void ACultAbilityFX::Draw() {
  const bool Charging=Age<Windup;
  if(bFollowsCaster) {
   auto* Caster=Follow.Get();
-  if(!Caster||Caster->MatchDead()||(Charging&&Caster->IsIncapacitated())) { Destroy(); return; }
+  if(!Caster||Caster->MatchDead()||(Charging&&(Caster->IsIncapacitated()||(bMuzzleCharge&&Caster->IsDashing())))) { Destroy(); return; }
   const FVector Chest=Caster->GetActorLocation()+FVector(0,0,Caster->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()*.29f);
   SetActorLocation(Chest+Axis*Caster->GetSimpleCollisionRadius()*.69f);
  }
