@@ -36,16 +36,18 @@ void ACultBorrowedFace::Spawn(ACultUlhuPlayerPawn* Pawn,ACultSkillAttack* Parent
  Face->FinishSpawning(Transform);Face->SetLifeSpan(Windup+Life+.1f);
 }
 void ACultBorrowedFace::CopyLikeness(){
- Attempted=true;
- auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/CultUlhu/Materials/M_CompetitiveTeamRim"));
- const auto* Base=Material?Material->GetMaterial():nullptr;
- if(!Base||Base->bDisableDepthTest||Base->BlendMode!=BLEND_Additive||!Base->bUsedWithSkeletalMesh)return;
  TArray<AActor*> Models;Source->GetAttachedActors(Models);
  for(auto* Actor:Models)if(auto* Model=Cast<ACultCharacterModel>(Actor))for(UMeshComponent* Part:Model->Parts())if(auto* Skin=Cast<USkeletalMeshComponent>(Part)){
   auto* Mesh=Skin->GetSkeletalMeshAsset();
   if(!Mesh||!Mesh->GetPathName().Contains(TEXT("/nyarlathotep/ReviewedMotion_v005/")))continue;
   const auto* Render=Mesh->GetResourceForRendering();
   if(!Render||Render->LODRenderData.IsEmpty())return;
+  // Missing replicated model or streaming data can recover during the
+  // windup. Material validation and the actual pose copy run at most once.
+  Attempted=true;
+  auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/CultUlhu/Materials/M_CompetitiveTeamRim"));
+  const auto* Base=Material?Material->GetMaterial():nullptr;
+  if(!Base||Base->bDisableDepthTest||Base->BlendMode!=BLEND_Additive||!Base->bUsedWithSkeletalMesh)return;
   const auto& Lod=Render->LODRenderData[0];
   if(Lod.GetNumVertices()>20000||Lod.GetTotalFaces()>30000||Lod.RenderSections.Num()>8)return;
   Likeness=NewObject<UPoseableMeshComponent>(this);Likeness->SetVisibility(false);Likeness->SetupAttachment(RootComponent);Likeness->SetSkinnedAssetAndUpdate(Mesh);
@@ -61,13 +63,25 @@ void ACultBorrowedFace::CopyLikeness(){
  }
 }
 void ACultBorrowedFace::Tick(float DeltaSeconds){
- Super::Tick(DeltaSeconds);const auto* Clock=GetWorld()->GetGameState();if(!Clock)return;
- const double Now=Clock->GetServerWorldTimeSeconds();
+ Super::Tick(DeltaSeconds);
+ const auto* Clock=GetWorld()->GetGameState();
+ if(!Clock) {
+  if(Likeness) {Likeness->SetVisibility(false);SetActorTickEnabled(false);}
+  return;
+ }
+ LastShown=CultNyar::Advance(LastShown,Clock->GetServerWorldTimeSeconds());
+ const double Now=LastShown;
  const auto* Match=ACultMatchDirector::Find(GetWorld());
  const bool Valid=IsValid(Source)&&IsValid(Attack)&&!Attack->IsActorBeingDestroyed()&&Source->GetHealth()>0&&Source->GetCharacterId()==TEXT("nyarlathotep")&&!Source->MatchDead()&&Match&&Match->Mode()==ECultPlayMode::Domination&&!Match->IsOver();
- if(!CultNyar::Live(Valid,Now,BeganAt,ContactAt,EndsAt)){Destroy();return;}
+ const bool Live=CultNyar::Live(Valid,Now,BeganAt,ContactAt,EndsAt);
+ if(!Live) {
+  if(Likeness) Likeness->SetVisibility(false);
+  if(HasAuthority()) Destroy();
+  else if(Attempted||!CultNyar::Fresh(Now,ContactAt)) SetActorTickEnabled(false);
+  return;
+ }
  if(GetNetMode()==NM_DedicatedServer)return;
- if(!Attempted&&CultNyar::Fresh(Now,ContactAt))CopyLikeness();
+ if(CultNyar::CanCopy(Attempted,Live,Now,ContactAt)) CopyLikeness();
  if(Likeness&&Rim){
   const float Weight=CultNyar::Weight(Now,BeganAt,ContactAt,EndsAt);
   Rim->SetVectorParameterValue(TEXT("TeamColor"),FLinearColor(.42f,.17f,.58f)*Weight);

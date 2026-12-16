@@ -21,6 +21,7 @@ private:
  UPROPERTY() TObjectPtr<class UPoseableMeshComponent> Likeness;
  UPROPERTY() TObjectPtr<class UMaterialInstanceDynamic> Rim;
  FVector OriginalScale=FVector::OneVector;
+ double LastShown=0;
  bool Attempted=false;
  void CopyLikeness();
 };
