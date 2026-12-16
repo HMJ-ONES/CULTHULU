@@ -1,4 +1,5 @@
 #include "CultMatchDirector.h"
+#include "CultCombatAudio.h"
 #include "CultBattlefieldLayout.h"
 #include "CultWardWarning.h"
 #include "CultHUDSpace.h"
@@ -62,8 +63,15 @@ void ACultMatchDirector::Draw(ACultPlayHUD* HUD,UCanvas* C,ACultUlhuPlayerPawn* 
  };
  const double RitualNow=GetWorld()->GetTimeSeconds();
  const bool RitualReady=HasAuthority()||(State_->RemoteReady&&State_->RitualSnapshotAt>=0&&RitualNow-State_->RitualSnapshotAt<=3);
+ const auto PreviousBeat=State_->Ritual.Beat(RitualNow);
  State_->Ritual.Observe({Mode()==ECultPlayMode::Domination,RitualReady,Contested(),Overtime(),IsOver(),Elapsed(),Warmup()},RitualNow);
  const auto RitualBeat=State_->Ritual.Beat(RitualNow);
+ // Use the same debounced transition as the banner. Repeated canvas
+ // draws and reconnect snapshots must never replay the strike.
+ if(RitualBeat!=PreviousBeat&&!IsPaused()&&!IsOver()) {
+  if(RitualBeat==CultRitual::EBeat::Contested) PlayCultCombatCue(GetWorld(),ECultCombatCue::SealContest,.17f);
+  else if(RitualBeat==CultRitual::EBeat::SuddenDeath) PlayCultCombatCue(GetWorld(),ECultCombatCue::SuddenDeath,.24f);
+ }
  const float RitualAlpha=State_->Ritual.Opacity(RitualNow);
  const auto& View=HUD->Presentation();
  const auto Data=P->CombatHUD();
@@ -91,12 +99,33 @@ void ACultMatchDirector::Draw(ACultPlayHUD* HUD,UCanvas* C,ACultUlhuPlayerPawn* 
  if(!(View.Expanded&&ThreatPanel.Bounds.bIsValid)) {
  Panel(M-205*S,12*S,410*S,64*S);
  if(Blackglass) {TacticalGlyph(HUD,FVector2D(M-191*S,32*S),4*S,S,1,Blue);TacticalGlyph(HUD,FVector2D(M+185*S,32*S),4*S,S,2,Red);}
- float Left=State_->Capture?Score(Ally):CoreHealth(Ally),Right=State_->Capture?Score(Enemy):CoreHealth(Enemy);
+ using CaptureRules=cultulhu::CapturePointMode;
+ const float Left=State_->Capture?CultRitual::Banked(Score(Ally)):CoreHealth(Ally);
+ const float Right=State_->Capture?CultRitual::Banked(Score(Enemy)):CoreHealth(Enemy);
  Text(FString::Printf(TEXT("%.0f"),Left),M-175*S,18*S,27,Blue); Text(FString::Printf(TEXT("%.0f"),Right),M+110*S,18*S,27,Red);
- float Limit=State_->Capture?600:1200; int Remaining=FMath::CeilToInt(FMath::Max(0.f,Limit-Elapsed()));
+ float Limit=State_->Capture?float(CaptureRules::TIME_LIMIT):1200; int Remaining=FMath::CeilToInt(FMath::Max(0.f,Limit-Elapsed()));
  Text(Overtime()?TEXT("OVERTIME"):FString::Printf(TEXT("%02d:%02d"),Remaining/60,Remaining%60),M-42*S,17*S,20,White);
- FString Status=State_->Capture?Contested()?TEXT("CONTESTED - SCORING PAUSED"):Holder()==Ally?TEXT("YOUR SEAL  +1 / SECOND"):Holder()==Enemy?TEXT("ENEMY SEAL  +1 / SECOND"):TEXT("CAPTURE THE CENTRAL SEAL"):FString::Printf(TEXT("TOWERS  %d : %d  |  WAVE IN %.0fs"),TowersAlive(Ally),TowersAlive(Enemy),FMath::CeilToFloat(State_->NextWave));
- Text(Status,M-174*S,51*S,12,Contested()?Gold:Muted);
+ FString Status;
+ if(!State_->Capture) {
+  Status=FString::Printf(TEXT("TOWERS  %d : %d  |  WAVE IN %.0fs"),TowersAlive(Ally),TowersAlive(Enemy),FMath::CeilToFloat(State_->NextWave));
+ } else {
+  if(IsOver()) Status=TEXT("FINAL SCORE");
+  else if(!RitualReady) Status=TEXT("SYNCING SEAL");
+  else if(Warmup()>0) Status=TEXT("PREPARE TO CLAIM THE SEAL");
+  else if(Contested()) Status=FString::Printf(TEXT("CONTESTED  |  KILLS +%d"),int(CaptureRules::KILL_POINTS));
+  else if(Holder()==Ally||Holder()==Enemy)
+   Status=FString::Printf(TEXT("%s SEAL  +%g / SECOND"),Holder()==Ally?TEXT("YOUR"):TEXT("ENEMY"),double(CaptureRules::HOLD_POINTS_PER_SEC));
+  else Status=TEXT("CAPTURE THE CENTRAL SEAL");
+  const int Lead=CultRitual::FractionalLead(Score(Ally),Score(Enemy));
+  FString Goal=FString::Printf(TEXT("FIRST TO %d"),int(CaptureRules::TARGET_SCORE));
+  if(IsOver()) Goal=Winner()<0?TEXT("DRAW"):Winner()==Ally?TEXT("VICTORY"):TEXT("DEFEAT");
+  else if(Overtime()) Goal=TEXT("NEXT SCORE WINS");
+  else if(Lead&&RitualReady&&Elapsed()>=Limit-30.f) Goal=Lead>0?TEXT("YOU LEAD"):TEXT("THEY LEAD");
+  const float GoalX=M+174*S-Measure->Measure(Goal,CultUI::Font(12*S)).X;
+  Text(Goal,GoalX,51*S,12,White);
+  Status=Fit(Status,GoalX-(M-174*S)-8*S,12);
+ }
+ Text(Status,M-174*S,51*S,12,Contested()&&!IsOver()&&RitualReady?Gold:Muted);
  }
  const float CopyWidth=FMath::Min(740*S,MX-58*S),CopyX=34*S,Pad=8*S;
  float CopyBottom=88*S;
@@ -112,7 +141,7 @@ void ACultMatchDirector::Draw(ACultPlayHUD* HUD,UCanvas* C,ACultUlhuPlayerPawn* 
  // ownership/rally notices and all DOTGOO announcements retain their path.
  FString RitualTitle,RitualDetail;
  if(RitualBeat==CultRitual::EBeat::Intro) { RitualTitle=TEXT("THE SEAL WAKES");RitualDetail=TEXT("Beneath the ruins, the old rite stirs."); }
- else if(RitualBeat==CultRitual::EBeat::Contested) { RitualTitle=TEXT("THE SEAL IS CONTESTED");RitualDetail=TEXT("Scoring paused. Break their hold."); }
+ else if(RitualBeat==CultRitual::EBeat::Contested) { RitualTitle=TEXT("THE SEAL IS CONTESTED");RitualDetail=TEXT("Clear the seal. Kills still score."); }
  else if(RitualBeat==CultRitual::EBeat::SuddenDeath) { RitualTitle=TEXT("SUDDEN DEATH");RitualDetail=TEXT("First score wins. Contest the seal."); }
  const FString LegacyNotice=Announcement();
  const bool RitualLegacy=Mode()==ECultPlayMode::Domination&&(LegacyNotice.StartsWith(TEXT("DOMINATION |"))||LegacyNotice==TEXT("The battle begins. Follow your objective marker.")||LegacyNotice.StartsWith(TEXT("SUDDEN DEATH |"))||LegacyNotice==TEXT("Match complete.")||LegacyNotice==TEXT("DRAW"));

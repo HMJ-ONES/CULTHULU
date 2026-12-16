@@ -4,6 +4,26 @@
 
 // Local presentation only. No score/timer authority or replicated event queue.
 namespace CultRitual {
+// Mirror the host tick between snapshots. The frame that finishes warmup
+// never also advances play. The server alone decides overtime and victory.
+inline void AdvanceGuest(float Dt,bool Ready,bool Over,float& Warmup,float& Elapsed,float& Notice) {
+ if(!Ready||!std::isfinite(Dt)||Dt<=0) return;
+ Notice=std::max(0.f,Notice-Dt);
+ if(Over) return;
+ if(Warmup>0) Warmup=std::max(0.f,Warmup-Dt);
+ else Elapsed+=Dt;
+}
+
+inline float Banked(float Score) {
+ return std::isfinite(Score)&&Score>0?std::floor(Score):0.f;
+}
+
+// Fractional hold time can decide a match even with equal whole points.
+inline int FractionalLead(float Ally,float Enemy) {
+ if(Banked(Ally)!=Banked(Enemy)) return 0;
+ return Ally>Enemy?1:Ally<Enemy?-1:0;
+}
+
 enum class EBeat { None,Intro,Contested,SuddenDeath,Result };
 struct FTruth {
  bool Domination=false,Ready=false,Contested=false,Overtime=false,Over=false;

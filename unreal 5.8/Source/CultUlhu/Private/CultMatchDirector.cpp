@@ -117,7 +117,20 @@ FString ACultMatchDirector::Announcement() const {
 }
 const TArray<FCultMatchElimination>& ACultMatchDirector::Eliminations() const { static const TArray<FCultMatchElimination> Empty; return State_?State_->Eliminations:Empty; }
 void ACultMatchDirector::Tick(float Dt) {
- Super::Tick(Dt); if(!State_) return; if(!HasAuthority()) { if(!State_->Over) State_->Time+=Dt; State_->Warmup=FMath::Max(0.f,State_->Warmup-Dt); RefreshRemoteMatch(); return; } if(State_->Paused) return; State_->NoticeTime=FMath::Max(0.f,State_->NoticeTime-Dt);
+ Super::Tick(Dt);
+ if(!State_) return;
+ if(!HasAuthority()) {
+  if(Mode()==ECultPlayMode::Domination) {
+   CultRitual::AdvanceGuest(Dt,State_->RemoteReady,State_->Over,State_->Warmup,State_->Time,State_->NoticeTime);
+  } else {
+   if(!State_->Over) State_->Time+=Dt;
+   State_->Warmup=FMath::Max(0.f,State_->Warmup-Dt);
+  }
+  RefreshRemoteMatch();
+  return;
+ }
+ if(State_->Paused) return;
+ State_->NoticeTime=FMath::Max(0.f,State_->NoticeTime-Dt);
  if(State_->Over) return;
  for(auto& Entry:State_->Eliminations) Entry.Remaining-=Dt;
  State_->Eliminations.RemoveAll([](const auto& Entry){return Entry.Remaining<=0;});

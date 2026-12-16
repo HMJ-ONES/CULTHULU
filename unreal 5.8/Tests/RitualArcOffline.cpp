@@ -5,6 +5,42 @@ using namespace CultRitual;
 int main() {
  int Checks=0;
  auto Check=[&](bool Pass) {if(!Pass) std::cerr<<"Failed check "<<Checks+1<<'\n';assert(Pass);++Checks;};
+ float Warm=5,Elapsed=0,Notice=6;
+ AdvanceGuest(.25f,false,false,Warm,Elapsed,Notice);
+ Check(Warm==5&&Elapsed==0&&Notice==6);
+ for(int i=0;i<19;++i) AdvanceGuest(.25f,true,false,Warm,Elapsed,Notice);
+ Check(Warm==.25f&&Elapsed==0&&Notice==1.25f);
+ AdvanceGuest(.5f,true,false,Warm,Elapsed,Notice);
+ Check(Warm==0&&Elapsed==0&&Notice==.75f);
+ AdvanceGuest(.25f,true,false,Warm,Elapsed,Notice);
+ Check(Elapsed==.25f&&Notice==.5f);
+ AdvanceGuest(1,true,true,Warm,Elapsed,Notice);
+ Check(Elapsed==.25f&&Notice==0);
+ for(int i=0;i<400;++i) {
+  const float below=std::nextafter(float(i+1),0.f);
+  Check(Banked(below)==i&&Banked(float(i+1))==i+1);
+  Check(FractionalLead(below,float(i))==1);
+  Check(FractionalLead(float(i),below)==-1);
+  Check(FractionalLead(float(i),float(i))==0);
+  Check(FractionalLead(float(i+1),below)==0);
+ }
+ FArc Audio;
+ FTruth Seal{true,true,false,false,false,30,0};
+ int Pressure=0,Sudden=0;
+ auto Draw=[&](double Now) {
+  const auto Prior=Audio.Beat(Now);
+  Audio.Observe(Seal,Now);
+  const auto Beat=Audio.Beat(Now);
+  if(Beat!=Prior&&Beat==EBeat::Contested) ++Pressure;
+  if(Beat!=Prior&&Beat==EBeat::SuddenDeath) ++Sudden;
+ };
+ Draw(0); Seal.Contested=true;
+ for(int Frame=1;Frame<100;++Frame) { Draw(Frame*.02);Draw(Frame*.02); }
+ Check(Pressure==1&&Sudden==0);
+ Seal.Overtime=true;Draw(2);Draw(2);Draw(3);
+ Check(Pressure==1&&Sudden==1);
+ Audio.Reset();Draw(4);Draw(5);
+ Check(Pressure==1&&Sudden==1);
  const FTruth Fresh{true,true,false,false,false,0,5};
  FTruth Active{true,true,false,false,false,10,0};
  // Identical authority and guest truth must produce identical local beats.

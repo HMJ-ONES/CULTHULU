@@ -9,9 +9,30 @@ namespace CultAudio
 {
 constexpr int Rate=22050;
 
+// Inharmonic bronze rim over a low fundamental. The second strike falls
+// during a contest and rises a fifth for sudden death.
+static float Bell(float T,float Duration,float Frequency) {
+ if(T<=0.f||T>=Duration) return 0.f;
+ const float Tail=1.f-T/Duration;
+ const float Phase=2.f*PI*Frequency*T;
+ return FMath::Min(T/.006f,1.f)*Tail*Tail*
+  (.46f*FMath::Sin(Phase)+.22f*FMath::Sin(Phase*2.03f)+.15f*Tail*FMath::Sin(Phase*3.86f));
+}
+
 // Only PCM is shared. Each procedural wave consumes its own queue.
 static void Render(ECultCombatCue Kind,TArray<int16>& Samples)
 {
+ if(Kind==ECultCombatCue::SealContest||Kind==ECultCombatCue::SuddenDeath) {
+  const bool Final=Kind==ECultCombatCue::SuddenDeath;
+  const float Duration=Final?.69f:.44f,Delay=Final?.21f:.14f;
+  Samples.SetNumUninitialized(FMath::RoundToInt(Duration*Rate));
+  for(int I=0;I<Samples.Num();++I) {
+   const float T=float(I)/Rate;
+   const float Sound=Bell(T,Delay*1.5f,Final?146.f:196.f)+Bell(T-Delay,Duration-Delay,Final?219.f:147.f);
+   Samples[I]=int16(Sound*24000);
+  }
+  return;
+ }
  const bool Whoosh=Kind==ECultCombatCue::Dash||Kind==ECultCombatCue::Evade;
  const bool Shatter=Kind==ECultCombatCue::Shatter;
  const bool Barrier=Kind==ECultCombatCue::Barrier;

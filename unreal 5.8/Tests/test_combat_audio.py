@@ -18,6 +18,7 @@ using uint8=uint8_t;
 using int16=int16_t;
 constexpr int INDEX_NONE=-1;
 constexpr float PI=3.14159265f;
+int renders=0;
 template<class T> struct TArray : std::vector<T> {
  void Add(T x){this->push_back(x);}
  void RemoveAt(int i){this->erase(this->begin()+i);}
@@ -25,7 +26,7 @@ template<class T> struct TArray : std::vector<T> {
   this->erase(std::remove_if(this->begin(),this->end(),f),this->end());
  }
  int Num()const{return int(this->size());}
- void SetNumUninitialized(int n){this->resize(n);}
+ void SetNumUninitialized(int n){++renders;this->resize(n);}
  T* GetData(){return this->data();}
 };
 namespace FMath {
@@ -40,10 +41,9 @@ namespace FMath {
  float Sqrt(float a){return std::sqrt(a);}
  bool IsFinite(float a){return std::isfinite(a);}
 }
-int renders=0;
 struct FRandomStream {
  uint32_t state;
- FRandomStream(int seed):state(seed){++renders;}
+ FRandomStream(int seed):state(seed){}
  float FRandRange(float a,float b){
   state=state*196314165u+907633515u;
   return a+(b-a)*(state>>9)/8388608.f;
@@ -143,7 +143,7 @@ int main(){
  PlayCultCombatCue(&a,Cue::Hit,NAN);
  PlayCultCombatCue(&a,Cue::Hit,0);
  assert(voices.empty());
- const int ms[]={85,160,130,130,85,240,85,220,210,320,280,95,230,320,290,260};
+ const int ms[]={85,160,130,130,85,240,85,220,440,690,210,320,280,95,230,320,290,260};
  static_assert(sizeof(ms)/sizeof(int)==int(Cue::Count));
  for(int pass=0;pass<2;++pass)for(int i=0;i<int(Cue::Count);++i){
   PlayCultCombatCue(&a,Cue(i));
@@ -151,6 +151,17 @@ int main(){
   voices.back().playing=false;
  }
  assert(renders==int(Cue::Count));
+ for(auto kind:{Cue::SealContest,Cue::SuddenDeath}){
+  TArray<int16> bell;
+  CultAudio::Render(kind,bell);
+  const int delay=int(CultAudio::Rate*(kind==Cue::SealContest?.14f:.21f));
+  int first=0,second=0;
+  for(int i=0;i<bell.Num();++i){
+   int& peak=i<delay?first:second;
+   peak=std::max(peak,std::abs(bell[i]));
+  }
+  assert(first>5000&&second>5000&&first<24000&&second<24000);
+ }
  voices.clear();
  CultAudio::Spells.clear();
  for(float gain:{.12f,.03f,.14f,.1f})PlayCultCombatCue(&a,Cue::Rift,gain);
