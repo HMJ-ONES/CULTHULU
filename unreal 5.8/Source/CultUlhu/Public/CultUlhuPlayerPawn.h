@@ -190,6 +190,7 @@ public:
  int HealingAbilitySlot() const;
  float HealingRange() const;
  bool CanHealActor(AActor* Target) const;
+ AActor* HealingPatient(AActor* Aimed,float Reach,bool& OutBlocked);
  void RecallMatch();
  void RematchConfirm();
  bool MatchDead() const { return bMatchDead_; }

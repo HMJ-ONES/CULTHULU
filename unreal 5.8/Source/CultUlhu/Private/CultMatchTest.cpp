@@ -525,6 +525,15 @@ struct FCultMatchTestAccess {
   H->RelocateMatch(FVector(-14000,17000,0)); Patient->RelocateMatch(FVector(-12000,17000,0));
   M->GrantXP(3,100); H->Kit_->SetCooldown(1,0); Patient->Kit_->Damage(60); H->SetBotAim(Patient);
   const float Before=Patient->GetHealth();
+  bool Blocked=false;
+  T->TestTrue(TEXT("Heal preview selects the same aimed ally as the cast"),
+   H->HealingPatient(H->CameraAim().GetActor(),H->HealingRange(),Blocked)==Patient&&!Blocked);
+  T->TestTrue(TEXT("Previewing empty space retains self targeting"),
+   H->HealingPatient(nullptr,H->HealingRange(),Blocked)==H&&!Blocked);
+  T->TestTrue(TEXT("A living opponent never redirects healing to self"),
+   !H->HealingPatient(Enemy,H->HealingRange(),Blocked)&&!Blocked);
+  T->TestEqual(TEXT("Preview does not heal"),Patient->GetHealth(),Before);
+  T->TestEqual(TEXT("Preview does not start cooldown"),H->Kit_->Cooldown(1),0.f);
   const float HealLimit=Patient->GetMaxHealth()*.105f+.01f;
   T->TestTrue(TEXT("Original Brine Blessing casts onto an aimed allied hero"),H->Kit_->Cast(1));
   T->TestTrue(TEXT("Healing restores a limited share of a wounded hero's health"),Patient->GetHealth()>Before&&Patient->GetHealth()<=Before+HealLimit);

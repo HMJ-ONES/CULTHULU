@@ -68,6 +68,10 @@ void DrawCultCombat(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C) {
   }
   return Result+Line;
  };
+ const auto* PC=HUD->GetOwningPlayerController();
+ const auto Pick=P->CameraAim();
+ const int HealSlot=Match&&Match->Mode()==ECultPlayMode::Domination&&PC&&!PC->bShowMouseCursor&&
+  !HUD->Presentation().Expanded&&!P->IsIncapacitated()?P->HealingAbilitySlot():INDEX_NONE;
  const TCHAR* Keys[]={TEXT("Q"),TEXT("F"),TEXT("R"),TEXT("RMB")};
  const FLinearColor LearnGold(1.f,.83f,.22f);
  FString Names[3],States[3],KeyLabels[3]; bool Ready[3]; float NameHeight=0,KeyHeight=0,StateHeight=0;
@@ -108,6 +112,27 @@ void DrawCultCombat(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C) {
   Rect(Accent,A,CardY,Card,FMath::Max(1.f,Choice?3*S:S)); Rect(Choice?Accent:CultUI::Line,A,CardBottom-1,Card,1);
   FontText(KeyLabels[I],Choice?LearnGold:Ready[I]||Area.Slot==I?White:Grey,A+CardPad,KeyY,20,true);
   if(Data.Cooldowns[I]>0) { const FString CD=Data.Cooldowns[I]>=10?FString::Printf(TEXT("%.0f"),FMath::CeilToFloat(Data.Cooldowns[I])):FString::Printf(TEXT("%.1f"),Data.Cooldowns[I]); const float Width=Measure->Measure(CD,CultUI::Font(18*S,true)).X; FontText(CD,Grey,A+Card-CardPad-Width,KeyY,18,true); }
+  if(I==HealSlot&&Ready[I]) {
+   // Use the raw pick, never the last combat focus. Reuse the cooldown space
+   // without resizing the card when aim crosses an ally.
+   bool Blocked=false;
+   auto* Patient=Cast<ACultUlhuPlayerPawn>(P->HealingPatient(Pick.GetActor(),P->HealingRange(),Blocked));
+   const bool Full=Patient&&Patient->GetHealth()>=Patient->GetMaxHealth();
+   FString Label=Blocked?TEXT("NO REACH"):TEXT("ALLY ONLY");
+   if(Patient==P) Label=Full?TEXT("SELF FULL"):TEXT("SELF");
+   else if(Patient) {
+    const auto* Ally=Match->Fighter(Patient);
+    Label=Full?TEXT("ALLY FULL"):Ally&&!Ally->Name.IsEmpty()?*Ally->Name:TEXT("ALLY");
+   }
+   const auto LabelFont=CultUI::Font(12*S,true);
+   const float Limit=Card-2*CardPad-Measure->Measure(KeyLabels[I],CultUI::Font(20*S,true)).X-6*S;
+   if(Patient&&Patient!=P&&!Full&&Measure->Measure(Label,LabelFont).X>Limit) {
+    Label=Label.Left(8)+TEXT("...");
+    if(Measure->Measure(Label,LabelFont).X>Limit) Label=TEXT("ALLY");
+   }
+   const float LabelWidth=Measure->Measure(Label,LabelFont).X;
+   if(LabelWidth<=Limit) FontText(Label,Patient&&!Full?Blue:Grey,A+Card-CardPad-LabelWidth,KeyY+3*S,12,true);
+  }
   Text(Names[I],White,A+CardPad,NameY,.84f);
   if(!States[I].IsEmpty()) Text(States[I],Gold,A+CardPad,StateY,.66f);
  }
@@ -225,7 +250,6 @@ void DrawCultCombat(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C) {
  }
  // Small world-anchored bars replace the duplicate crosshair target banner.
  int BeastBars=0;
- const auto* PC=HUD->GetOwningPlayerController();
  for(TActorIterator<ACultFeralBeast> It(P->GetWorld());It&&BeastBars<10;++It) {
   if(It->IsDead()||It->IsHidden()||FVector::DistSquared(It->GetActorLocation(),P->GetActorLocation())>FMath::Square(18000.f)) continue;
   FVector2D Screen;
@@ -238,7 +262,6 @@ void DrawCultCombat(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C) {
   ++BeastBars;
  }
  DrawCultCombatFeel(HUD,P,C);
- const auto Pick=P->CameraAim();
  AActor* Aimed=Pick.GetActor(); if(!ACultSkillAttack::Alive(Aimed)) Aimed=P->CombatFocus();
  // Contextual structure health stays on the structure, never in a central banner.
  float TargetHP=0,TargetMax=1; FLinearColor TargetColor=Gold;

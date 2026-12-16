@@ -467,15 +467,28 @@ bool FCultKitRuntime::CanHeal(AActor* Target) const {
  if(auto* Person=::Cast<ACultPopulation>(Target)) return Person->GetFaction()==Owner->GetFaction()&&(Person->IsCultist()||Person->IsSummoned());
  return false; // Wild or imprisoned beasts are not members of a cult; buildings never receive healing.
 }
+// Both the local card and the authoritative cast resolve their own camera hit.
+// A living enemy rejects the cast. Empty ground keeps the original self heal.
+AActor* ACultUlhuPlayerPawn::HealingPatient(AActor* Aimed,float Reach,bool& OutBlocked) {
+ OutBlocked=false;
+ AActor* Patient=IsValid(Aimed)&&ActorHp(Aimed)>0?Aimed:this;
+ if(!CanHealActor(Patient)) return nullptr;
+ if(Patient==this) return this;
+ FVector Closest=Patient->GetActorLocation();
+ if(auto* Cap=Patient->FindComponentByClass<UCapsuleComponent>())
+  Cap->GetClosestPointOnCollision(GetActorLocation(),Closest);
+ OutBlocked=FVector::Dist2D(GetActorLocation(),Closest)>Reach||
+  !ACultSkillAttack::Clear(GetWorld(),GetActorLocation(),Patient->GetActorLocation(),this,Patient);
+ return OutBlocked?nullptr:Patient;
+}
+
 bool FCultKitRuntime::CastHeal(const cultulhu::SpellDef& Spell,int Slot) {
- const FHitResult Hit=Owner->CameraAim();
- AActor* Patient=Hit.GetActor();
- if(!Patient||ActorHp(Patient)<=0) Patient=Owner;
- if(!CanHeal(Patient)) { Owner->Notify(TEXT("Heal an allied hero; in Free Roam, friendly cult members also qualify.")); return false; }
- if(Patient!=Owner) {
-  FVector Closest=Patient->GetActorLocation();
-  if(auto* Cap=Patient->FindComponentByClass<UCapsuleComponent>()) Cap->GetClosestPointOnCollision(Owner->GetActorLocation(),Closest);
-  if(FVector::Dist2D(Owner->GetActorLocation(),Closest)>Spell.range*100.f+Owner->GetSimpleCollisionRadius()||!ACultSkillAttack::Clear(Owner->GetWorld(),Owner->GetActorLocation(),Patient->GetActorLocation(),Owner,Patient)) { Owner->Notify(TEXT("Healing target is out of reach or behind cover.")); return false; }
+ bool Blocked=false;
+ AActor* Patient=Owner->HealingPatient(Owner->CameraAim().GetActor(),Spell.range*100.f+Owner->GetSimpleCollisionRadius(),Blocked);
+ if(!Patient) {
+  Owner->Notify(Blocked?TEXT("Healing target is out of reach or behind cover."):
+   TEXT("Heal an allied hero. Friendly cult members also qualify in Free Roam."));
+  return false;
  }
  const float Before=ActorHp(Patient);
  auto* Hero=::Cast<ACultUlhuPlayerPawn>(Patient);
