@@ -7,7 +7,6 @@ class ACultCharacterModel;
 class ACultMatchDirector;
 class UPrimitiveComponent;
 class UProceduralMeshComponent;
-class ACultBlastFX;
 UCLASS()
 class CULTULHU_API ACultBokrugDrowned:public AActor {
  GENERATED_BODY()
@@ -24,14 +23,16 @@ private:
  UPROPERTY(Replicated) bool Pending=false;
  UPROPERTY(Replicated) FVector Point=FVector::ZeroVector;
  UPROPERTY(Replicated) float Deadline=0;
- UPROPERTY(Replicated) int32 Serial=0;
+ UPROPERTY(Replicated) FVector_NetQuantizeNormal FloorNormal=FVector::UpVector;
  UPROPERTY() TObjectPtr<UProceduralMeshComponent> ViewMuzzle;
  TWeakObjectPtr<UPrimitiveComponent> Floor;
  TWeakObjectPtr<ACultCharacterModel> Model;
  TWeakObjectPtr<ACultMatchDirector> Match;
- TWeakObjectPtr<ACultBlastFX> Signal;
+ UPROPERTY() TObjectPtr<UProceduralMeshComponent> Signal;
  TArray<FTransform> Rest;
- int32 SourceLife=-1,Seen=0;
+ int32 SourceLife=-1;
+ float NextDraw=0;
+ void DrawRipple(ACultUlhuPlayerPawn* P,float Time);
  bool ViewAttempted=false;
  void Resolve(ACultUlhuPlayerPawn* P);
  void BuildView(ACultUlhuPlayerPawn* P);

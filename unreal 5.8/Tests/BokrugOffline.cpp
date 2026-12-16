@@ -3,6 +3,14 @@
 #include <iostream>
 int main() {
  using namespace CultBokrug;int Checks=0;auto T=[&](bool V){assert(V);++Checks;};
+ for(int I=0;I<=1000;++I) {
+  const float slope=1.5f*I/1000.f-.75f;
+  const float extent=Limit(slope);
+  T(extent<=Radius&&extent>0&&std::abs(extent*slope)<=90.001f);
+  T(extent==Radius||std::abs(std::abs(extent*slope)-90.f)<.001f);
+  T(std::abs(Countdown(Delay*I/1000.f,Delay)-(1-I/1000.f))<.00001f);
+ }
+ T(Countdown(1,1)==0&&Countdown(2,1)==0&&Countdown(0,2)==1);
  for(int Bits=0;Bits<16;++Bits) {
   const bool B=Bits&1,Pen=Bits&2,Body=Bits&4,Static=Bits&8;
   T(Floor(B,Pen,Body,Static,1)==(B&&!Pen&&!Body&&Static));

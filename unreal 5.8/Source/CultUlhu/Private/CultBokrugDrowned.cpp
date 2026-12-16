@@ -5,7 +5,8 @@
 #include "CultCharacterModel.h"
 #include "CultMatchDirector.h"
 #include "CultSkillAttack.h"
-#include "CultBlastFX.h"
+#include "CultAbilityFilaments.h"
+#include "GameFramework/PlayerController.h"
 #include "CultCanonicalKit.h"
 #include "CultCombatTuning.h"
 #include "Components/StaticMeshComponent.h"
@@ -38,7 +39,7 @@ ACultBokrugDrowned* ACultBokrugDrowned::Get(ACultUlhuPlayerPawn* P,bool Create) 
  if(D)D->AttachToActor(P,FAttachmentTransformRules::KeepWorldTransform);return D;
 }
 void ACultBokrugDrowned::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const {
- Super::GetLifetimeReplicatedProps(OutLifetimeProps);DOREPLIFETIME(ACultBokrugDrowned,Pending);DOREPLIFETIME(ACultBokrugDrowned,Point);DOREPLIFETIME(ACultBokrugDrowned,Deadline);DOREPLIFETIME(ACultBokrugDrowned,Serial);
+ Super::GetLifetimeReplicatedProps(OutLifetimeProps);DOREPLIFETIME(ACultBokrugDrowned,Pending);DOREPLIFETIME(ACultBokrugDrowned,Point);DOREPLIFETIME(ACultBokrugDrowned,Deadline);DOREPLIFETIME(ACultBokrugDrowned,FloorNormal);
 }
 bool ACultBokrugDrowned::HasView(ACultUlhuPlayerPawn* P) {const auto* D=Get(P);return D&&D->ViewMuzzle!=nullptr;}
 void ACultBokrugDrowned::Land(ACultUlhuPlayerPawn* P,const FHitResult& H,bool BodyContact) {
@@ -50,13 +51,17 @@ void ACultBokrugDrowned::Land(ACultUlhuPlayerPawn* P,const FHitResult& H,bool Bo
  if(!D->Match.IsValid())D->Match=ACultMatchDirector::Find(P->GetWorld());
  const auto* F=D->Match.IsValid()?D->Match->Fighter(P):nullptr;
  if(!F||!D->Match->CanAct(P))return;
- D->Floor=H.GetComponent();D->SourceLife=F->Deaths;D->Point=H.ImpactPoint;D->Deadline=Now(P->GetWorld())+CultBokrug::Delay;D->Pending=true;++D->Serial;
+ D->Floor=H.GetComponent();D->SourceLife=F->Deaths;D->Point=H.ImpactPoint;D->Deadline=Now(P->GetWorld())+CultBokrug::Delay;D->FloorNormal=H.ImpactNormal;D->Pending=true;D->ForceNetUpdate();
 }
 void ACultBokrugDrowned::Resolve(ACultUlhuPlayerPawn* P) {
  Pending=false; // consume BEFORE callbacks, never a repeating hazard
  if(!Floor.IsValid()||Floor->GetCollisionEnabled()==ECollisionEnabled::NoCollision)return;
  FHitResult H;FCollisionQueryParams Q(SCENE_QUERY_STAT(DrownedFloor),false,P);
  if(!GetWorld()->LineTraceSingleByObjectType(H,Point+FVector(0,0,30),Point-FVector(0,0,60),FCollisionObjectQueryParams(ECC_WorldStatic),Q)||H.GetComponent()!=Floor.Get()||FMath::Abs(H.ImpactPoint.Z-Point.Z)>10||H.ImpactNormal.Z<.8f)return;
+ // This signals a valid floor release, including a whiff. Damage and
+ // hit confirmation still require a separate unobstructed enemy contact.
+ P->EmitAbilityBurst(uint8(CultAbilityFX::ELook::Tide),uint8(CultAbilityFX::EEvent::Release),
+  Point,FVector::UpVector,CultBokrug::Radius);
  TArray<FOverlapResult> Hits;
  GetWorld()->OverlapMultiByObjectType(Hits,Point,FQuat::Identity,FCollisionObjectQueryParams::AllDynamicObjects,FCollisionShape::MakeSphere(CultBokrug::Radius),Q);
  TSet<AActor*> Checked;
@@ -111,19 +116,64 @@ void ACultBokrugDrowned::BuildView(ACultUlhuPlayerPawn* P) {
  ViewMuzzle->CreateMeshSection(0,V,T,N,UV,TArray<FColor>(),TArray<FProcMeshTangent>(),false);ViewMuzzle->RegisterComponent();
  ViewMuzzle->SetRelativeLocation(FVector(68,0,-39));ViewMuzzle->SetWorldScale3D(FVector(1));
 }
+void ACultBokrugDrowned::DrawRipple(ACultUlhuPlayerPawn* P,float Time) {
+ if(GetNetMode()==NM_DedicatedServer) return;
+ const float Left=CultBokrug::Countdown(Time,Deadline);
+ if(!Pending||Left<=0) {
+  if(Signal&&Signal->IsVisible()) Signal->SetVisibility(false);
+  return;
+ }
+ if(Signal&&Signal->IsVisible()&&Time<NextDraw) return;
+ if(!Signal) {
+  auto* Material=CultAbilityFX::FilamentMaterial();
+  if(!Material) return;
+  Signal=NewObject<UProceduralMeshComponent>(this);
+  Signal->SetupAttachment(RootComponent);
+  Signal->SetAbsolute(true,true,true);
+  Signal->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+  Signal->SetGenerateOverlapEvents(false);
+  Signal->SetCanEverAffectNavigation(false);
+  Signal->SetCastShadow(false);
+  Signal->SetMaterial(0,Material);
+  Signal->RegisterComponent();
+ }
+ NextDraw=Time+.033f;
+ Signal->SetWorldLocation(Point+FVector(0,0,10));
+ const auto* PC=GetWorld()->GetFirstPlayerController();
+ const auto* Local=PC?Cast<ACultUlhuPlayerPawn>(PC->GetPawn()):nullptr;
+ const bool Friendly=Local&&Local->GetFaction()==P->GetFaction();
+ const FLinearColor Edge=Friendly?FLinearColor(.08f,.72f,.88f,.96f):FLinearColor(1.f,.22f,.07f,.96f);
+ const FLinearColor Foam(.46f,.95f,.86f,.78f);
+ CultAbilityFX::FFilaments Lines;
+ FVector Last=FVector::ZeroVector;
+ for(int I=0;I<=32;++I) {
+  const float Angle=2*PI*I/32.f;
+  const float X=FMath::Cos(Angle),Y=FMath::Sin(Angle);
+  const float Slope=-float(X*FloorNormal.X+Y*FloorNormal.Y)/FMath::Max(.79f,float(FloorNormal.Z));
+  const FVector Rim=FVector(X,Y,Slope)*CultBokrug::Limit(Slope);
+  if(I>0) {
+   Lines.Ribbon(Last,Rim,7,7,Edge,Edge);
+   Lines.Ribbon(Last*Left,Rim*Left,4,4,Foam,Foam);
+  }
+  Last=Rim;
+ }
+ Lines.Apply(Signal);
+}
+
 void ACultBokrugDrowned::Tick(float Dt) {
  Super::Tick(Dt);auto* P=Cast<ACultUlhuPlayerPawn>(GetOwner());if(!P)return;
  if(!Enabled(P)) {if(HasAuthority())Destroy();else SetActorHiddenInGame(true);return;}
  if(!Match.IsValid())Match=ACultMatchDirector::Find(GetWorld());
- if(Match.IsValid()&&Match->IsOver()){if(HasAuthority())Destroy();return;}
+ if(Match.IsValid()&&Match->IsOver()){if(HasAuthority())Destroy();else SetActorHiddenInGame(true);return;}
+ if(!HasAuthority()&&IsHidden()) SetActorHiddenInGame(false);
  const float Time=Now(GetWorld());
- if(Serial!=Seen) {Seen=Serial;if(Pending&&Time<Deadline) if(auto* FX=ACultBlastFX::SpawnBlast(GetWorld(),ECultBlastKind::ShockRing,Point,CultBokrug::Radius/100)) {Signal=FX;FX->Tick(FMath::Clamp(Time-(Deadline-CultBokrug::Delay),0.f,CultBokrug::Delay));}}
  if(HasAuthority()&&Pending) {
   const auto* F=Match.IsValid()?Match->Fighter(P):nullptr;
   if(!F||F->Deaths!=SourceLife||!Match->CanAct(P))Pending=false;
   else if(CultBokrug::Due(Pending,Time,Deadline,true,true,true))Resolve(P);
+  if(!Pending) ForceNetUpdate();
  }
- if(!Pending&&Signal.IsValid())Signal->Destroy();
+ DrawRipple(P,Time);
  if(!Model.IsValid()) {TArray<AActor*> Attached;P->GetAttachedActors(Attached);for(auto* A:Attached)if(auto* M=Cast<ACultCharacterModel>(A))Model=M;}
  if(!Model.IsValid())return;
  if(Rest.IsEmpty()) {for(auto Part:Model->Parts())Rest.Add(Part->GetRelativeTransform());AddTickPrerequisiteActor(Model.Get());}
@@ -138,7 +188,6 @@ void ACultBokrugDrowned::Tick(float Dt) {
  if(ViewMuzzle) {ViewMuzzle->SetVisibility(P->IsLocallyControlled()&&!P->IsThirdPerson()&&!P->IsIncapacitated()&&!P->IsHidden());ViewMuzzle->SetRelativeLocation(FVector(68-3*G.Lower-4*G.Recoil,0,-39-2*G.Lower));}
 }
 void ACultBokrugDrowned::EndPlay(const EEndPlayReason::Type Reason) {
- if(Signal.IsValid())Signal->Destroy();
  if(Model.IsValid())for(int I=0;I<Model->Parts().Num()&&I<Rest.Num();++I)if(Cast<UStaticMeshComponent>(Model->Parts()[I]))Model->Parts()[I]->SetRelativeLocation(Rest[I].GetLocation());
  Super::EndPlay(Reason);
 }
