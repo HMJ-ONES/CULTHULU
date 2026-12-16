@@ -33,5 +33,7 @@ private:
  UPROPERTY(Replicated) float Capacity=1.f;
  UPROPERTY(ReplicatedUsing=UpdateAppearance) bool SolidShell=false;
  UPROPERTY(ReplicatedUsing=UpdateAppearance) float ShellHeight=Height;
+ float BuiltShellHeight=-1.f;
+ void DrawShellIntegrity();
  UFUNCTION() void UpdateAppearance();
 };

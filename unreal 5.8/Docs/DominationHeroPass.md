@@ -15,7 +15,7 @@ All three use the existing burst limit and audio path. A release sound describes
 | Hero | Decision and rationale |
 | --- | --- |
 | Mi-Go | Changed. Keep the single bank, 0.20 s tell and 75% damage scale. Sweep the unused part of the server tick after wall contact. A 0.18 s fork and brief chirp mark the actual outgoing direction. |
-| Dagon | Keep crest, whip and physical shell placement. Check the shell edge at elevation. |
+| Dagon | Changed. The blocking rim and four draining shell ribs appear on both faces. The fallback stone fills the box. Keep crest, whip and physical placement. |
 | Nyarlathotep | Keep Borrowed Face and decoy timing. Test reveal readability from the opposing team. |
 | Yig | Keep the multipart strike and split fang budget. Check both launch lanes near cover. |
 | Nodens | Keep the procession and Hunter’s Wake. New mount footwork needs synchronized rider and mount clips. |
@@ -36,5 +36,6 @@ Run the canonical validator before building CultUlhuEditor Win64 Development in 
 - Cross Yog’s center, thick ring and rim with equal targets. Expect one release and highest damage at the thick ring. Move behind cover and verify no false hit. Check friendly cyan and hostile orange warnings.
 - Enter Cthulhu’s eye alone, beside an ally, across a wall and just beyond 18 m. Only the close unobstructed pair gets reduced fear. Check the hard-control recovery window against a second caster.
 - Use Shoggoths F on a wounded ally on stairs, on self, through cover and at full health. Expect one cooldown and one recovery sound only on success. The strands should fade by 0.36 s and the knot by 0.61 s.
+- Place Dagon’s shell on level ground and at elevation. Inspect from both faces as host and guest. At half integrity expect two luminous lower ribs per side, with the full blocking rim visible until break or expiry. Check that the rim and collision disappear together at break.
 - Bank Mi-Go Q shallowly at 30 and 120 server Hz. Expect one fork at the wall and the same second-leg reach. Put a barrier immediately around the corner and verify it stops the cast. A head-on wall impact must produce no fork. The original Mi-Go roster note describes the earlier discarded travel and generic contact cue.
 - Repeat under latency and simultaneous casts on point. Record input to server acceptance separately from acceptance to visible and audible feedback. Compare frame times, occlusion and sound overlap before drawing performance conclusions.

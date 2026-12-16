@@ -1,6 +1,8 @@
 #include "CultChaosShield.h"
 #include "CultCombatCredit.h"
 #include "CultRhanPolicy.h"
+#include "CultDagonPolicy.h"
+#include "CultAbilityFilaments.h"
 #include "CultMatchDirector.h"
 #include "CultAbilityFX.h"
 #include "CultMatchUnit.h"
@@ -65,7 +67,7 @@ void ACultChaosShield::BeginPlay() {
  if(HasAuthority()) SetLifeSpan(CultRhan::Seconds(Lifetime,FossilVariant));
  if(GetNetMode()!=NM_DedicatedServer) {
   auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/CultUlhu/Materials/M_AbilityFilament"));
-  if(Material) Surface->SetMaterial(0,Material);
+  if(Material&&!SolidShell) Surface->SetMaterial(0,Material);
   UpdateAppearance();
  }
 }
@@ -111,10 +113,53 @@ bool ACultChaosShield::FirstHostile(UWorld* World,AActor* Source,FVector Start,F
  return false;
 }
 
+void ACultChaosShield::DrawShellIntegrity() {
+ // Keep the stone in section zero (or ShellArt). The rim has no collision.
+ if(!Surface->GetMaterial(1)) {
+  auto* Filament=CultAbilityFX::FilamentMaterial();
+  if(!Filament) return;
+  Surface->SetMaterial(1,Filament);
+ }
+ CultAbilityFX::FFilaments Rim;
+ const float Half=ShellHeight*.5f;
+ const float Width=FMath::Min(12.f,Half*.025f);
+ const FLinearColor Edge(.08f,.68f,.65f,.68f);
+ for(int Face:{-1,1}) {
+  const float X=Face*74.f;
+  const float Top=Half-Width;
+  Rim.Ribbon(FVector(X,-HalfWidth,Top),FVector(X,HalfWidth,Top),Width,Width,Edge,Edge);
+  for(int Side:{-1,1}) {
+   const float Y=Side*(HalfWidth-Width);
+   Rim.Ribbon(FVector(X,Y,-Half),FVector(X,Y,Half),Width,Width,Edge,Edge);
+   for(int Rib=0;Rib<4;++Rib) {
+    const float Fill=CultDagon::ShellFill(Remaining,Capacity,Rib);
+    const float Z=Half*(-.75f+.5f*Rib);
+    const FVector Root(X,Y,Z);
+    const FVector Span(0,-Side*HalfWidth*.15f,Half*.09f);
+    const FLinearColor Dim(.06f,.33f,.37f,.32f);
+    if(Fill<1) Rim.Ribbon(Root+Span*Fill,Root+Span,Width,Width*.45f,Dim,Dim);
+    if(Fill>0) {
+     const FLinearColor Pearl(.52f,1.f,.82f,.93f);
+     Rim.Ribbon(Root,Root+Span*Fill,Width*1.6f,Width*.75f,Pearl,Edge);
+    }
+   }
+  }
+ }
+ Surface->CreateMeshSection_LinearColor(1,Rim.Vertices,Rim.Indices,Rim.Normals,Rim.UVs,Rim.Colors,Rim.Tangents,false,false);
+}
+
 void ACultChaosShield::UpdateAppearance() {
  if(SolidShell) {
+  // Durability replication changes only the ribs. Rebuild the physical
+  // shell and fitted art only on initial placement or a height correction.
+  if(BuiltShellHeight==ShellHeight) {
+   if(GetNetMode()!=NM_DedicatedServer) DrawShellIntegrity();
+   return;
+  }
   MakeShell(ShellHeight);
+  BuiltShellHeight=ShellHeight;
   if(GetNetMode()==NM_DedicatedServer) return;
+  DrawShellIntegrity();
   if(auto* Asset=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/CultUlhu/Abilities/Dagon20261203/SM_AbyssalShell.SM_AbyssalShell"))) {
    if(!ShellArt) {ShellArt=NewObject<UStaticMeshComponent>(this);AddInstanceComponent(ShellArt);ShellArt->SetupAttachment(Collision);ShellArt->SetCollisionEnabled(ECollisionEnabled::NoCollision);ShellArt->SetCanEverAffectNavigation(false);ShellArt->SetCastShadow(false);ShellArt->RegisterComponent();}
    ShellArt->SetStaticMesh(Asset);const auto Bounds=Asset->GetBoundingBox();const auto Size=Bounds.GetSize();
@@ -122,16 +167,17 @@ void ACultChaosShield::UpdateAppearance() {
    const FRotator Rotation=Thin==0?FRotator::ZeroRotator:Thin==1?FRotator(0,-90,0):FRotator(90,0,0);
    const FVector Target=Thin==0?FVector(140,HalfWidth*2,ShellHeight):Thin==1?FVector(HalfWidth*2,140,ShellHeight):FVector(ShellHeight,HalfWidth*2,140);
    const FVector Scale=Target/Size;ShellArt->SetRelativeTransform(FTransform(Rotation,-Rotation.RotateVector(Bounds.GetCenter()*Scale),Scale));
-   Surface->SetVisibility(false);return;
+   Surface->ClearMeshSection(0);return;
   }
-  // Opaque shell with scalloped ribs. Single reused stone surface, no new asset.
+  // Match the fallback silhouette to the full blocking box.
   TArray<FVector> V,N;TArray<int32> I;TArray<FVector2D> UV;TArray<FProcMeshTangent> Tangents;
   UKismetProceduralMeshLibrary::GenerateBoxMesh(FVector(70,HalfWidth,ShellHeight*.5f),V,I,N,UV,Tangents);
-  for(auto& Point:V) if(Point.Z>0) {Point.Y*=.82f;Point.X-=65;}
   UKismetProceduralMeshLibrary::CalculateTangentsForMesh(V,I,UV,N,Tangents);
   Surface->CreateMeshSection_LinearColor(0,V,I,N,UV,{},Tangents,false,false);
   auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/CultUlhu/Materials/M_DominationStone_v2"));
-  auto* Material=UMaterialInstanceDynamic::Create(Base,this);Material->SetVectorParameterValue(TEXT("Color"),FLinearColor(.28f,.34f,.29f));
+  auto* Material=Base?UMaterialInstanceDynamic::Create(Base,this):nullptr;
+  if(!Material) return;
+  Material->SetVectorParameterValue(TEXT("Color"),FLinearColor(.28f,.34f,.29f));
   Material->SetScalarParameterValue(TEXT("Masonry"),0);Surface->SetMaterial(0,Material);return;
  }
  if(GetNetMode()==NM_DedicatedServer) return;

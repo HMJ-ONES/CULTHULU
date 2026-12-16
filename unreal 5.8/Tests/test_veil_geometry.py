@@ -9,6 +9,55 @@ MODULE = Path(__file__).resolve().parents[1] / "Source/CultUlhu"
 
 
 class VeilGeometry(unittest.TestCase):
+    def test_shell_ribs(self):
+        source = (MODULE / "Private/CultChaosShield.cpp").read_text()
+        layout = source.split(" CultAbilityFX::FFilaments Rim;", 1)[1].split(
+            " Surface->CreateMeshSection_LinearColor", 1)[0]
+        probe = r"""
+#include "CultDagonPolicy.h"
+#include <cassert>
+namespace FMath { using std::min; inline float Min(float a,float b){return min(a,b);} }
+struct FVector {
+ double x,y,z;
+ FVector(double a,double b,double c):x(a),y(b),z(c){}
+ FVector operator+(FVector b)const{return {x+b.x,y+b.y,z+b.z};}
+ FVector operator*(float f)const{return {x*f,y*f,z*f};}
+};
+struct FLinearColor {float r; FLinearColor(float a,float,float,float):r(a){}};
+struct Probe {
+ int borders[2]={},lit[2]={};
+ double height;
+ void Ribbon(FVector a,FVector b,float w,float end,FLinearColor color,FLinearColor){
+  assert(w>0 && end>0 && a.x==b.x && std::abs(a.x)>70);
+  assert(std::abs(a.z)<=height/2 && std::abs(b.z)<=height/2);
+  assert(std::abs(a.y)<=1900 && std::abs(b.y)<=1900);
+  assert(a.z!=b.z || a.y!=b.y);
+  int face=a.x>0;
+  if(a.z==b.z || a.y==b.y) ++borders[face];
+  else if(color.r>.5f) ++lit[face];
+ }
+};
+int main(){
+ const float HalfWidth=1900,Capacity=1000;
+ for(float ShellHeight:{200.f,1000.f,3250.f})
+ for(int hp=0;hp<=1000;++hp){
+  const float Remaining=hp;
+  Probe Rim{}; Rim.height=ShellHeight;
+""" + layout + r"""
+  for(int face:{0,1}){
+   assert(Rim.borders[face]==3);
+   assert(Rim.lit[face]==2*((hp+249)/250));
+  }
+ }
+}
+"""
+        with tempfile.TemporaryDirectory() as temp:
+            binary = Path(temp) / "shell"
+            subprocess.run([os.environ.get("CXX", "c++"), "-std=c++17", "-x", "c++",
+                            "-I", MODULE / "Private", "-", "-o", binary],
+                           input=probe, text=True, check=True)
+            subprocess.run([binary], check=True)
+
     def test_strips(self):
         source = (MODULE / "Private/CultChaosShield.cpp").read_text()
         layout = source.split(" const float HalfHeight=Height*.5f;", 1)[1].split(

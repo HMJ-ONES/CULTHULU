@@ -3,6 +3,11 @@
 #include <array>
 #include <cmath>
 namespace CultDagon {
+// Four stacked ribs drain from the top. Keep a dim outline at zero fill.
+inline float ShellFill(float remaining,float capacity,int rib) {
+ if(!std::isfinite(remaining)||!std::isfinite(capacity)||capacity<=0||rib<0||rib>=4) return 0;
+ return std::clamp(4.f*(remaining/capacity)-rib,0.f,1.f);
+}
 using V=std::array<double,3>;
 inline double Dot(V a,V b){return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];}
 inline V Cross(V a,V b){return {a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]};}
