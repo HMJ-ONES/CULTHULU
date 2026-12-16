@@ -3,6 +3,12 @@
 #include <cmath>
 namespace CultCthulhu {
 constexpr float ShoveDistance=45.f;
+constexpr unsigned char NightmareSignal=194;
+constexpr float SupportRadius=1800.f;
+inline float FearSeconds(float authored,bool supported) {
+ if(!std::isfinite(authored)||authored<=0) return 0;
+ return std::min(authored,2.5f)*(supported?.5f:1.f);
+}
 struct FNudge {float X=0,Y=0;};
 inline FNudge Nudge(float X,float Y) {
  const float Length=std::hypot(X,Y);

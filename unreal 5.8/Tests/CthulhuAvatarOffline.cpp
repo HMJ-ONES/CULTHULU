@@ -4,6 +4,13 @@
 #include <iostream>
 int main() {
  using namespace CultCthulhu;int Checks=0;auto T=[&](bool V){assert(V);++Checks;};
+ T(FearSeconds(4,false)==2.5f&&FearSeconds(4,true)==1.25f);
+ T(FearSeconds(0,false)==0&&FearSeconds(-1,true)==0);
+ T(FearSeconds(std::numeric_limits<float>::quiet_NaN(),false)==0);
+ T(FearSeconds(.75f,true)==.375f);
+ T(SupportRadius==1800.f);
+ const float contact=.55f/.86f;
+ T(std::abs(Phase(contact,contact,.45f)-.45f)<1e-6f);
  for(int Bits=0;Bits<64;++Bits) {
   bool A=Bits&1,M=Bits&2,E=Bits&4,L=Bits&8,V=Bits&16,G=Bits&32;
   T(Eligible(A,M,E,L,V,G,100,90)==(A&&M&&E&&L&&!V&&G));

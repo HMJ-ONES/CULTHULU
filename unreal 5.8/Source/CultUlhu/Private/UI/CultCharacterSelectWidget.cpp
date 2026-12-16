@@ -132,6 +132,8 @@ void UCultCharacterSelectWidget::RefreshSelection()
     const auto& Spell=*Spells[I]; AbilityNames_[I]->SetText(FText::FromString(UTF8_TO_TCHAR(Spell.name.c_str())));
     FString Kind=UTF8_TO_TCHAR(Spell.effectKind.c_str()); Kind.ReplaceInline(TEXT("_"),TEXT(" ")); if(Kind==TEXT("aoe damage")) Kind=TEXT("area damage");
     if(Mode_==ECultPlayMode::Domination&&Kind==TEXT("summon")) Kind=TEXT("area strike");
+    if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("cthulhu_avatar")&&I==1) Kind=TEXT("fear 2.5s / half near visible ally (18m)");
+    if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("yog_sothoth")&&I==1) Kind=TEXT("peak damage on thick ring / half at center");
     if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("yog_sothoth")&&I==2) Kind=TEXT("pull toward inner rim / 1.8m lip");
     if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("shub_niggurath")&&I==0) Kind=TEXT("marked brood eruption / 0.55s impact");
     if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("shoggoths")&&I==0) Kind=TEXT("impact: 0.50s near / up to 0.72s far");

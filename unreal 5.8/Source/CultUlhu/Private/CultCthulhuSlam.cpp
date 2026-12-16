@@ -12,6 +12,24 @@ bool Enabled(const ACultUlhuPlayerPawn* P) {
  const auto* G=P?Cast<UCultUlhuGameInstance>(P->GetGameInstance()):nullptr;
  return P&&!P->MatchDead()&&P->GetCharacterId()==TEXT("cthulhu_avatar")&&G&&G->SelectedMode==ECultPlayMode::Domination&&!P->GetWorld()->GetName().Contains(TEXT("L_MainMenu"));
 }
+float NightmareDuration(ACultUlhuPlayerPawn* Owner,AActor* Target,float Base) {
+ auto* Victim=Cast<ACultUlhuPlayerPawn>(Target);
+ if(!Victim||!Enabled(Owner)||!Owner->HasAuthority()) return Base;
+ const auto* Match=ACultMatchDirector::Find(Owner->GetWorld());
+ if(!Match||Match->Mode()!=ECultPlayMode::Domination||!Match->Fighter(Victim)) return Base;
+ // Check at impact. One living teammate with a clear link suffices.
+ const FVector From=Victim->GetActorLocation();
+ for(const auto& F:Match->Fighters()) {
+  auto* Ally=F.Pawn.Get();
+  if(!Ally||Ally==Victim||F.Team!=Victim->GetFaction()||!Match->CanAct(Ally)) continue;
+  const FVector To=Ally->GetActorLocation();
+  if(FVector::DistSquared(From,To)>FMath::Square(SupportRadius)) continue;
+  FCollisionQueryParams Query(SCENE_QUERY_STAT(NightmareSupport),false,Victim);
+  Query.AddIgnoredActor(Ally);
+  if(!Owner->GetWorld()->LineTraceTestByChannel(From,To,ECC_Visibility,Query)) return FearSeconds(Base,true);
+ }
+ return FearSeconds(Base,false);
+}
 void ConfirmedShove(ACultUlhuPlayerPawn* P,AActor* Target,FVector LockedImpact,float Before,float After) {
  auto* T=Cast<ACultUlhuPlayerPawn>(Target);if(!P||!T)return;
  auto* Move=T->GetCharacterMovement();auto* Capsule=T->GetCapsuleComponent();

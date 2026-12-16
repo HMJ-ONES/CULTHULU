@@ -1,5 +1,6 @@
 #include "CultKitRuntime.h"
 #include "CultHydraBrine.h"
+#include "CultShoggPolicy.h"
 #include "CultBokrugDrowned.h"
 #include "CultHasturStage.h"
 #include "CultSghllorMist.h"
@@ -491,9 +492,16 @@ bool FCultKitRuntime::CastHeal(const cultulhu::SpellDef& Spell,int Slot) {
  Cooldowns[Slot]=Spell.cooldownSec;
  cultulhu::GameEvent E(cultulhu::EventType::HealPerformed); E.sourceId=Caster->id(); E.amount=Actual+Shared; ACultWorldDirector::Find(Owner->GetWorld())->Bus(Owner->GetFaction()).publish(E);
  LastEffectLocation=Patient->GetActorLocation(); EmitCast(Spell,Slot);
- Owner->PlayAttackMotion(CultAttackMotion::AbilitySlot(Slot),0,.61f);
+ const auto* Match=ACultMatchDirector::Find(Owner->GetWorld());
+ const bool Renewal=Slot==1&&Spell.id=="formless_rush"&&Match&&Match->Mode()==ECultPlayMode::Domination;
+ Owner->PlayAttackMotion(CultAttackMotion::AbilitySlot(Slot),0,Renewal?CultShogg::RenewalDuration:.61f);
  Owner->Notify(Shared>0?FString::Printf(TEXT("%s: ally +%.0f / shared +%.0f HP"),UTF8_TO_TCHAR(Spell.name.c_str()),Actual,Shared):FString::Printf(TEXT("%s: +%.0f HP"),UTF8_TO_TCHAR(Spell.name.c_str()),Actual));
- Owner->EmitAbilityBurst(uint8(CultAbilityFX::ELook::Mend),uint8(CultAbilityFX::EEvent::Recovery),
+ if(Renewal) {
+  // Snapshot both endpoints at acceptance. Self heals send zero length.
+  const FVector Back=Owner->GetActorLocation()-Patient->GetActorLocation();
+  Owner->EmitAbilityBurst(uint8(CultAbilityFX::ELook::Mend),uint8(CultAbilityFX::EEvent::Renewal),
+   Patient->GetActorLocation(),Back,float(Back.Size()));
+ } else Owner->EmitAbilityBurst(uint8(CultAbilityFX::ELook::Mend),uint8(CultAbilityFX::EEvent::Recovery),
   Patient->GetActorLocation(),FVector::UpVector,FMath::Clamp(Patient->GetSimpleCollisionRadius()*.85f,125.f,720.f));
  return true;
 }

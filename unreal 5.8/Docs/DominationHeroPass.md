@@ -1,0 +1,39 @@
+# Domination hero review
+
+The handoff at a117a72 matches the published 0cef113 tree. This review uses the roster notes, character definitions, active registry, motion authoring scripts and runtime overrides. Rankings reflect source evidence and implementation risk. They are not playtest results.
+
+## Highest priorities addressed
+
+1. **Cthulhu Avatar** changed. Nightmare Veil could apply four seconds of fear. Hastur F has two seconds and Rhan R has 2.5. Keep the 0.55 s warning, 18.6 m disk and 15 s cooldown. At impact the server requests 2.5 s alone or 1.25 s within 18 m of a living, actionable ally with clear visibility between centers. Existing resistance and recovery rules still apply. The v008 wing spread crests as the eye shuts. Grouping reduces fear but risks catching both allies. Preserve Tentacle Slam.
+2. **Yog-Sothoth** changed. Folded Rift used ordinary center falloff. Keep the 0.50 s warning, 105 authored power, 17.05 m disk and 14 s cooldown. Place the thick crest across a rotation route. Moving either way reduces exposure, reaching half at center and edge. The crest is at 12.06 m measured to contact. The theoretical uniform disk mean stays at two thirds. Actual damage depends on positioning and collision. The v002 right fan meets the split wave. Preserve Gate pull and lip.
+3. **Shoggoths** changed. Formless Renewal shared the generic heal burst. Keep the instant rescue and only knit after positive health change. The v005_r2 hand spread peaks 0.16 s into recovery. The paired strands use the accepted positions and carry no further healing. Self casts show the knot alone. Keep Q’s distance warning. F has 90 authored power, 24 m reach and 13 s cooldown compared with Yig’s 85 / 34 m / 13 s and Hydra’s 150 / 14 m / 16 s. Hero healing still caps at 4.5% under pressure and 10.5% otherwise, before missing health.
+
+All three use the existing burst limit and audio path. A release sound describes a cast, never proof of a hit.
+
+## Decisions for the other thirteen
+
+| Hero | Decision and rationale |
+| --- | --- |
+| Mi-Go | Keep the banked needle and 0.20 s tell. Test the turn against cover before changing speed. |
+| Dagon | Keep crest, whip and physical shell placement. Check the shell edge at elevation. |
+| Nyarlathotep | Keep Borrowed Face and decoy timing. Test reveal readability from the opposing team. |
+| Yig | Keep the multipart strike and split fang budget. Check both launch lanes near cover. |
+| Nodens | Keep the procession and Hunter’s Wake. New mount footwork needs synchronized rider and mount clips. |
+| Nug & Yeb | Keep the acid loop and existing paired assets. Independent body accents need new paired clips. |
+| Mother Hydra | Keep Brine Blessing’s unused healing return. The local Fishman binding is excluded from publication. Verify on the approved desktop install. |
+| Rhan-Tegoth | Keep Fossil Veil’s distance choice. Static binding needs a rig and clips for articulated weight shifts. |
+| Sghllor | Keep confirmed prism mist. Static binding needs a rig and clips for independent folds. |
+| Ghatanothoa | Keep gaze facing as the counter. Static binding needs a rig and clips for head tracking. |
+| Hastur | Keep the Curtain lane payoff. Static binding needs a rig and clips for cloth movement. |
+| Bokrug | Keep Drowned Stone’s contact rule. Static binding needs a rig and clips for planted strides. |
+| Shub-Niggurath | Keep Fertile Rot conversion. Static binding needs a rig and clips for articulated brood motion. |
+
+## Windows acceptance checklist
+
+Run the canonical validator before building CultUlhuEditor Win64 Development in UE 5.8.3. Run the match automation containing VerifyBotAbilityOpportunity. Then swap host and guest, repeating in both V views.
+
+- Verify owner-only appendages, correct sides, unchanged collision and return to locomotion after a dash, stun, death or interrupted cast. Check that the remote player sees only the world body.
+- Cross Yog’s center, thick ring and rim with equal targets. Expect one release and highest damage at the thick ring. Move behind cover and verify no false hit. Check friendly cyan and hostile orange warnings.
+- Enter Cthulhu’s eye alone, beside an ally, across a wall and just beyond 18 m. Only the close unobstructed pair gets reduced fear. Check the hard-control recovery window against a second caster.
+- Use Shoggoths F on a wounded ally on stairs, on self, through cover and at full health. Expect one cooldown and one recovery sound only on success. The strands should fade by 0.36 s and the knot by 0.61 s.
+- Repeat under latency and simultaneous casts on point. Record input to server acceptance separately from acceptance to visible and audible feedback. Compare frame times, occlusion and sound overlap before drawing performance conclusions.

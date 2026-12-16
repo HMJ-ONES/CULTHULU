@@ -13,7 +13,7 @@ enum class ELook : uint8 {
  None, Abyss, Tendrils, Dread, Tide, Ember, Obsidian, Sigil, Nerve,
  Stasis, Spore, Mend, Blade, Venom, Prism, Gate, Brood, Chitin, Stone, Count
 };
-enum class EEvent : uint8 { Release, Contact, Arrival, Recovery, Count };
+enum class EEvent : uint8 { Release, Contact, Arrival, Recovery, Fold, Nightmare, Renewal, Count };
 
 ELook ForSlot(const FString& Id,int32 Slot);
 void CastCue(ACultUlhuPlayerPawn* Pawn,const FString& Id,uint8 Move,float Windup,float Age);
@@ -37,6 +37,7 @@ private:
  TArray<FVector> MotionWake;
  CultAbilityFX::ELook Look=CultAbilityFX::ELook::None;
  CultAbilityFX::EEvent Event=CultAbilityFX::EEvent::Release;
+ FVector StitchSource=FVector::ZeroVector;
  FVector Axis=FVector::ForwardVector;
  float Scale=100,Age=0,Windup=0,Life=.63f;
  bool bFollowsCaster=false,bTrailCaster=false;

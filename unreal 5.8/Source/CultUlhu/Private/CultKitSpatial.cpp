@@ -8,6 +8,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "CultGhatanGaze.h"
 #include "CultCthulhuSlam.h"
+#include "CultCthulhuPolicy.h"
 #include "CultBokrugDrowned.h"
 #include "CultHasturStage.h"
 #include "CultHasturPolicy.h"
@@ -208,15 +209,21 @@ bool FCultKitRuntime::LaunchSpatial(const cultulhu::SpellDef& S,int Slot,FVector
   if(CurtainLane) A->SignalStyle=uint8(CultPrimary::ESignal::Gold);
   if(Owner->HasAuthority()&&Def.id=="yog_sothoth"&&Slot==2&&Id=="key_and_gate"&&S.effectKind=="pull"&&Kind==Shape::GroundDisk)
    if(const auto* Match=ACultMatchDirector::Find(Owner->GetWorld());Match&&Match->Mode()==ECultPlayMode::Domination) A->SignalStyle=CultYog::GateRimSignal;
+  const bool Fold=Owner->HasAuthority()&&Def.id=="yog_sothoth"&&Slot==1&&Id=="between_spaces"&&
+   S.effectKind=="aoe_damage"&&Kind==Shape::GroundDisk&&ForkMatch&&ForkMatch->Mode()==ECultPlayMode::Domination;
+  if(Fold) A->SignalStyle=CultYog::RiftSignal;
+  if(Slot==1&&Id=="nightmare_veil"&&S.effectKind=="fear_aura"&&Kind==Shape::GroundDisk&&CultCthulhu::Enabled(Owner))
+   A->SignalStyle=CultCthulhu::NightmareSignal;
   const bool DrownedStone=Secondary&&Def.id=="bokrug"&&ACultBokrugDrowned::Enabled(Owner);
   const TSharedPtr<bool> BodyContact=DrownedStone?MakeShared<bool>(false):TSharedPtr<bool>();
   const bool TentacleSpace=Slot==0&&Id=="tentacle_slam"&&Kind==Shape::GroundDisk&&CultCthulhu::Enabled(Owner);
-  A->Hit=[Weak,Projectile,HitSpell,Slot,Origin,Reach,Corrosive,ColourFracture,CurtainLane,BodyContact,TentacleSpace](AActor* Target,FVector Point) {
+  A->Hit=[Weak,Projectile,HitSpell,Slot,Origin,Reach,Corrosive,ColourFracture,CurtainLane,BodyContact,TentacleSpace,Fold](AActor* Target,FVector Point) {
    if(!Weak.IsValid()) return;
    if(BodyContact.IsValid()) *BodyContact=true;
    auto Impact=HitSpell;
    if(CurtainLane&&Projectile.IsValid()) Impact.effectPower*=CultHastur::Lane(Projectile->ContactAxisDistance,Projectile->Radius,Projectile->ContactPenetrating);
-   if(Impact.effectKind=="aoe_damage") Impact.effectPower*=1.f-.5f*FMath::Clamp(float(FVector::Dist2D(Origin,Point))/Reach,0.f,1.f);
+   if(Fold) Impact.effectPower*=CultYog::RiftScale(float(FVector::Dist2D(Origin,Point))/Reach);
+   else if(Impact.effectKind=="aoe_damage") Impact.effectPower*=1.f-.5f*FMath::Clamp(float(FVector::Dist2D(Origin,Point))/Reach,0.f,1.f);
    if(Impact.effectKind=="projectile"&&Projectile.IsValid()) Impact.effectPower*=Projectile->ProjectileDamageScale(Point);
    const bool ColourReady=ColourFracture&&ACultSghllorMist::Primed(Weak.Get(),Target);
    if(ColourFracture) Impact.effectPower*=CultSghllor::Power(ColourReady);
@@ -272,7 +279,9 @@ void FCultKitRuntime::ResolveSpatial(cultulhu::SpellDef S,AActor* Target,FVector
  bool ControlLanded=false;
  if(K=="stun"||K=="debuff"||K=="fear_aura") {
   const auto Type=K=="debuff"?cultulhu::CCType::Slow:K=="fear_aura"?cultulhu::CCType::Fear:cultulhu::CCType::Stun;
-  ControlLanded=Effects.apply(T.id(),Type,S.effectPower,B,Bus);
+  const float Duration=Slot==1&&S.id=="nightmare_veil"&&K=="fear_aura"?
+   CultCthulhu::NightmareDuration(Owner,Target,S.effectPower):S.effectPower;
+  ControlLanded=Effects.apply(T.id(),Type,Duration,B,Bus);
  } else if(K=="pull") {
   const double Distance=FVector::Dist2D(Point,Target->GetActorLocation());
   double PullDistance=FMath::Min(S.effectPower*100.f,Distance);

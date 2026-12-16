@@ -339,11 +339,14 @@ void ACultCharacterModel::PlayRole(const FString& ClipRole) {
  // two-arm cut, a cross-cut and the raised threat posture are distinct bases
  // for Serpent Strike, Father's Bite and Curse of Yig.
  if(ClipRole==TEXT("yog_gate")) SourceRole=TEXT("melee_3");
+ else if(ClipRole==TEXT("yog_fold")) SourceRole=TEXT("melee_2");
+ else if(ClipRole==TEXT("shogg_renew")) SourceRole=TEXT("taunt");
  else if(ClipRole==TEXT("shogg_slam")) SourceRole=TEXT("melee_3");
  else if(ClipRole==TEXT("nyarla_face")) SourceRole=TEXT("taunt");
  else if(ClipRole==TEXT("migo_needle")) SourceRole=TEXT("cast");
  else if(ClipRole==TEXT("dagon_crest")) SourceRole=TEXT("melee_3");
  else if(ClipRole==TEXT("cthulhu_slam")) SourceRole=TEXT("melee_2");
+ else if(ClipRole==TEXT("cthulhu_veil")) SourceRole=TEXT("taunt");
  else if(ClipRole==TEXT("yig_lash")) SourceRole=TEXT("melee_1");
  else if(ClipRole==TEXT("yig_bite")) SourceRole=TEXT("melee_3");
  else if(ClipRole==TEXT("yig_curse")) SourceRole=TEXT("taunt");
@@ -457,6 +460,9 @@ void ACultCharacterModel::Tick(float DeltaSeconds) {
     !Pawn_->IsDashing()&&!Falling&&!Pawn_->IsIncapacitated()&&Playback.Move>=Move::Primary&&Playback.Move<=Move::R;
   const bool CthulhuSlam=CultCthulhu::Enabled(Pawn_)&&Overlay&&Now<ActionUntil_&&Playback.Move==Move::Q&&!Pawn_->IsDashing()&&!Falling&&!Flying&&!Pawn_->IsIncapacitated();
   if(CthulhuSlam) MotionRole=TEXT("cthulhu_slam");
+  const bool Nightmare=Playback.Move==Move::F&&Overlay&&Now<ActionUntil_&&!Pawn_->IsDashing()&&
+   !Falling&&!Flying&&!Pawn_->IsIncapacitated()&&CultCthulhu::Enabled(Pawn_);
+  if(Nightmare) MotionRole=TEXT("cthulhu_veil");
   const auto* DagonMatch=ACultMatchDirector::Find(GetWorld());
   const bool DagonCrest=Pawn_->GetCharacterId()==TEXT("dagon")&&DagonMatch&&DagonMatch->Mode()==ECultPlayMode::Domination&&Overlay&&Now<ActionUntil_&&Playback.Move==Move::F&&!Pawn_->IsDashing()&&!Falling&&!Flying&&!Pawn_->IsIncapacitated();
   if(DagonCrest) MotionRole=TEXT("dagon_crest");
@@ -464,9 +470,16 @@ void ACultCharacterModel::Tick(float DeltaSeconds) {
   if(MiGoNeedle) MotionRole=TEXT("migo_needle");
   const bool BorrowedFace=CharacterId_==TEXT("nyarlathotep")&&DagonMatch&&DagonMatch->Mode()==ECultPlayMode::Domination&&Overlay&&Now<ActionUntil_&&Playback.Move==Move::F&&!Pawn_->IsDashing()&&!Falling&&!Flying&&!Pawn_->IsIncapacitated();
   if(BorrowedFace) MotionRole=TEXT("nyarla_face");
-  const bool ShoggSlam=CharacterId_==TEXT("shoggoths")&&DagonMatch&&DagonMatch->Mode()==ECultPlayMode::Domination&&Overlay&&Now<ActionUntil_&&Playback.Move==Move::Q&&!Pawn_->IsDashing()&&!Falling&&!Flying&&!Pawn_->IsIncapacitated();
+  const bool ShoggCast=CharacterId_==TEXT("shoggoths")&&DagonMatch&&DagonMatch->Mode()==ECultPlayMode::Domination&&Overlay&&Now<ActionUntil_&&!Pawn_->IsDashing()&&!Falling&&!Flying&&!Pawn_->IsIncapacitated();
+  const bool ShoggSlam=ShoggCast&&Playback.Move==Move::Q;
+  const bool Renewal=ShoggCast&&Playback.Move==Move::F;
+  if(Renewal) MotionRole=TEXT("shogg_renew");
   if(ShoggSlam) MotionRole=TEXT("shogg_slam");
-  const bool YogGate=CharacterId_==TEXT("yog_sothoth")&&DagonMatch&&DagonMatch->Mode()==ECultPlayMode::Domination&&Overlay&&Now<ActionUntil_&&Playback.Move==Move::R&&!Pawn_->IsDashing()&&!Falling&&!Flying&&!Pawn_->IsIncapacitated();
+  const bool YogCast=CharacterId_==TEXT("yog_sothoth")&&DagonMatch&&DagonMatch->Mode()==ECultPlayMode::Domination&&
+   Overlay&&Now<ActionUntil_&&!Pawn_->IsDashing()&&!Falling&&!Flying&&!Pawn_->IsIncapacitated();
+  const bool YogGate=YogCast&&Playback.Move==Move::R;
+  const bool YogFold=YogCast&&Playback.Move==Move::F;
+  if(YogFold) MotionRole=TEXT("yog_fold");
   if(YogGate) MotionRole=TEXT("yog_gate");
   if(BokrugStrike)
    MotionRole=Playback.Move==Move::Primary?TEXT("attack"):Playback.Move==Move::R?TEXT("taunt"):TEXT("cast");
@@ -498,10 +511,10 @@ void ACultCharacterModel::Tick(float DeltaSeconds) {
      Player->SetPlaying(false);
     }
   }
-  if(CthulhuSlam) {
+  if(CthulhuSlam||Nightmare) {
    const float Progress=FMath::Clamp((Now-Playback.Began)/Playback.Duration,0.f,1.f);
    const float Contact=FMath::Clamp(Playback.Contact/Playback.Duration,.05f,.95f);
-   const float Phase=CultCthulhu::Phase(Progress,Contact,MeleeContactPhase_);
+   const float Phase=CultCthulhu::Phase(Progress,Contact,Nightmare?.45f:MeleeContactPhase_);
    for(UMeshComponent* Part:Parts_) if(auto* Skin=Cast<USkeletalMeshComponent>(Part))
     if(auto* Player=Skin->GetSingleNodeInstance()) if(auto* Clip=Cast<UAnimSequence>(Player->GetCurrentAsset())) {
      Player->SetPosition(Clip->GetPlayLength()*Phase,false);Player->SetPlaying(false);
@@ -532,14 +545,15 @@ void ACultCharacterModel::Tick(float DeltaSeconds) {
    for(UMeshComponent* Part:Parts_) if(auto* Skin=Cast<USkeletalMeshComponent>(Part))
     if(auto* Player=Skin->GetSingleNodeInstance())if(auto* Clip=Cast<UAnimSequence>(Player->GetCurrentAsset())){Player->SetPosition(Clip->GetPlayLength()*Phase,false);Player->SetPlaying(false);}
   }
-  if(ShoggSlam) {
+  if(ShoggSlam||Renewal) {
    const float Progress=FMath::Clamp((Now-Playback.Began)/Playback.Duration,0.f,1.f);
    const float Contact=FMath::Clamp(Playback.Contact/Playback.Duration,.05f,.95f);
-   const float Phase=CultShogg::Phase(Progress,Contact,MeleeContactPhase_);
+   const float Phase=Renewal?CultShogg::Phase(Progress,CultShogg::SpreadTime/CultShogg::RenewalDuration,.45f):
+    CultShogg::Phase(Progress,Contact,MeleeContactPhase_);
    for(UMeshComponent* Part:Parts_)if(auto* Skin=Cast<USkeletalMeshComponent>(Part))
     if(auto* Player=Skin->GetSingleNodeInstance())if(auto* Clip=Cast<UAnimSequence>(Player->GetCurrentAsset())){Player->SetPosition(Clip->GetPlayLength()*Phase,false);Player->SetPlaying(false);}
   }
-  if(YogGate) {
+  if(YogGate||YogFold) {
    const float Progress=FMath::Clamp((Now-Playback.Began)/Playback.Duration,0.f,1.f);
    const float Contact=FMath::Clamp(Playback.Contact/Playback.Duration,.05f,.95f);
    const float Phase=CultYog::Phase(Progress,Contact,MeleeContactPhase_);

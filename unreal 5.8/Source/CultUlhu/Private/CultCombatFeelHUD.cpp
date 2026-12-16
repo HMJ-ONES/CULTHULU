@@ -1,6 +1,7 @@
 #include "CultPlayHUD.h"
 #include "CultUlhuPlayerPawn.h"
 #include "CultSkillAttack.h"
+#include "CultCthulhuPolicy.h"
 #include "CultCanvasLabel.h"
 #include "CultHUDProjection.h"
 #include "CultThreatLabels.h"
@@ -96,7 +97,7 @@ void DrawCultCombatFeel(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C)
   ++Drawn;
   const bool Enemy=Threat.Priority<2;
   const float Progress=A->WindupProgress(); auto Color=Enemy?Coral:Blue; Color.A=.55f+Progress*.45f;
-  const TCHAR* Kind=A->Shape==ACultSkillAttack::EShape::Sweep?TEXT("SWING"):A->Shape==ACultSkillAttack::EShape::Sphere?TEXT("AURA"):A->Shape==ACultSkillAttack::EShape::Cone?TEXT("CONE"):TEXT("IMPACT");
+  const TCHAR* Kind=A->SignalStyle==CultCthulhu::NightmareSignal?TEXT("FEAR"):A->Shape==ACultSkillAttack::EShape::Sweep?TEXT("SWING"):A->Shape==ACultSkillAttack::EShape::Sphere?TEXT("AURA"):A->Shape==ACultSkillAttack::EShape::Cone?TEXT("CONE"):TEXT("IMPACT");
   CultCanvasLabel(C,FString::Printf(TEXT("%s  %.1fs"),Kind,FMath::Max(.1f,A->TimeUntilActive())),Color,Label.X-45*S,Label.Y-18*S,12*S);
   HUD->DrawRect(FLinearColor(.015f,.025f,.035f,.85f),Label.X-45*S,Label.Y,90*S,3*S);
   HUD->DrawRect(Color,Label.X-45*S,Label.Y,90*S*Progress,3*S);

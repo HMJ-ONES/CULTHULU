@@ -31,6 +31,7 @@
 #include "beliefs/BeliefSystem.h"
 #include "beliefs/Belief.h"
 #include "CultKitRuntime.h"
+#include "CultCthulhuSlam.h"
 #include "CultChaosShield.h"
 #include "CultPlayHUD.h"
 #include "CultPopulation.h"
@@ -228,6 +229,14 @@ struct FCultMatchTestAccess {
   T->TestFalse(TEXT("Spawn protection prevents fear"),Enemy->Control_.Fear);
   T->TestTrue(TEXT("Spawn protection prevents displacement"),Enemy->GetActorLocation().Equals(ProtectedAt,.1f));
   M->State_->Fighters[0].Shield=0;
+  if(!M->State_->Moba) {
+   auto* Support=M->Fighters()[1].Pawn.Get();
+   const FVector Home=Support->GetActorLocation();
+   T->TestEqual(TEXT("Isolation caps Nightmare Veil at 2.5 seconds"),CultCthulhu::NightmareDuration(Bot,Enemy,4.f),2.5f);
+   Support->SetActorLocation(Enemy->GetActorLocation()+FVector(0,1500,0));
+   T->TestEqual(TEXT("A visible ally shares the nightmare"),CultCthulhu::NightmareDuration(Bot,Enemy,4.f),1.25f);
+   Support->SetActorLocation(Home);
+  }
   T->TestTrue(TEXT("The same bot casts Nightmare Veil at a valid distant target"),Bot->Kit_->Cast(1));
   T->TestTrue(TEXT("A committed cast ends protection and recall"),Fighter.Shield==0&&Fighter.Recall==0);
   bool Disk=false;

@@ -1,4 +1,5 @@
 #include "CultSkillAttack.h"
+#include "CultCthulhuPolicy.h"
 #include "CultYogPolicy.h"
 #include "CultDagonCrest.h"
 #include "CultUlhuPlayerPawn.h"
@@ -125,6 +126,17 @@ void ACultSkillAttack::BuildWarningGeometry(bool Trail) {
  if(Shape==EShape::GroundDisk) {
   Lines.Arc(FVector(0,0,12),FVector::ForwardVector,FVector::RightVector,Reach,0,2*PI,Width);
   if(SignalStyle==CultYog::GateRimSignal&&Reach>=CultYog::Lip) Lines.Arc(FVector(0,0,12),FVector::ForwardVector,FVector::RightVector,CultYog::Lip,0,2*PI,FMath::Clamp(Width*.45f,4.f,8.f),24);
+  if(SignalStyle==CultCthulhu::NightmareSignal) {
+   // Lid and iris share the depth-tested team tint of the outer danger rim.
+   const FVector Lift(0,0,14);
+   Lines.Arc(Lift,FVector::ForwardVector,FVector::RightVector,Reach*.14f,0,2*PI,Width,12);
+   for(int Side:{-1,1}) {
+    const FVector Crown=Lift+FVector(0,Side*Reach*.31f,0);
+    for(int End:{-1,1}) Lines.Line(Crown,Lift+FVector(End*Reach*.64f,0,0),Width*1.35f);
+   }
+  }
+  if(SignalStyle==CultYog::RiftSignal)
+   Lines.Arc(FVector(0,0,14),FVector::ForwardVector,FVector::RightVector,Reach*CultYog::RiftPeak,0,2*PI,Width*2.f,32);
   for(int I=0;I<8;++I) { const float A=I*PI*.25f; const FVector Axis(FMath::Cos(A),FMath::Sin(A),0); Lines.Line(Axis*(Reach-Width*6)+FVector(0,0,12),Axis*(Reach+Width*2)+FVector(0,0,12),Width); }
  } else if(Shape==EShape::Sphere) {
   Lines.Arc(FVector::ZeroVector,FVector::ForwardVector,FVector::RightVector,Reach,0,2*PI,Width);

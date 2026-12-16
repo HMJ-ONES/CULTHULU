@@ -1,4 +1,7 @@
 #include "CultAbilityFX.h"
+#include "CultShoggPolicy.h"
+#include "CultYogPolicy.h"
+#include "CultCombatAudio.h"
 
 #include "CultAbilityFilaments.h"
 #include "CultUlhuPlayerPawn.h"
@@ -281,6 +284,20 @@ ACultAbilityFX* ACultAbilityFX::Spawn(UWorld* World,CultAbilityFX::ELook Style,C
  FX->Windup=FMath::Clamp(Charge,0.f,2.f);
  FX->Age=FMath::Clamp(InitialAge,0.f,1.f);
  FX->Life=FX->Windup+(Anchor?.38f:Stage==EEvent::Arrival?.88f:Stage==EEvent::Recovery?.76f:.68f);
+ if(Stage==EEvent::Renewal) {
+  FX->Life=CultShogg::RenewalDuration;
+  FX->Scale=165.f;
+  if(Size>0&&Size<=6000.f) FX->StitchSource=Direction.GetSafeNormal()*Size;
+ }
+ if(Stage==EEvent::Fold||Stage==EEvent::Nightmare||Stage==EEvent::Renewal) {
+  if(Stage!=EEvent::Renewal) FX->Life=Stage==EEvent::Fold?.43f:.56f;
+  if(auto* PC=World->GetFirstPlayerController()) {
+   FVector Eye; FRotator View;
+   PC->GetPlayerViewPoint(Eye,View);
+   const float Gain=1.f-float(FVector::Dist(Eye,Point))/8500.f;
+   if(Gain>0) PlayCultCombatCue(World,Stage==EEvent::Renewal?ECultCombatCue::Renewal:Stage==EEvent::Fold?ECultCombatCue::Rift:ECultCombatCue::Nightmare,.21f*Gain*Gain);
+  }
+ }
  FX->Material=UMaterialInstanceDynamic::Create(Base,FX);
  FX->Filaments->SetMaterial(0,FX->Material);
  FX->SetLifeSpan(FMath::Max(.03f,FX->Life-FX->Age+.06f));
@@ -320,6 +337,61 @@ void ACultAbilityFX::Draw() {
    Alpha(Colors.Body,Opacity*.52f),Alpha(Colors.Tip,Opacity),19);
   Burst.Mesh.Arc(FVector::ZeroVector,Right,(Up+Axis*.5).GetSafeNormal(),Radius*.67f,-Phase*3,3.9f-Phase*3,Radius*.019f,
    Alpha(Colors.Tip,Opacity*.7f),Alpha(Colors.Body,Opacity*.35f),13);
+ } else if(Event==EEvent::Renewal) {
+  // A knot at the patient from frame zero. Paired strands cinch inward
+  // during the hand spread and vanish before the recovery finishes.
+  const float Spread=CultShogg::Smooth(Age/CultShogg::SpreadTime);
+  for(int Sign:{-1,1}) {
+   const float Start=Sign*Phase*PI;
+   Burst.Mesh.Arc(FVector::UpVector*(Sign*35.f*Spread),Axis,Right,
+    Scale*(1.f-.45f*Spread),Start,Start+1.7f*PI,6.f*Opacity,
+    Alpha(Colors.Body,Opacity*.32f),Alpha(Colors.Tip,Opacity),16);
+   if(StitchSource.IsNearlyZero()||Age>=.36f) continue;
+   FVector Previous=StitchSource;
+   const float Fade=1.f-Age/.36f;
+   for(int I=1;I<=12;++I) {
+    const float U=I/12.f;
+    const float Twist=2*PI*(U+Spread);
+    const FVector Curl=Right*FMath::Cos(Twist)+FVector::UpVector*FMath::Sin(Twist);
+    const FVector Next=StitchSource*(1.f-U)+Curl*(Sign*54.f*CultShogg::StitchWidth(U)*Fade);
+    Burst.Mesh.Ribbon(Previous,Next,5.f*Fade,5.f*Fade,
+     Alpha(Colors.Body,Fade*.6f),Alpha(Colors.Tip,Fade*.78f));
+    Previous=Next;
+   }
+  }
+ } else if(Event==EEvent::Nightmare) {
+  // The iris pinches closed while the outer wake breaks into eight low curls.
+  const FVector Lift(0,0,16);
+  const float Iris=Scale*(.14f-.13f*Ease);
+  Burst.Mesh.Arc(Lift,Axis,Right,Iris,0,2*PI,Scale*.009f,
+   Alpha(Colors.Tip,Opacity),Alpha(Colors.Body,Opacity),16);
+  for(int Side:{-1,1}) {
+   const FVector Crown=Lift+Right*(Side*Scale*.31f*(1.f-Ease));
+   for(int End:{-1,1}) Burst.Mesh.Ribbon(Crown,Lift+Axis*(End*Scale*.64f),
+    Scale*.014f,Scale*.003f,Alpha(Colors.Tip,Opacity),Alpha(Colors.Body,Opacity*.55f));
+  }
+  for(int I=0;I<8;++I) {
+   const float Start=I*PI*.25f+Phase*.36f;
+   Burst.Mesh.Arc(Lift+FVector(0,0,Scale*.09f*FMath::Sin(PI*Phase)),Axis,Right,
+    Scale*(.98f-.24f*Ease),Start,Start+.56f,Scale*.008f,
+    Alpha(Colors.Body,Opacity*.28f),Alpha(Colors.Tip,Opacity*.83f),5);
+  }
+ } else if(Event==EEvent::Fold) {
+  // One contact ring splits inward and outward. Keep the high part sparse.
+  const FVector Lift(0,0,18);
+  const float Peak=Scale*CultYog::RiftPeak;
+  Burst.Mesh.Arc(Lift,Axis,Right,FMath::Lerp(Peak,Scale,Ease),0,2*PI,Scale*.012f,
+   Alpha(Colors.Tip,Opacity),Alpha(Colors.Body,Opacity*.65f),32);
+  Burst.Mesh.Arc(Lift,Axis,Right,Peak*(1.f-.96f*Ease),0,2*PI,Scale*.009f,
+   Alpha(Colors.Body,Opacity*.64f),Alpha(Colors.Tip,Opacity),24);
+  for(int I=0;I<8;++I) {
+   const float Angle=I*PI*.25f+Phase*.48f;
+   const FVector Ray=Axis*FMath::Cos(Angle)+Right*FMath::Sin(Angle);
+   const FVector Root=Lift+Ray*Peak*(1.f-.36f*Ease);
+   const float Height=Scale*(.025f+.13f*FMath::Sin(PI*Phase));
+   Burst.Mesh.Ribbon(Root,Root-Ray*Scale*.08f+FVector(0,0,Height),Scale*.013f,Scale*.002f,
+    Alpha(Colors.Tip,Opacity),Alpha(Colors.Body,Opacity*.18f));
+  }
  } else {
   switch(Colors.Form) {
    case EForm::Curl: Burst.Curl(Look==ELook::Tide); break;
