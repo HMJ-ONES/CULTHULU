@@ -2,6 +2,7 @@
 #include "CultUlhuPlayerPawn.h"
 #include "CultSkillAttack.h"
 #include "CultCthulhuPolicy.h"
+#include "CultYogPolicy.h"
 #include "CultGhatanPolicy.h"
 #include "CultCanvasLabel.h"
 #include "Components/CapsuleComponent.h"
@@ -69,7 +70,8 @@ void DrawCultCombatFeel(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C)
 
  // World geometry shows the real volume. Keep only two small timed labels here.
  using CultThreatLabels::FAnchor;
- struct FThreat { ACultSkillAttack* Attack; FAnchor Anchor; int Priority; };
+ struct FThreat { ACultSkillAttack* Attack; FAnchor Anchor; int Priority; bool Inside; FVector Contact; };
+ const bool Domination=Match&&Match->Mode()==ECultPlayMode::Domination&&!P->MatchDead()&&!HUD->Presentation().Expanded;
  TArray<FThreat,TInlineAllocator<8>> Threats;
  const float Top=100*S,Bottom=FMath::Min(C->SizeY-180*S,HUD->CombatContentTop()-12*S);
  for(TActorIterator<ACultSkillAttack> It(P->GetWorld());It;++It) {
@@ -91,9 +93,15 @@ void DrawCultCombatFeel(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C)
   if(It->Shape==ACultSkillAttack::EShape::Sweep&&!Enemy) continue;
   const float Edge=FVector::Dist2D(It->GetActorLocation(),P->GetActorLocation())-It->Reach-P->GetSimpleCollisionRadius();
   if(Edge>4000) continue;
-  FVector2D Screen;
-  if(!CultHUDProjection::Project(C,It->GetActorLocation()+FVector(0,0,120),Screen)||Screen.X<70*S||Screen.X>C->SizeX-120*S) continue;
-  Threats.Add(FThreat{*It,{float(Screen.X),float(Screen.Y)},CultThreatLabels::Priority(Enemy,Edge<500)});
+  FVector Contact=FVector::ZeroVector;
+  const bool Inside=Domination&&Enemy&&It->Shape==ACultSkillAttack::EShape::GroundDisk&&
+   ACultSkillAttack::AreaContact(It->Shape,It->GetActorLocation(),It->Direction,It->Reach,It->Radius,It->HalfAngle,P,Contact);
+  FVector2D Screen=FVector2D::ZeroVector;
+  const bool Visible=CultHUDProjection::Project(C,It->GetActorLocation()+FVector(0,0,120),Screen)&&
+   Screen.X>=70*S&&Screen.X<=C->SizeX-120*S;
+  FAnchor Label{float(Screen.X),float(Screen.Y)};
+  if(!CultThreatLabels::AnchorDisk(Label,Visible,Inside,X,Y,S,Top,Bottom)) continue;
+  Threats.Add(FThreat{*It,Label,CultThreatLabels::Priority(Enemy,Edge<500,Inside||(Domination&&Gaze)),Inside,Contact});
  }
  Threats.Sort([](const FThreat& A,const FThreat& B){
   if(A.Priority!=B.Priority) return A.Priority<B.Priority;
@@ -106,12 +114,17 @@ void DrawCultCombatFeel(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C)
   auto Label=Threat.Anchor;
   if(!CultThreatLabels::Place(Label,Drawn?&First:nullptr,S,Top,Bottom)) continue;
   auto* A=Threat.Attack;
-  if(!ACultSkillAttack::Clear(P->GetWorld(),PC->PlayerCameraManager->GetCameraLocation(),A->GetActorLocation(),P,A->GetOwner())) continue;
+  if(Threat.Inside) {
+   // Use the same cover ray as Area(), even when the third-person camera
+   // can see around a corner. This warning says the body is exposed now.
+   if(!ACultSkillAttack::Clear(P->GetWorld(),A->GetActorLocation()+FVector(0,0,40),Threat.Contact,A->GetOwner(),P)) continue;
+  } else if(!ACultSkillAttack::Clear(P->GetWorld(),PC->PlayerCameraManager->GetCameraLocation(),A->GetActorLocation(),P,A->GetOwner())) continue;
   if(!Drawn) First=Label;
   ++Drawn;
   const bool Enemy=Threat.Priority<2;
   const float Progress=A->WindupProgress(); auto Color=Enemy?Coral:Blue; Color.A=.55f+Progress*.45f;
-  const TCHAR* Kind=A->SignalStyle==CultCthulhu::NightmareSignal?TEXT("FEAR"):A->Shape==ACultSkillAttack::EShape::Sweep?TEXT("SWING"):A->Shape==ACultSkillAttack::EShape::Sphere?TEXT("AURA"):A->Shape==ACultSkillAttack::EShape::Cone?TEXT("CONE"):TEXT("IMPACT");
+  const TCHAR* Kind=A->SignalStyle==CultYog::RiftSignal?TEXT("RIFT"):
+   A->SignalStyle==CultCthulhu::NightmareSignal?TEXT("FEAR"):A->Shape==ACultSkillAttack::EShape::Sweep?TEXT("SWING"):A->Shape==ACultSkillAttack::EShape::Sphere?TEXT("AURA"):A->Shape==ACultSkillAttack::EShape::Cone?TEXT("CONE"):TEXT("IMPACT");
   const FString Prompt=A->SignalStyle==CultGhatan::GazeSignal?FString(TEXT("LOOK AWAY")):
    FString::Printf(TEXT("%s  %.1fs"),Kind,FMath::Max(.1f,A->TimeUntilActive()));
   CultCanvasLabel(C,Prompt,Color,Label.X-45*S,Label.Y-18*S,12*S);

@@ -83,6 +83,7 @@ private:
  float WardCountdownReceivedAt=0;
  UPROPERTY(Replicated) uint8 InitialShape=0;
  UPROPERTY(Replicated) float Age=0;
+ UPROPERTY(Replicated) float DiskServerStart=-1.f;
  float Travel=0;
  float FalloffStart=0;
  UPROPERTY(Replicated) float FadeAt=0;

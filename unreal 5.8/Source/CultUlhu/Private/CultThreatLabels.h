@@ -4,8 +4,18 @@
 namespace CultThreatLabels {
 struct FAnchor { float X,Y; };
 
-inline int Priority(bool Enemy,bool NearPlayer) {
- return Enemy?(NearPlayer?0:1):2;
+inline int Priority(bool Enemy,bool NearPlayer,bool Exposed=false) {
+ if(!Enemy) return 2;
+ return Exposed?-1:NearPlayer?0:1;
+}
+
+// A disk can overlap the player while its origin is behind the camera.
+// Keep its countdown above the reticle without pointing through terrain.
+inline bool AnchorDisk(FAnchor& Label,bool OnScreen,bool Inside,float X,float Y,float Scale,float Top,float Bottom) {
+ if(OnScreen&&Label.Y>=Top&&Label.Y<=Bottom) return true;
+ if(!Inside) return false;
+ Label={X,Y-136.f*Scale};
+ return Label.Y>=Top&&Label.Y<=Bottom;
 }
 
 inline bool Overlaps(FAnchor A,FAnchor B,float Scale) {

@@ -239,6 +239,11 @@ void ACultSkillAttack::UpdatePresentation() {
  }
  UpdateAbilityFilaments();
  if(SignalStyle==uint8(CultPrimary::ESignal::Stone)) return;
+ // A late destruction packet must not leave a released disk glowing.
+ if(DiskServerStart>=0.f&&Age>=Windup+Duration) {
+  Telegraph->SetVisibility(false);
+  return;
+ }
  const bool Charging=Age<Windup; const float Progress=WindupProgress();
  SignalMaterial->SetScalarParameterValue(TEXT("Intensity"),Charging?.35f+.85f*Progress:1.7f);
  Telegraph->SetWorldLocation(Origin);

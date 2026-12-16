@@ -1,4 +1,5 @@
 #include "CultSkillAttack.h"
+#include "CultDiskTiming.h"
 #include "CultCthulhuPolicy.h"
 #include "CultMiGoPolicy.h"
 #include "CultYogPolicy.h"
@@ -89,6 +90,16 @@ void ACultSkillAttack::BeginPlay() {
  if(HasAuthority()) InitialShape=uint8(Shape);
  else Shape=EShape(InitialShape);
  BornAt=GetWorld()->GetTimeSeconds();
+ if(Shape==EShape::GroundDisk&&Windup>0) {
+  const auto* State=GetWorld()->GetGameState();
+  if(HasAuthority()) {
+   const auto* Match=ACultMatchDirector::Find(GetWorld());
+   if(State&&Match&&Match->Mode()==ECultPlayMode::Domination)
+    DiskServerStart=float(State->GetServerWorldTimeSeconds());
+  } else if(State) {
+   Age=CultDiskTiming::InitialAge(Age,DiskServerStart,State->GetServerWorldTimeSeconds());
+  }
+ }
  Origin=Previous=GetActorLocation();
  Direction.Normalize();
  if((Shape==EShape::Sweep||bTrackMuzzle)&&GetOwner()) SweepOffset=Origin-GetOwner()->GetActorLocation();
@@ -113,6 +124,7 @@ void ACultSkillAttack::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
  DOREPLIFETIME_CONDITION(ACultSkillAttack,HalfAngle,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,Direction,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,Age,COND_InitialOnly);
+ DOREPLIFETIME_CONDITION(ACultSkillAttack,DiskServerStart,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,SignalStyle,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,AbilityLook,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,bTrackMuzzle,COND_InitialOnly);
@@ -377,6 +389,10 @@ void ACultSkillAttack::Tick(float Dt) {
  if(!HasAuthority()) {
   // Initial/native bank state wins over a late generic body snapshot direction.
   if(!NeedleBankDirection.IsNearlyZero()) Direction=NeedleBankDirection;
+  if(FirstTick&&DiskServerStart>=0.f) {
+   Dt=CultDiskTiming::FirstStep(Dt,GetWorld()->GetTimeSeconds()-BornAt);
+   FirstTick=false;
+  }
   Age+=Dt;
   if(Shape==EShape::Bolt&&RockExtents.X<=0) { Previous=GetActorLocation(); Visual->SetWorldLocation(Previous); }
   UpdatePresentation();
