@@ -240,7 +240,7 @@ void ACultSkillAttack::UpdatePresentation() {
  UpdateAbilityFilaments();
  if(SignalStyle==uint8(CultPrimary::ESignal::Stone)) return;
  // A late destruction packet must not leave a released disk glowing.
- if(DiskServerStart>=0.f&&Age>=Windup+Duration) {
+ if(Shape==EShape::GroundDisk&&WarningServerStart>=0.f&&Age>=Windup+Duration) {
   Telegraph->SetVisibility(false);
   return;
  }

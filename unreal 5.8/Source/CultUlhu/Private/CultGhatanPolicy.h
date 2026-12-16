@@ -9,11 +9,14 @@ inline bool Warn(bool enemy,double gap,double body,double radius,double dx,doubl
   body>0&&radius>0&&gap>=0&&gap<=body+radius&&std::isfinite(dx)&&std::isfinite(dy)&&std::hypot(dx,dy)>=.001;
 }
 inline bool Fresh(double now,double last){return std::isfinite(now)&&std::isfinite(last)&&last>0&&now>=last&&now-last<=.3;}
-inline float Duration(float base,bool trusted,double fx,double fy,double dx,double dy){
+inline bool Averted(double fx,double fy,double dx,double dy){
  const double a=std::hypot(fx,fy),b=std::hypot(dx,dy);
- if(!trusted||!std::isfinite(a)||!std::isfinite(b)||a<.001||b<.001||!std::isfinite(base))return base;
+ if(!std::isfinite(a)||!std::isfinite(b)||a<.001||b<.001)return false;
  const double facing=-(fx*dx+fy*dy)/(a*b);
- return facing<.5-1e-6?std::min(base,.65f):base;
+ return facing<.5-1e-6;
+}
+inline float Duration(float base,bool trusted,double fx,double fy,double dx,double dy){
+ return trusted&&std::isfinite(base)&&Averted(fx,fy,dx,dy)?std::min(base,.65f):base;
 }
 inline float Smooth(float x){x=std::clamp(x,0.f,1.f);return x*x*(3-2*x);}
 struct FPose{float Gather=0,Settle=0;};

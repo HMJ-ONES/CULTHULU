@@ -3,6 +3,8 @@
 #include "Tests/AutomationEditorCommon.h"
 #include "Tests/AutomationCommon.h"
 #include "CultSkillAttack.h"
+#include "CultChaosShield.h"
+#include "CultGhatanPolicy.h"
 #include "CultFreeRoamSave.h"
 #include "CultMatchUnit.h"
 #include "ProceduralMeshComponent.h"
@@ -71,6 +73,28 @@ public:
     A->Shape=Kind; A->Reach=1000; A->Radius=40; A->Windup=5; A->Duration=3; A->Direction=FVector::ForwardVector; A->FinishSpawning(FTransform(Where)); A->SetActorTickEnabled(false); return A;
    };
    using S=ACultSkillAttack::EShape;
+   {
+    const FVector Eye(0,16000,41000);
+    auto* Gaze=Attack(S::Bolt,Hostile,Eye);
+    Gaze->SignalStyle=CultGhatan::GazeSignal;
+    Gaze->Reach=3500; Gaze->Radius=85;
+    auto* Receiver=Unit(0,Eye+FVector(2300,0,0));
+    Test->TestTrue(TEXT("Gaze warning reaches the first exposed body"),Gaze->GazeReaches(Receiver));
+    auto Panel=[&](int Team,float Distance) {
+     const FTransform Where(Eye+FVector(Distance,0,0));
+     auto* Shield=W->SpawnActorDeferred<ACultChaosShield>(ACultChaosShield::StaticClass(),Where,Hostile,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+     Shield->Initialize(Team,100.f);
+     Shield->FinishSpawning(Where);
+     return Shield;
+    };
+    auto* AllyPanel=Panel(1,500);
+    auto* Behind=Panel(0,3100);
+    Test->TestTrue(TEXT("Friendly veil and a later hostile veil leave the warning intact"),Gaze->GazeReaches(Receiver));
+    auto* Cover=Panel(0,1200);
+    Test->TestFalse(TEXT("A defending veil stops the warning"),Gaze->GazeReaches(Receiver));
+    Test->TestEqual(TEXT("Warning traces never consume integrity"),Cover->Durability(),100.f);
+    Cover->Destroy(); Behind->Destroy(); AllyPanel->Destroy(); Receiver->Destroy(); Gaze->Destroy();
+   }
    auto* Sphere=Attack(S::Sphere,Friendly,FVector(0,0,41000));
    const auto SB=FCultAttackPresentationTestAccess::Geometry(Sphere);
    Test->TestTrue(TEXT("Aura warning has actual vertical extent as well as horizontal range"),SB.Min.Z<-990&&SB.Max.Z>990&&SB.Max.X>990);

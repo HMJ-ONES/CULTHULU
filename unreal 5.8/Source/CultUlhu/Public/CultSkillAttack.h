@@ -65,6 +65,7 @@ public:
  static float HealthOf(AActor* Actor);
  static bool Alive(AActor* Actor);
  static bool Enemy(AActor* Source,AActor* Other);
+ bool GazeReaches(const AActor* Defender) const;
  static bool Clear(UWorld* W,FVector From,FVector To,AActor* Source,AActor* Target);
  static bool AreaContact(EShape Kind,FVector Origin,FVector Direction,float Reach,float Radius,float HalfAngle,AActor* Target,FVector& Point);
  // Return net health lost across the contact, capped at the original health.
@@ -83,7 +84,7 @@ private:
  float WardCountdownReceivedAt=0;
  UPROPERTY(Replicated) uint8 InitialShape=0;
  UPROPERTY(Replicated) float Age=0;
- UPROPERTY(Replicated) float DiskServerStart=-1.f;
+ UPROPERTY(Replicated) float WarningServerStart=-1.f;
  float Travel=0;
  float FalloffStart=0;
  UPROPERTY(Replicated) float FadeAt=0;

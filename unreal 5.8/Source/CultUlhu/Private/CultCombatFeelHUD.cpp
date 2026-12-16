@@ -88,7 +88,10 @@ void DrawCultCombatFeel(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C)
    FVector RayPoint,BodyPoint;
    FMath::SegmentDistToSegmentSafe(Start,Start+It->Direction*It->Reach,Centre-Spine,Centre+Spine,RayPoint,BodyPoint);
    if(!CultGhatan::Warn(Enemy,FVector::Dist(RayPoint,BodyPoint),Radius,It->Radius,It->Direction.X,It->Direction.Y)) continue;
-   if(!ACultSkillAttack::Clear(P->GetWorld(),Start,RayPoint,It->GetOwner(),P)) continue;
+   // This is a local instruction only. The server still checks fresh facing
+   // at impact, so turning back before contact can restore the full stun.
+   const FVector Facing=PC->GetControlRotation().Vector();
+   if(CultGhatan::Averted(Facing.X,Facing.Y,It->Direction.X,It->Direction.Y)||!It->GazeReaches(P)) continue;
   }
   if(It->Shape==ACultSkillAttack::EShape::Sweep&&!Enemy) continue;
   const float Edge=FVector::Dist2D(It->GetActorLocation(),P->GetActorLocation())-It->Reach-P->GetSimpleCollisionRadius();

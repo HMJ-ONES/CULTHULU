@@ -1,5 +1,6 @@
 #include "CultSkillAttack.h"
 #include "CultDiskTiming.h"
+#include "CultGhatanPolicy.h"
 #include "CultCthulhuPolicy.h"
 #include "CultMiGoPolicy.h"
 #include "CultYogPolicy.h"
@@ -61,6 +62,23 @@ bool ACultSkillAttack::Clear(UWorld* W,FVector A,FVector B,AActor* S,AActor* T) 
  for(TActorIterator<AActor> It(W);It;++It) if(FriendlyBody(S,*It)) Q.AddIgnoredActor(*It);
  return !W->LineTraceSingleByChannel(H,A,B,ECC_Visibility,Q);
 }
+bool ACultSkillAttack::GazeReaches(const AActor* Defender) const {
+ if(!Defender||Shape!=EShape::Bolt||SignalStyle!=CultGhatan::GazeSignal||!IsWindingUp()) return false;
+ // Called only for a local combat capsule intersecting the committed lane.
+ // Match the bolt's swept radius, allies and shield tie-break without Absorb.
+ const FVector Start=GetActorLocation(),End=Start+Direction*Reach;
+ const auto Sphere=FCollisionShape::MakeSphere(Radius);
+ FCollisionQueryParams Query(SCENE_QUERY_STAT(GazeWarning),false,GetOwner());
+ Query.AddIgnoredActor(this);
+ for(TActorIterator<AActor> It(GetWorld());It;++It)
+  if(FriendlyBody(GetOwner(),*It)) Query.AddIgnoredActor(*It);
+ FHitResult Body,Shield;
+ if(!GetWorld()->SweepSingleByChannel(Body,Start,End,FQuat::Identity,ECC_Visibility,Sphere,Query)||
+    Body.GetActor()!=Defender) return false;
+ return !ACultChaosShield::FirstHostile(GetWorld(),GetOwner(),Start,End,Sphere,FQuat::Identity,Shield)||
+        Shield.Time>Body.Time;
+}
+
 float ACultSkillAttack::HealthOf(AActor* A) {
  if(!IsValid(A)) return 0;
  if(auto* U=Cast<ACultMatchUnit>(A)) return FMath::Max(0.f,U->Health);
@@ -90,14 +108,15 @@ void ACultSkillAttack::BeginPlay() {
  if(HasAuthority()) InitialShape=uint8(Shape);
  else Shape=EShape(InitialShape);
  BornAt=GetWorld()->GetTimeSeconds();
- if(Shape==EShape::GroundDisk&&Windup>0) {
+ const bool Gaze=Shape==EShape::Bolt&&SignalStyle==CultGhatan::GazeSignal;
+ if((Shape==EShape::GroundDisk||Gaze)&&Windup>0) {
   const auto* State=GetWorld()->GetGameState();
   if(HasAuthority()) {
    const auto* Match=ACultMatchDirector::Find(GetWorld());
    if(State&&Match&&Match->Mode()==ECultPlayMode::Domination)
-    DiskServerStart=float(State->GetServerWorldTimeSeconds());
+    WarningServerStart=float(State->GetServerWorldTimeSeconds());
   } else if(State) {
-   Age=CultDiskTiming::InitialAge(Age,DiskServerStart,State->GetServerWorldTimeSeconds());
+   Age=CultDiskTiming::InitialAge(Age,WarningServerStart,State->GetServerWorldTimeSeconds());
   }
  }
  Origin=Previous=GetActorLocation();
@@ -124,7 +143,7 @@ void ACultSkillAttack::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
  DOREPLIFETIME_CONDITION(ACultSkillAttack,HalfAngle,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,Direction,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,Age,COND_InitialOnly);
- DOREPLIFETIME_CONDITION(ACultSkillAttack,DiskServerStart,COND_InitialOnly);
+ DOREPLIFETIME_CONDITION(ACultSkillAttack,WarningServerStart,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,SignalStyle,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,AbilityLook,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,bTrackMuzzle,COND_InitialOnly);
@@ -389,7 +408,7 @@ void ACultSkillAttack::Tick(float Dt) {
  if(!HasAuthority()) {
   // Initial/native bank state wins over a late generic body snapshot direction.
   if(!NeedleBankDirection.IsNearlyZero()) Direction=NeedleBankDirection;
-  if(FirstTick&&DiskServerStart>=0.f) {
+  if(FirstTick&&WarningServerStart>=0.f) {
    Dt=CultDiskTiming::FirstStep(Dt,GetWorld()->GetTimeSeconds()-BornAt);
    FirstTick=false;
   }
