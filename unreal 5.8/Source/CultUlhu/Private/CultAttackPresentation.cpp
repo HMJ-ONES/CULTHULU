@@ -1,4 +1,5 @@
 #include "CultSkillAttack.h"
+#include "CultHasturPolicy.h"
 #include "CultCthulhuPolicy.h"
 #include "CultGhatanPolicy.h"
 #include "CultYogPolicy.h"
@@ -152,13 +153,13 @@ void ACultSkillAttack::BuildWarningGeometry(bool Trail) {
    // Warm center rails inside finer fringe edges: open geometry, no filled
    // screen wash. Same physical radius/reach, also present on remote clients.
    for(int Sign:{-1,1}) {
-    const FVector Inner=Right*(Radius*.35f*Sign),Outer=Right*(Radius*Sign);
+    const FVector Inner=Right*(Radius*CultHastur::InnerFraction*Sign),Outer=Right*(Radius*Sign);
     Lines.Line(Inner,Inner+D*Reach,FMath::Max(2.f,Radius*.045f));
     Lines.Line(Outer,Outer+D*Reach,FMath::Max(1.f,Radius*.015f));
    }
   }
   for(int I=0;I<16;++I) Lines.Line(D*Reach*(I/16.f),D*Reach*((I+.55f)/16.f),FMath::Max(3.f,Radius*.2f));
-  Lines.Arc(D*Reach,Right,Up,Radius*2,0,2*PI,FMath::Max(3.f,Radius*.15f),16);
+  Lines.Arc(D*Reach,Right,Up,Radius,0,2*PI,FMath::Max(3.f,Radius*.08f),16);
  } else if(Shape==EShape::Sweep) {
   const float Span=FMath::DegreesToRadians(FMath::Abs(HalfAngle));
   if(!Trail) {
@@ -256,9 +257,9 @@ void ACultSkillAttack::UpdatePresentation() {
   }
   if(!Charging) BuildWarningGeometry(true);
  } else if(Shape==EShape::Beam) {
-  Visual->SetVisibility(!Charging);
-  if(Charging&&bReportContactLane) BuildWarningGeometry();
-  if(!Charging) ShowSegment(Origin,Previous.Equals(Origin)?Origin+Direction*Reach:Previous,Radius);
+  const bool Resolved=!Charging&&!BeamOffset.IsNearlyZero();
+  Visual->SetVisibility(Resolved);
+  if(Resolved) ShowSegment(Origin,Origin+BeamOffset,Radius);
   Telegraph->SetVisibility(Charging);
  } else if(Shape==EShape::Sweep) {
   if(!Charging) BuildWarningGeometry(true);

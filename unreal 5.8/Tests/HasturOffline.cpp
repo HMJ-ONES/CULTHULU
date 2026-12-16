@@ -5,6 +5,12 @@
 int main() {
  using namespace CultHastur;int Checks=0;auto T=[&](bool V){assert(V);++Checks;};
  const float R=110*1.25f;
+ T(StrandOffset(R,0)==0&&StrandOffset(R,1)==0);
+ for(int i=0;i<=1000;++i) {
+  const float t=i/1000.f;
+  T(StrandOffset(R,t)>=0&&StrandOffset(R,t)+R*.2f<=R+.001f);
+  T(std::abs(StrandOffset(R,t)-StrandOffset(R,1-t))<.001f);
+ }
  T(Lane(0,R,false)==1);T(Lane(R*.35f,R,false)==1);
  T(Lane(R*.35f+.001f,R,false)==.8f);T(Lane(R,R,false)==.8f);
  T(Lane(0,R,true)==.8f);T(Lane(0,0,false)==.8f);

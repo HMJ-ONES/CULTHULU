@@ -119,6 +119,7 @@ void ACultSkillAttack::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
  DOREPLIFETIME_CONDITION(ACultSkillAttack,bTideCrest,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,bNeedleBank,COND_InitialOnly);
  DOREPLIFETIME(ACultSkillAttack,NeedleBankDirection);
+ DOREPLIFETIME(ACultSkillAttack,BeamOffset);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,RockExtents,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,FadeAt,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultSkillAttack,FadeSeconds,COND_InitialOnly);
@@ -190,7 +191,7 @@ void ACultSkillAttack::Sweep(FVector A,FVector B,float R) {
      Pawn->EmitAbilityBurst(uint8(CultAbilityFX::ELook::Dread),uint8(CultAbilityFX::EEvent::Contact),
       ShieldHit.ImpactPoint,ShieldHit.ImpactNormal,FMath::Max(135.f,R*3.f));
     if(Shape==EShape::Bolt) { Destroy(); return; }
-    Previous=ShieldHit.ImpactPoint;
+    Previous=ShieldHit.bStartPenetrating?A:FVector(ShieldHit.ImpactPoint);
     return;
    }
   }
@@ -207,6 +208,7 @@ void ACultSkillAttack::Sweep(FVector A,FVector B,float R) {
     Shield->Absorb(ImpactPower,GetOwner());
    }
    if(bLimbStrike) LimbBlockedByGuard=true;
+   if(Shape==EShape::Beam) Previous=Contact;
    break;
   }
   if(auto* Guard=Cast<ACultSkillAttack>(Other);Guard&&Guard->IsGuarding()) {
@@ -243,7 +245,7 @@ void ACultSkillAttack::Sweep(FVector A,FVector B,float R) {
    Destroy();
   }
   if(Shape==EShape::Beam) {
-   Previous=H.ImpactPoint;
+   Previous=Contact;
    EmitAbilityFX(uint8(CultAbilityFX::EEvent::Contact),Previous,H.ImpactNormal,FMath::Max(135.f,Radius*4.2f));
   }
   break;
@@ -482,7 +484,10 @@ void ACultSkillAttack::Tick(float Dt) {
   if(Shape==EShape::Beam) {
    Previous=Origin+Direction*Reach;
    Sweep(Origin,Previous,Radius);
-   ShowSegment(Origin,Previous,Radius);
+   // Generic body samples can arrive late or out of order. Replicate the
+   // final offset directly and never extrapolate a blocked cast to full reach.
+   BeamOffset=Previous-Origin;
+   ForceNetUpdate();
   } else {
    Area();
    const float Size=Shape==EShape::Cone?Reach*.60f:Reach;

@@ -1,4 +1,5 @@
 #include "CultSkillAttack.h"
+#include "CultHasturPolicy.h"
 
 #include "CultAbilityFilaments.h"
 #include "CultPrimaryProfile.h"
@@ -107,7 +108,7 @@ void ACultSkillAttack::UpdateAbilityFilaments() {
  using namespace CultAbilityFX;
  if(!AbilityLook||GetNetMode()==NM_DedicatedServer) return;
  if(Shape!=EShape::Bolt&&Shape!=EShape::Sweep&&Shape!=EShape::Beam) return;
- if(IsWindingUp()&&!bRockGuard) {
+ if((IsWindingUp()&&!bRockGuard)||(Shape==EShape::Beam&&BeamOffset.IsNearlyZero())) {
   if(AbilityFilaments) AbilityFilaments->SetVisibility(false);
   FilamentPath.Reset();
   return;
@@ -167,7 +168,7 @@ void ACultSkillAttack::UpdateAbilityFilaments() {
   }
  } else if(Shape==EShape::Beam) {
   AbilityFilaments->SetWorldLocation(Origin);
-  const FVector End=Previous.Equals(Origin)?Direction*Reach:Previous-Origin;
+  const FVector End=BeamOffset;
   const FVector Along=End.GetSafeNormal();
   const FVector Side=FVector::CrossProduct(Along,Up).GetSafeNormal();
   const FVector Cross=FVector::CrossProduct(Side,Along).GetSafeNormal();
@@ -176,7 +177,8 @@ void ACultSkillAttack::UpdateAbilityFilaments() {
    for(int32 Step=1;Step<=14;++Step) {
     const float T=Step/14.f;
     const float Angle=Age*20.f+Strand*2*PI/3+T*11.f;
-    const FVector Offset=(Side*FMath::Cos(Angle)+Cross*FMath::Sin(Angle))*Radius*1.9f*FMath::Sin(T*PI);
+    const float Spread=bReportContactLane?CultHastur::StrandOffset(Radius,T):Radius*1.9f*FMath::Sin(T*PI);
+    const FVector Offset=(Side*FMath::Cos(Angle)+Cross*FMath::Sin(Angle))*Spread;
     const FVector B=End*T+Offset;
     Lines.Ribbon(A,B,Radius*.20f,Radius*.12f,Alpha(Color.Tip,.89f),Alpha(Color.Body,.68f));
     A=B;

@@ -93,6 +93,8 @@ private:
  bool InstantDeliveryResolved=false;
  bool LimbBlockedByGuard=false;
  bool SweepContactShown=false;
+ // One committed sweep result. Zero also covers a stop at the muzzle.
+ UPROPERTY(Replicated) FVector_NetQuantize BeamOffset=FVector::ZeroVector;
  FVector Origin,Previous,SweepOffset;
  TSet<TWeakObjectPtr<AActor>> Struck;
  UPROPERTY() class UStaticMeshComponent* Visual=nullptr;

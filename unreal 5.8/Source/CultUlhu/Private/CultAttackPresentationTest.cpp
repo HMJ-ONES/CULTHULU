@@ -41,6 +41,11 @@ struct FCultAttackPresentationTestAccess {
   if(!A->IsActorBeingDestroyed()) A->SetActorTickEnabled(false);
  }
  static bool CoreVisible(ACultSkillAttack* A) { return A->Visual->IsVisible(); }
+ static void SetBeamResult(ACultSkillAttack* A,FVector Result) {
+  A->Previous=A->Origin; // simulate a stale body snapshot
+  A->BeamOffset=Result;
+  A->UpdatePresentation();
+ }
  static float Visibility(ACultSkillAttack* A) { return A->FlightVisibility(); }
 };
 class FCultAttackSignalObservation:public IAutomationLatentCommand {
@@ -101,7 +106,13 @@ public:
    auto* Beam=Attack(S::Beam,Friendly,FVector(0,0,41000));
    Test->TestFalse(TEXT("Beam core stays hidden during its charge"),FCultAttackPresentationTestAccess::CoreVisible(Beam));
    FCultAttackPresentationTestAccess::Advance(Beam,5.1f);
-   Test->TestTrue(TEXT("Beam core appears at activation"),FCultAttackPresentationTestAccess::CoreVisible(Beam)); Beam->Destroy();
+   Test->TestTrue(TEXT("Beam core appears at activation"),FCultAttackPresentationTestAccess::CoreVisible(Beam));
+   FCultAttackPresentationTestAccess::SetBeamResult(Beam,FVector::ZeroVector);
+   Test->TestFalse(TEXT("No full-length flash while awaiting impact"),FCultAttackPresentationTestAccess::CoreVisible(Beam));
+   FCultAttackPresentationTestAccess::SetBeamResult(Beam,FVector(400,0,0));
+   Test->TestTrue(TEXT("A late body sample cannot extend the blocked beam"),
+    Beam->FindComponentByClass<UStaticMeshComponent>()->GetComponentLocation().Equals(FVector(200,0,41000),1.f));
+   Beam->Destroy();
    auto* Bolt=Attack(S::Bolt,Hostile,FVector(0,3000,41000)); Bolt->Windup=.5f; Bolt->Speed=2000;
    FCultAttackPresentationTestAccess::Advance(Bolt,.6f); const auto BB=FCultAttackPresentationTestAccess::Geometry(Bolt);
    Test->TestTrue(TEXT("Projectile trail follows its actual swept position, behind its leading core"),FMath::IsNearlyEqual(float(BB.Max.X),200.f,5.f)&&BB.Min.X>60&&BB.Min.X<80&&FMath::IsNearlyEqual(float(Bolt->ProjectilePosition().X),200.f,2.f));
