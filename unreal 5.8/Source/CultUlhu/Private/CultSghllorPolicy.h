@@ -1,9 +1,18 @@
 #pragma once
 #include <algorithm>
 #include <cstdint>
+#include <cmath>
 namespace CultSghllor {
 constexpr float ResidueSeconds=2.2f;
 inline bool Valid(float Now,float End,int Life,int CurrentLife,bool Alive) {return Alive&&Now<End&&Life==CurrentLife;}
+// The last cast-length is a warning. A beam already charging can still
+// consume the mark until impact. This factor never changes eligibility.
+inline float MistScale(float left,float windup) {
+ if(!std::isfinite(left)||left<=0) return 0;
+ if(!std::isfinite(windup)||windup<=0||left>=windup) return 1;
+ const float t=left/windup;
+ return .35f+.65f*t*t*(3-2*t);
+}
 inline float Power(bool Primed) {return Primed?1.f:.85f;}
 inline bool SameFighter(std::uint32_t Marked,std::uint32_t Actual) {return Marked!=0&&Marked==Actual;}
 inline bool Consume(std::uint32_t Marked,std::uint32_t Actual,float Now,float& End,bool Confirmed) {

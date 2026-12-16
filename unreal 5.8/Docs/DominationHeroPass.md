@@ -22,7 +22,7 @@ All three use the existing burst limit and audio path. A release sound describes
 | Nug & Yeb | Keep the acid loop and existing paired assets. Independent body accents need new paired clips. |
 | Mother Hydra | Keep Brine Blessing’s unused healing return. The local Fishman binding is excluded from publication. Verify on the approved desktop install. |
 | Rhan-Tegoth | Changed. Fossil Veil erodes from five marks to three to one while keeping its distance choice. Static binding needs a rig and clips for articulated weight shifts. |
-| Sghllor | Keep confirmed prism mist. Static binding needs a rig and clips for independent folds. |
+| Sghllor | Changed. Confirmed prism mist contracts over the final Fracture windup. Server expiry runs independently of visual meshes. Static binding needs a rig and clips for independent folds. |
 | Ghatanothoa | Changed. Petrifying Gaze shows an eye and a look-away cue for exposed opponents in its path. Preserve the facing counter. Static binding needs a rig and clips for head tracking. |
 | Hastur | Changed. Keep the Curtain lane payoff, align the end ring and strands with the physical radius and use the replicated contact offset for beam releases. Static binding needs a rig and clips for cloth movement. |
 | Bokrug | Keep Drowned Stone’s contact rule. Static binding needs a rig and clips for planted strides. |
@@ -36,6 +36,7 @@ Run the canonical validator before building CultUlhuEditor Win64 Development in 
 - Cross Yog’s center, thick ring and rim with equal targets. Expect one release and highest damage at the thick ring. Move behind cover and verify no false hit. Check friendly cyan and hostile orange warnings.
 - Enter Cthulhu’s eye alone, beside an ally, across a wall and just beyond 18 m. Only the close unobstructed pair gets reduced fear. Check the hard-control recovery window against a second caster.
 - Use Shoggoths F on a wounded ally on stairs, on self, through cover and at full health. Expect one cooldown and one recovery sound only on success. The strands should fade by 0.36 s and the knot by 0.61 s.
+- Mark a hero with Pulse. Expect the crossed mist to contract during the final 0.36 s of the 2.2 s mark. Refresh it, break sight behind a wall, die and respawn. Verify no stale mark survives a life change. A blocked Fracture must leave the mark intact until expiry.
 - Aim Yellow Curtain and Prism Fracture into open space, stone and a hostile veil. Under packet delay the guest should see no release beyond the confirmed stop. Compare hit counts before and after. Yellow Curtain’s thick rails still mark the inner 35% of its radius.
 - Face Ghatanothoa’s charging eye in the open, behind cover and just off its line. Only the exposed enemy in the lane should see LOOK AWAY during the 0.34 s charge. On a clean hit with fresh server facing, turning more than 60 degrees away should reduce base stun from 1.25 s to 0.65 s.
 - Cast Rhan’s Fossil Veil close on level ground and again beyond 5 m. Watch both rows of bars for 12 s or chevrons for 7.5 s. Three marks per row signal 2 s remaining, one signals 1 s. The outer outline should remain until expiry. Break it early and verify no warning reappears.

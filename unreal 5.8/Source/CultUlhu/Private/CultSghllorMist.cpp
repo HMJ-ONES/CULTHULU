@@ -1,5 +1,6 @@
 #include "CultSghllorMist.h"
 #include "CultSghllorPolicy.h"
+#include "CultSecondaryProfile.h"
 #include "CultUlhuPlayerPawn.h"
 #include "CultUlhuGameInstance.h"
 #include "CultCharacterModel.h"
@@ -43,6 +44,8 @@ void ACultSghllorMist::Mark(ACultUlhuPlayerPawn* P,AActor* Target) {
  const float End=Now(P->GetWorld())+CultSghllor::ResidueSeconds;
  if(auto* Mark=Mist->Residues.FindByPredicate([&](const auto& R){return R.Target==T;})) {Mark->End=End;Mark->Life=Life(T);}
  else if(Mist->Residues.Num()<8) Mist->Residues.Add({T,End,Life(T)});
+ else return;
+ Mist->ForceNetUpdate();
 }
 bool ACultSghllorMist::Primed(ACultUlhuPlayerPawn* P,AActor* Target) {
  auto* T=Cast<ACultUlhuPlayerPawn>(Target);auto* Mist=Get(P);
@@ -57,6 +60,7 @@ void ACultSghllorMist::Confirm(ACultUlhuPlayerPawn* P,AActor* Target,FVector Poi
  auto& Mark=Mist->Residues[Index];
  if(CultSghllor::Consume(Mark.Target->GetUniqueID(),Target->GetUniqueID(),Now(P->GetWorld()),Mark.End,true)) {
   Mist->Residues.RemoveAt(Index);
+  Mist->ForceNetUpdate();
   P->EmitAbilityBurst(uint8(CultAbilityFX::ELook::Prism),uint8(CultAbilityFX::EEvent::Contact),Point,P->AimRotation().Vector(),160);
  }
 }
@@ -71,16 +75,24 @@ UStaticMeshComponent* ACultSghllorMist::CopyMist(bool Local) {
 void ACultSghllorMist::Tick(float Dt) {
  Super::Tick(Dt);auto* P=Cast<ACultUlhuPlayerPawn>(GetOwner());if(!P)return;
  if(!Enabled(P)||P->MatchDead()) {if(HasAuthority())Destroy();else SetActorHiddenInGame(true);return;}
- if(!Model.IsValid()) {TArray<AActor*> Attached;P->GetAttachedActors(Attached);for(auto* A:Attached) if(auto* M=Cast<ACultCharacterModel>(A))Model=M;}
- if(!Model.IsValid()||Model->Parts().Num()!=3)return;
  const float Time=Now(GetWorld());
  if(!Match.IsValid()) Match=ACultMatchDirector::Find(GetWorld());
- if(Match.IsValid()&&Match->IsOver()) {if(HasAuthority())Destroy();return;}
- if(HasAuthority()) Residues.RemoveAll([&](const auto& R){
+ if(Match.IsValid()&&Match->IsOver()) {if(HasAuthority())Destroy();else SetActorHiddenInGame(true);return;}
+ // Server expiry cannot depend on cosmetic parts being loaded.
+ if(HasAuthority()&&Residues.RemoveAll([&](const auto& R){
   if(!R.Target.IsValid())return true;
   const auto* F=Match.IsValid()?Match->Fighter(R.Target.Get()):nullptr;
   return !F||!CultSghllor::Valid(Time,R.End,R.Life,F->Deaths,R.Target->GetHealth()>0&&!R.Target->MatchDead());
- });
+ })>0) ForceNetUpdate();
+ if(GetNetMode()==NM_DedicatedServer) return;
+ if(!Model.IsValid()) {TArray<AActor*> Attached;P->GetAttachedActors(Attached);for(auto* A:Attached) if(auto* M=Cast<ACultCharacterModel>(A))Model=M;}
+ if(!Model.IsValid()||Model->Parts().Num()!=3) {
+  // A missing host mesh must not hide a replicated actor from guests.
+  for(auto& Part:ViewMist) if(Part) Part->SetVisibility(false);
+  for(auto& Part:MarkMist) if(Part) Part->SetVisibility(false);
+  return;
+ }
+ if(!HasAuthority()&&IsHidden()) SetActorHiddenInGame(false);
  const auto& A=P->AttackPlayback();const float Age=GetWorld()->GetTimeSeconds()-A.Began;
  auto G=CultSghllor::Gesture(Age,A.Contact,A.Duration,A.Move==CultAttackMotion::EMove::Primary);
  if(P->IsAimingSecondary()) G={.65f,0,0};
@@ -95,10 +107,23 @@ void ACultSghllorMist::Tick(float Dt) {
   }
  }
  while(MarkMist.Num()<Residues.Num()*2) {auto* C=CopyMist(false);if(!C)break;MarkMist.Add(C);}
- for(int I=0;I<MarkMist.Num();++I) {
-  const int Index=I/2;auto* C=MarkMist[I].Get();const bool Valid=Residues.IsValidIndex(Index)&&Residues[Index].Target.IsValid()&&Residues[Index].End>Time;
-  C->SetVisibility(Valid);if(!Valid)continue;
-  auto* T=Residues[Index].Target.Get();const float R=FMath::Clamp(T->GetSimpleCollisionRadius(),55.f,220.f);
-  C->SetWorldLocation(T->GetActorLocation());C->SetWorldRotation(FRotator(90,Time*24+(I%2?90:0),0));C->SetWorldScale3D(FVector(R/50,R/50,1));
+ static const auto* Fracture=CultSecondary::Find("sghllor");
+ for(int I=0;I<MarkMist.Num();I+=2) {
+  const int Index=I/2;
+  const auto* Mark=Residues.IsValidIndex(Index)?&Residues[Index]:nullptr;
+  auto* T=Mark?Mark->Target.Get():nullptr;
+  const auto* Fighter=T&&Match.IsValid()?Match->Fighter(T):nullptr;
+  const bool Visible=Fighter&&!T->IsHidden()&&CultSghllor::Valid(Time,Mark->End,Mark->Life,Fighter->Deaths,
+   T->GetHealth()>0&&!T->MatchDead());
+  const float Scale=Visible?CultSghllor::MistScale(Mark->End-Time,Fracture?Fracture->Windup:0.f):0.f;
+  for(int Plane=0;Plane<2&&I+Plane<MarkMist.Num();++Plane) {
+   auto* C=MarkMist[I+Plane].Get();
+   C->SetVisibility(Visible);
+   if(!Visible) continue;
+   const float R=FMath::Clamp(T->GetSimpleCollisionRadius(),55.f,220.f)*Scale;
+   C->SetWorldLocation(T->GetActorLocation());
+   C->SetWorldRotation(FRotator(90,Time*24+(Plane?90:0)+(1-Scale)*90,0));
+   C->SetWorldScale3D(FVector(R/50,R/50,1));
+  }
  }
 }

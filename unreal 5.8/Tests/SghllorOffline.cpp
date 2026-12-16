@@ -1,5 +1,7 @@
 #include "../Source/CultUlhu/Private/CultSghllorPolicy.h"
+#include "../Source/CultUlhu/Private/CultSecondaryProfile.h"
 #include <cassert>
+#include <limits>
 #include <cmath>
 #include <iostream>
 int main() {
@@ -11,6 +13,20 @@ int main() {
  float End=2.2f;T(!Consume(11,12,1,End,true));T(End==2.2f);
  T(!Consume(11,11,1,End,false));T(Consume(11,11,1,End,true));T(End==0);T(!Consume(11,11,1,End,true));
  End=2.2f;T(!Consume(11,11,2.2f,End,true));
+ const auto* Fracture=CultSecondary::Find("sghllor");
+ T(Fracture&&Fracture->Delivery==CultSecondary::EDelivery::Beam);
+ const float windup=Fracture->Windup;
+ T(MistScale(ResidueSeconds,windup)==1&&MistScale(windup,windup)==1);
+ T(MistScale(0,windup)==0&&MistScale(-1,windup)==0);
+ T(MistScale(std::numeric_limits<float>::quiet_NaN(),windup)==0);
+ float prior=1;
+ for(int i=1000;i>0;--i) {
+  const float left=windup*i/1000.f;
+  const float scale=MistScale(left,windup);
+  T(scale>=.35f&&scale<=prior);
+  T(Valid(ResidueSeconds-left,ResidueSeconds,1,1,true));
+  prior=scale;
+ }
  T(Power(false)==.85f);T(Power(true)==1);T(Power(true)<=1);
  for(bool Primary:{false,true}) for(int I=0;I<=1000;++I) {
   float Age=I*.001f;auto G=Gesture(Age,.2f,.8f,Primary);
