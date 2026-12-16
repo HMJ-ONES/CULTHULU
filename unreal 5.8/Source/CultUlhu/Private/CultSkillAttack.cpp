@@ -457,6 +457,18 @@ void ACultSkillAttack::Tick(float Dt) {
   if(IsActorBeingDestroyed()||!IsActorTickEnabled()) return;
   Travel+=BankedThisSweep?Segment.Size()*BankFraction+1.f:Segment.Size();
   Previous=BankedThisSweep?BankStart:Next;
+  if(BankedThisSweep) {
+   // Resolve the reflected leg in this tick. Previous and Travel now refer
+   // to the restart, so falloff and cover checks use the correct path.
+   const double Left=CultMiGo::BankRemainder(Segment.Size(),BankFraction,Reach-Travel);
+   if(Left>0) {
+    const FVector End=Previous+Direction*Left;
+    Sweep(Previous,End,Radius);
+    if(IsActorBeingDestroyed()||!IsActorTickEnabled()) return;
+    Travel+=float(Left);
+    Previous=End;
+   }
+  }
   SetActorLocation(Previous);
   if(RockExtents.X<=0) Visual->SetWorldLocation(Previous);
   if(Travel>=Reach-.01f||Active>=Duration) { if(Finished) Finished(Previous); Destroy(); return; }

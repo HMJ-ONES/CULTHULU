@@ -20,6 +20,30 @@ int main(){using namespace CultMiGo;int n=0;auto check=[&](bool b){assert(b);++n
  const float speed=CultCombatTuning::PlayerProjectileSpeed(4800)*CultMovement::ProjectileSpeedMultiplier;
  check(std::abs(speed-30600.f)<.01f);
  check(NeedleWindup==.20f);
+ check(BankRemainder(1020,.25,900)==764);
+ check(BankRemainder(1020,.25,80)==80);
+ check(BankRemainder(100,.999,100)==0);
+ check(BankRemainder(nan,.25,900)==0&&BankRemainder(50,nan,50)==0&&BankRemainder(50,.3,nan)==0);
+ // At a fixed elapsed flight time, changing server tick rate must not
+ // move the end of the reflected leg. Include one late, hitch-sized tick.
+ for(int fps:{10,20,30,60,120}) {
+  const double step=speed/double(fps);
+  for(double wall:{106.,376.,767.,1377.,2011.}) {
+   double distance=0,after=0;
+   for(int tick=0;tick<fps/10;++tick) {
+    if(distance<wall&&wall<distance+step) {
+     const double fraction=(wall-distance)/step;
+     after=BankRemainder(step,fraction,5000-wall-1);
+     distance=wall+1+after;
+    } else {
+     if(distance>=wall) after+=step;
+     distance+=step;
+    }
+   }
+   check(std::abs(distance-3060)<1e-5);
+   check(std::abs(after-(3059-wall))<1e-5);
+  }
+ }
  for(float distance:{0.f,500.f,1000.f,1500.f,2000.f}) {
   const float impact=NeedleWindup+distance/speed;
   check(impact>=.2f&&impact<.27f);

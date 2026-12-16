@@ -23,7 +23,10 @@ bool ACultSkillAttack::TryNeedleBank(const FHitResult& Contact) {
  const auto* Arena=Cast<AStaticMeshActor>(Other);
  const bool FixedArena=Arena&&Arena->ActorHasTag(TEXT("MatchArena"))&&(!Arena->PrimaryActorTick.bCanEverTick||!Arena->IsActorTickEnabled())&&Arena->GetStaticMeshComponent()==Surface;
  const bool Stationary=(Surface->Mobility==EComponentMobility::Static||FixedArena)&&!Surface->IsSimulatingPhysics()&&Surface->GetComponentVelocity().IsNearlyZero()&&Other->GetVelocity().IsNearlyZero();
- if(!CultMiGo::Eligible(bNeedleBank,!NeedleBankDirection.IsNearlyZero(),Surface->GetCollisionObjectType()==ECC_WorldStatic,Stationary,Actor,Contact.bStartPenetrating,Normal.Z,-FVector::DotProduct(Flight,Normal),Contact.Time,Reach-Travel-FVector::Dist(Previous,Contact.Location),Duration-(Age-Windup)))return false;
+ // Straight, constant-speed first leg. Evaluate expiry at wall contact,
+ // even if the end of this server tick crosses the lifetime limit.
+ const double AtWall=Travel+FVector::Dist(Previous,Contact.Location);
+ if(Speed<=0||!CultMiGo::Eligible(bNeedleBank,!NeedleBankDirection.IsNearlyZero(),Surface->GetCollisionObjectType()==ECC_WorldStatic,Stationary,Actor,Contact.bStartPenetrating,Normal.Z,-FVector::DotProduct(Flight,Normal),Contact.Time,Reach-AtWall,Duration-AtWall/Speed))return false;
  // Reject rounded edge/corner normals and a blocked restart; never ignore the wall.
  if(FVector::DotProduct(Contact.Normal.GetSafeNormal(),Normal)<.98f)return false;
  const auto Reflection=CultMiGo::Reflect({Flight.X,Flight.Y,Flight.Z},{Normal.X,Normal.Y,Normal.Z});
@@ -36,6 +39,6 @@ bool ACultSkillAttack::TryNeedleBank(const FHitResult& Contact) {
  NeedleBankDirection=Direction=Reflected;BankedThisSweep=true;BankFraction=Contact.Time;BankStart=Start;
  ImpactPower*=CultMiGo::Scale(true); // same bank penalty for subsequent shields/guards
  ForceNetUpdate();
- EmitAbilityFX(uint8(CultAbilityFX::EEvent::Contact),Contact.ImpactPoint,Normal,45.f);
+ EmitAbilityFX(uint8(CultAbilityFX::EEvent::NeedleTurn),Contact.ImpactPoint,Reflected,45.f);
  return true;
 }

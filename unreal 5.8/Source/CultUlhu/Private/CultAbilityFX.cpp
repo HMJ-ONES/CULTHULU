@@ -284,18 +284,31 @@ ACultAbilityFX* ACultAbilityFX::Spawn(UWorld* World,CultAbilityFX::ELook Style,C
  FX->Windup=FMath::Clamp(Charge,0.f,2.f);
  FX->Age=FMath::Clamp(InitialAge,0.f,1.f);
  FX->Life=FX->Windup+(Anchor?.38f:Stage==EEvent::Arrival?.88f:Stage==EEvent::Recovery?.76f:.68f);
- if(Stage==EEvent::Renewal) {
-  FX->Life=CultShogg::RenewalDuration;
-  FX->Scale=165.f;
-  if(Size>0&&Size<=6000.f) FX->StitchSource=Direction.GetSafeNormal()*Size;
+ ECultCombatCue Cue{};
+ bool HasCue=true;
+ switch(Stage) {
+  case EEvent::NeedleTurn:
+   FX->Life=.18f;
+   FX->TurnDirection=Direction.GetSafeNormal();
+   Cue=ECultCombatCue::NeedleTurn;
+   break;
+  case EEvent::Renewal:
+   FX->Life=CultShogg::RenewalDuration;
+   FX->Scale=165.f;
+   if(Size>0&&Size<=6000.f) FX->StitchSource=Direction.GetSafeNormal()*Size;
+   Cue=ECultCombatCue::Renewal;
+   break;
+  case EEvent::Fold: FX->Life=.43f; Cue=ECultCombatCue::Rift; break;
+  case EEvent::Nightmare: FX->Life=.56f; Cue=ECultCombatCue::Nightmare; break;
+  default: HasCue=false; break;
  }
- if(Stage==EEvent::Fold||Stage==EEvent::Nightmare||Stage==EEvent::Renewal) {
-  if(Stage!=EEvent::Renewal) FX->Life=Stage==EEvent::Fold?.43f:.56f;
+ if(HasCue) {
   if(auto* PC=World->GetFirstPlayerController()) {
    FVector Eye; FRotator View;
    PC->GetPlayerViewPoint(Eye,View);
-   const float Gain=1.f-float(FVector::Dist(Eye,Point))/8500.f;
-   if(Gain>0) PlayCultCombatCue(World,Stage==EEvent::Renewal?ECultCombatCue::Renewal:Stage==EEvent::Fold?ECultCombatCue::Rift:ECultCombatCue::Nightmare,.21f*Gain*Gain);
+   const float Range=Stage==EEvent::NeedleTurn?3600.f:8500.f;
+   const float Gain=1.f-float(FVector::Dist(Eye,Point))/Range;
+   if(Gain>0) PlayCultCombatCue(World,Cue,.21f*Gain*Gain);
   }
  }
  FX->Material=UMaterialInstanceDynamic::Create(Base,FX);
@@ -337,6 +350,18 @@ void ACultAbilityFX::Draw() {
    Alpha(Colors.Body,Opacity*.52f),Alpha(Colors.Tip,Opacity),19);
   Burst.Mesh.Arc(FVector::ZeroVector,Right,(Up+Axis*.5).GetSafeNormal(),Radius*.67f,-Phase*3,3.9f-Phase*3,Radius*.019f,
    Alpha(Colors.Tip,Opacity*.7f),Alpha(Colors.Body,Opacity*.35f),13);
+ } else if(Event==EEvent::NeedleTurn) {
+  // A short fork opens at the wall along the actual outgoing 3D heading.
+  // It marks the turn only, with no contact ring or predicted target.
+  const FVector Tip=TurnDirection*Scale*(.62f+.38f*Ease);
+  const FVector Wing=FVector::CrossProduct(TurnDirection,Right);
+  for(int Sign:{-1,1}) {
+   const FVector Joint=Tip*.42+Wing*(Sign*Scale*(.12f+.26f*Ease));
+   Burst.Mesh.Ribbon(FVector::ZeroVector,Joint,3.f,2.f,
+    Alpha(Colors.Tip,Opacity),Alpha(Colors.Body,Opacity));
+   Burst.Mesh.Ribbon(Joint,Tip,2.f,.55f,
+    Alpha(Colors.Body,Opacity),Alpha(Colors.Tip,Opacity*.65f));
+  }
  } else if(Event==EEvent::Renewal) {
   // A knot at the patient from frame zero. Paired strands cinch inward
   // during the hand spread and vanish before the recovery finishes.
