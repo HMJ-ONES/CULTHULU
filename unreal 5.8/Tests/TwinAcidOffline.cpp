@@ -7,6 +7,16 @@ int main() {
  auto Test=[&](bool V){assert(V);++Checks;};
  Test(Overlap(0,0));Test(Overlap(519,54));Test(!Overlap(520,0));
  Test(!Overlap(0,55));Test(!Overlap(0,5000));Test(!Overlap(900,0));
+ for(float duration:{PoolSeconds,JetSeconds}) {
+  Test(Remaining(10,10,duration)==0&&Remaining(10,11,duration)==0);
+  Test(Remaining(10,0,duration)==1);
+  float last=1;
+  for(int i=0;i<=1000;++i) {
+   const float fraction=Remaining(duration,duration*(i/1000.f),duration);
+   Test(fraction<=last&&fraction>=0&&std::abs(fraction-(1-i/1000.f))<1e-6);
+   last=fraction;
+  }
+ }
  int Charges=0;
  // Successive distinct pools, no requirement for simultaneous placement.
  for(int Cycle=0;Cycle<10;++Cycle) {

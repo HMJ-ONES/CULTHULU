@@ -7,6 +7,7 @@
 #include "CultSkillAttack.h"
 #include "CultChaosShield.h"
 #include "CultAbilityFX.h"
+#include "CultAbilityFilaments.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -19,7 +20,9 @@
 #include "Net/UnrealNetwork.h"
 
 namespace {
-constexpr float PoolRadius=260,PoolSeconds=3,CollectReach=2600,JetReach=18000;
+using CultTwinAcidPolicy::PoolSeconds;
+using CultTwinAcidPolicy::JetSeconds;
+constexpr float PoolRadius=260,CollectReach=2600,JetReach=18000;
 TArray<TWeakObjectPtr<ACultTwinAcid>>& LiveAcid() {static TArray<TWeakObjectPtr<ACultTwinAcid>> Actors;return Actors;}
 bool Visible(UWorld* W,FVector A,FVector B,AActor* Source,AActor* Target=nullptr) {
  FHitResult H;FCollisionQueryParams Q(SCENE_QUERY_STAT(TwinAcidCover),false,Source);Q.AddIgnoredActor(Target);
@@ -60,8 +63,14 @@ ACultTwinAcid* ACultTwinAcid::Get(ACultUlhuPlayerPawn* P,bool Create) {
 void ACultTwinAcid::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const {
  Super::GetLifetimeReplicatedProps(OutLifetimeProps);
  DOREPLIFETIME(ACultTwinAcid,Pools);DOREPLIFETIME(ACultTwinAcid,Charges);DOREPLIFETIME(ACultTwinAcid,Inhaling);
+ DOREPLIFETIME(ACultTwinAcid,JetUntil);
  DOREPLIFETIME(ACultTwinAcid,Jet);DOREPLIFETIME(ACultTwinAcid,JetStart);DOREPLIFETIME(ACultTwinAcid,JetEnd);DOREPLIFETIME(ACultTwinAcid,SpitAt);
  DOREPLIFETIME(ACultTwinAcid,CollectedFrom);DOREPLIFETIME(ACultTwinAcid,CollectedAt);
+}
+bool ACultTwinAcid::HasBodies() const {
+ if(!Model.IsValid()) return false;
+ const auto& Parts=Model->Parts();
+ return Parts.Num()>=2&&IsValid(Parts[0].Get())&&IsValid(Parts.Last().Get());
 }
 FVector ACultTwinAcid::Mouth(int Twin) const {
  if(!Model.IsValid()||!HaveRest) return FVector::ZeroVector;
@@ -74,15 +83,17 @@ FVector ACultTwinAcid::Mouth(int Twin) const {
  return Part->GetComponentTransform().TransformPosition(Mount);
 }
 bool ACultTwinAcid::Primary() {
- if(!HasAuthority()||!Pawn.IsValid()||!HaveRest||Clock<NextSpit||Jet||(Inhaling&&Charges<6)) return false;
+ if(!HasAuthority()||!Pawn.IsValid()||!HaveRest||!HasBodies()||Clock<NextSpit||Jet||(Inhaling&&Charges<6)) return false;
  auto* P=Pawn.Get();auto* M=Match.Get();
  if(!Enabled(P)||!M||!M->CanAct(P)||P->IsIncapacitated()) return false;
  if(CultTwinAcidPolicy::Spend(Charges)) {
-  Inhaling=false;Jet=true;JetUntil=Clock+4.5f;NextSpit=JetUntil;
+  Inhaling=false;Jet=true;JetUntil=Clock+JetSeconds;NextSpit=JetUntil;
+  JetStart=JetEnd=Mouth(1);
+  ForceNetUpdate();
   for(int I=0;I<2;++I) {PulseSlots[I]=0;PulseSamples[I]=Clock;PulseTargets[I]=0;}
   return true;
  }
- SpitAt=Clock;SpitPending=true;FireAt=Clock+.3f;NextSpit=Clock+1.76f;return true;
+ SpitAt=Clock;SpitPending=true;FireAt=Clock+.3f;NextSpit=Clock+1.76f;ForceNetUpdate();return true;
 }
 void ACultTwinAcid::FireSpit() {
  auto* P=Pawn.Get();if(!P||P->IsIncapacitated())return;
@@ -112,7 +123,9 @@ void ACultTwinAcid::FireSpit() {
  P->MarkCombat();
 }
 void ACultTwinAcid::Collect(bool Held) {if(HasAuthority()) {Inhaling=Held&&!Jet&&!SpitPending;HeldAt=Clock;}}
-FString ACultTwinAcid::Hint() const {return FString::Printf(TEXT("RMB inhale  %d/6%s"),Charges,Charges==6?TEXT(" | LMB JET READY"):TEXT(""));}
+FString ACultTwinAcid::Hint() const {
+ if(Jet&&Clock<JetUntil) return FString::Printf(TEXT("YEB JET  %.1fs"),FMath::Max(.1f,JetUntil-Clock));
+ return FString::Printf(TEXT("RMB inhale  %d/6%s"),Charges,Charges==6?TEXT(" | LMB JET READY"):TEXT(""));}
 void ACultTwinAcid::ServerJetAim_Implementation(FVector_NetQuantize Origin,FVector_NetQuantizeNormal Direction) {
  auto* P=Pawn.Get();if(!P||!Jet||Clock-SteerAt<.08f||Origin.ContainsNaN()||Direction.ContainsNaN()||Direction.IsNearlyZero())return;
  if(FVector::Dist(Origin,P->GetActorLocation())>P->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()*5)return;
@@ -131,7 +144,7 @@ void ACultTwinAcid::PoolAt(FVector Impact) {
  // owners' pools cannot stack here and never become collectible by this owner.
  for(auto Controller:LiveAcid()) if(Controller.IsValid()&&Controller->GetWorld()==GetWorld())
   for(const auto& Pool:Controller->Pools) if(Pool.End>Controller->Clock&&CultTwinAcidPolicy::Overlap(FVector::Dist2D(Pool.Point,Point),Pool.Point.Z-Point.Z)&&Visible(GetWorld(),Pool.Point+FVector(0,0,10),Point+FVector(0,0,10),Pawn.Get())) return;
- Pools.Add({Point,Clock+PoolSeconds,++Serial});
+ Pools.Add({Point,Clock+PoolSeconds,++Serial});ForceNetUpdate();
 }
 void ACultTwinAcid::Step() {
  auto* P=Pawn.Get();if(!P)return;
@@ -140,12 +153,12 @@ void ACultTwinAcid::Step() {
  if(P->IsBot()) Inhaling=!Jet&&!SpitPending&&Clock-SpitAt>.9f&&Charges<6&&!Pools.IsEmpty();
  else if(!P->IsLocallyControlled()&&Clock-HeldAt>.35f) Inhaling=false;
  if(auto* PC=Cast<APlayerController>(P->GetController())) if(PC->bShowMouseCursor) {Inhaling=false;Jet=false;SpitPending=false;}
- if(P->IsIncapacitated()) {Inhaling=false;Jet=false;SpitPending=false;}
+ if(!HaveRest||P->IsIncapacitated()) {Inhaling=false;Jet=false;SpitPending=false;}
  if(!P->IsBot()&&P->IsLocallyControlled()&&!P->InputEnabled()) {Inhaling=false;Jet=false;SpitPending=false;}
  if(SpitPending&&Clock>=FireAt) {SpitPending=false;FireSpit();}
  if(Inhaling) for(int I=Pools.Num()-1;I>=0&&Charges<6;--I) {
   const auto& Pool=Pools[I];const FVector MouthPoint=Mouth(1);
-  if(FVector::Dist(MouthPoint,Pool.Point)<=CollectReach&&FMath::Abs(P->FeetLocation().Z-Pool.Point.Z)<150&&Visible(GetWorld(),MouthPoint,Pool.Point+FVector(0,0,12),P)&&CultTwinAcidPolicy::Claim(Charges)) {CollectedFrom=Pool.Point;CollectedAt=Clock;Pools.RemoveAt(I);}
+  if(FVector::Dist(MouthPoint,Pool.Point)<=CollectReach&&FMath::Abs(P->FeetLocation().Z-Pool.Point.Z)<150&&Visible(GetWorld(),MouthPoint,Pool.Point+FVector(0,0,12),P)&&CultTwinAcidPolicy::Claim(Charges)) {CollectedFrom=Pool.Point;CollectedAt=Clock;Pools.RemoveAt(I);ForceNetUpdate();}
  }
  for(const auto& Pool:Pools) for(auto* A:Nearby(GetWorld(),Pool.Point,PoolRadius,P)) {
   const FBox B=A->GetComponentsBoundingBox(true);const FVector Feet(A->GetActorLocation().X,A->GetActorLocation().Y,B.Min.Z);
@@ -154,7 +167,7 @@ void ACultTwinAcid::Step() {
  if(Jet) {
   JetStart=Mouth(1);const auto Aim=P->CameraAim(JetReach);
   const FVector Target=!P->IsLocallyControlled()&&!P->IsBot()&&Clock-SteerAt<.35f?SteerPoint:FVector(Aim.bBlockingHit?Aim.ImpactPoint:Aim.TraceEnd);
-  if(!P->IsLocallyControlled()&&!P->IsBot()&&Clock-SteerAt>=.35f&&Clock>JetUntil-4.5f+.5f) Jet=false;
+  if(!P->IsLocallyControlled()&&!P->IsBot()&&Clock-SteerAt>=.35f&&Clock>JetUntil-JetSeconds+.5f) Jet=false;
   FVector D=(Target-JetStart).GetSafeNormal();
   FHitResult H;FCollisionQueryParams Q(SCENE_QUERY_STAT(TwinJet),false,P);GetWorld()->LineTraceSingleByChannel(H,JetStart,JetStart+D*JetReach,ECC_Visibility,Q);
   ACultChaosShield* HitShield=nullptr;
@@ -167,8 +180,8 @@ void ACultTwinAcid::Step() {
   auto* A=H.GetActor();const auto* Hero=Cast<ACultUlhuPlayerPawn>(A);
   const bool Contact=Jet&&A&&ACultSkillAttack::Enemy(P,A)&&(!Hero||!Hero->IsEvading());
   const uint32 ContactId=Contact?A->GetUniqueID():Jet&&HitShield?HitShield->GetUniqueID():0;
-  const bool DirectPulse=CultTwinAcidPolicy::Pulse(Clock,JetUntil-4.5f,JetUntil,.5f,ContactId,PulseSlots[0],PulseSamples[0],PulseTargets[0]);
-  const bool ImpulsePulse=CultTwinAcidPolicy::Pulse(Clock,JetUntil-4.5f,JetUntil,1.f,ContactId,PulseSlots[1],PulseSamples[1],PulseTargets[1]);
+  const bool DirectPulse=CultTwinAcidPolicy::Pulse(Clock,JetUntil-JetSeconds,JetUntil,.5f,ContactId,PulseSlots[0],PulseSamples[0],PulseTargets[0]);
+  const bool ImpulsePulse=CultTwinAcidPolicy::Pulse(Clock,JetUntil-JetSeconds,JetUntil,1.f,ContactId,PulseSlots[1],PulseSamples[1],PulseTargets[1]);
   if(DirectPulse&&Jet&&HitShield) HitShield->Absorb(1.f,P);
   if(Contact) {
    if(DirectPulse) ACultSkillAttack::Hurt(A,1.f,P,JetEnd);
@@ -206,11 +219,74 @@ UMeshComponent* ACultTwinAcid::Vent(const TCHAR* Name,bool View) {
  }
  C->CreateMeshSection(0,V,T,N,UV,TArray<FColor>(),TArray<FProcMeshTangent>(),false);C->RegisterComponent();return C;
 }
+void ACultTwinAcid::DrawPools() {
+ if(GetNetMode()==NM_DedicatedServer) return;
+ bool Changed=false;
+ while(PoolMeshes.Num()<Pools.Num()) PoolMeshes.Add(Mesh(nullptr));
+ for(int I=0;I<PoolMeshes.Num();++I) {
+  auto* C=PoolMeshes[I].Get();
+  const bool Active=Pools.IsValidIndex(I)&&Pools[I].End>Clock;
+  Changed|=C->IsVisible()!=Active;
+  C->SetVisibility(Active);
+  if(!Active) continue;
+  C->SetWorldLocation(Pools[I].Point);
+  C->SetWorldScale3D(FVector(PoolRadius/50.f,PoolRadius/50.f,.05));
+ }
+ if(Pools.IsEmpty()) {if(PoolRims) PoolRims->SetVisibility(false);return;}
+ if(!Changed&&Clock<NextRimUpdate) return;
+ NextRimUpdate=Clock+.05f;
+ if(!PoolRims) {
+  auto* Material=CultAbilityFX::FilamentMaterial();
+  if(!Material) return;
+  PoolRims=NewObject<UProceduralMeshComponent>(this);
+  PoolRims->SetupAttachment(RootComponent);
+  PoolRims->SetAbsolute(true,true,true);
+  PoolRims->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+  PoolRims->SetGenerateOverlapEvents(false);
+  PoolRims->SetCanEverAffectNavigation(false);
+  PoolRims->SetCastShadow(false);
+  PoolRims->SetMaterial(0,Material);
+  PoolRims->RegisterComponent();
+ }
+ const auto* PC=GetWorld()->GetFirstPlayerController();
+ const auto* Local=PC?Cast<ACultUlhuPlayerPawn>(PC->GetPawn()):nullptr;
+ const bool Own=Local&&Local==Pawn.Get();
+ const bool Ally=Local&&Local->GetFaction()==Pawn->GetFaction();
+ const FLinearColor Tint=Own?FLinearColor(.68f,1.f,.09f,.9f):
+  Ally?FLinearColor(.08f,.73f,.88f,.75f):FLinearColor(1.f,.21f,.05f,.95f);
+ const FVector Anchor=Pools[0].Point;
+ PoolRims->SetWorldLocation(Anchor);
+ CultAbilityFX::FFilaments Lines;
+ for(const auto& Pool:Pools) {
+  const float Left=CultTwinAcidPolicy::Remaining(Pool.End,Clock,PoolSeconds);
+  if(Left<=0) continue;
+  const FVector Center=Pool.Point-Anchor+FVector(0,0,8);
+  // The outer rim always marks the full footprint. Only the inner arc drains.
+  Lines.Arc(Center,FVector::ForwardVector,FVector::RightVector,PoolRadius,0,2*PI,5,Tint,Tint,24);
+  Lines.Arc(Center,FVector::ForwardVector,FVector::RightVector,PoolRadius*.84f,0,2*PI*Left,7,
+   CultAbilityFX::Alpha(Tint,.32f),Tint,16);
+  if(Own) for(int Side:{-1,1}) {
+   const FVector Tip=Center+FVector(Side*122,0,0);
+   for(int End:{-1,1}) Lines.Ribbon(Tip+FVector(Side*50,End*38,0),Tip,4,8,Tint,Tint);
+  }
+ }
+ Lines.Apply(PoolRims);
+}
+
 void ACultTwinAcid::Present(float Dt) {
- auto* P=Pawn.Get();if(!P||!HaveRest)return;
+ auto* P=Pawn.Get();if(!P)return;
+ DrawPools();
+ if(!HaveRest) {
+  for(auto& VentMesh:Vents) if(VentMesh) VentMesh->SetVisibility(false);
+  for(auto& VentMesh:ViewVents) if(VentMesh) VentMesh->SetVisibility(false);
+  if(JetMesh) JetMesh->SetVisibility(false);
+  if(InhaleMesh) InhaleMesh->SetVisibility(false);
+  return;
+ }
+ const bool ShowingJet=Jet&&Clock<JetUntil;
  const float Since=Clock-SpitAt;
  const float Nug=Since>=0&&Since<.9f?(Since<.3f?FMath::Sin(PI*.5f*Since/.3f):1-FMath::SmoothStep(.3f,.9f,Since)):0;
- YebPose=FMath::FInterpTo(YebPose,Jet?.7f:Inhaling?.4f:0,Dt,Jet?12.f:6.f);
+ YebPose=FMath::FInterpTo(YebPose,ShowingJet?.7f:Inhaling?.4f:0,Dt,ShowingJet?12.f:6.f);
  const float Yeb=YebPose;
  const auto& Parts=Model->Parts();
  for(int I=0;I<2;++I) {
@@ -229,10 +305,8 @@ void ACultTwinAcid::Present(float Dt) {
    ViewVents[I]->SetWorldScale3D(FVector(.65f+Load*.15f,.5f+I*.1f,.5f+I*.1f));ViewVents[I]->SetVisibility(!P->IsThirdPerson());
   }
  }
- while(PoolMeshes.Num()<Pools.Num()) PoolMeshes.Add(Mesh(nullptr));
- for(int I=0;I<PoolMeshes.Num();++I) {auto* C=PoolMeshes[I].Get();C->SetVisibility(Pools.IsValidIndex(I)&&Pools[I].End>Clock);if(Pools.IsValidIndex(I)) {C->SetWorldLocation(Pools[I].Point);C->SetWorldScale3D(FVector(5.2,5.2,.05));}}
- if(!JetMesh) JetMesh=Mesh(TEXT("TwinAcidJet"));JetMesh->SetVisibility(Jet);
- if(Jet) {const FVector D=JetEnd-JetStart;JetMesh->SetWorldLocation((JetStart+JetEnd)*.5f);JetMesh->SetWorldRotation(D.Rotation());JetMesh->SetWorldScale3D(FVector(D.Size()/100,.12,.12));}
+ if(!JetMesh) JetMesh=Mesh(TEXT("TwinAcidJet"));JetMesh->SetVisibility(ShowingJet&&!JetEnd.Equals(JetStart));
+ if(ShowingJet) {const FVector D=JetEnd-JetStart;JetMesh->SetWorldLocation((JetStart+JetEnd)*.5f);JetMesh->SetWorldRotation(D.Rotation());JetMesh->SetWorldScale3D(FVector(D.Size()/100,.12,.12));}
  if(!InhaleMesh) InhaleMesh=Mesh(TEXT("PoolInhaleTrail"));
  const bool Trail=Clock-CollectedAt>=0&&Clock-CollectedAt<.25f;InhaleMesh->SetVisibility(Trail);
  if(Trail) {const FVector End=Mouth(1),D=End-CollectedFrom;InhaleMesh->SetWorldLocation((End+CollectedFrom)*.5f);InhaleMesh->SetWorldRotation(D.Rotation());InhaleMesh->SetWorldScale3D(FVector(D.Size()/100,.06,.06));}
@@ -241,6 +315,7 @@ void ACultTwinAcid::Tick(float Dt) {
  Super::Tick(Dt);Pawn=Cast<ACultUlhuPlayerPawn>(GetOwner());auto* P=Pawn.Get();
  if(!P)return;
  if(!Enabled(P)||P->MatchDead()) {if(HasAuthority()) Destroy();else SetActorHiddenInGame(true);return;}
+ if(!HasAuthority()&&IsHidden()) SetActorHiddenInGame(false);
  const auto* State=GetWorld()->GetGameState();
  Clock=State?float(State->GetServerWorldTimeSeconds()):GetWorld()->GetTimeSeconds();
  if(!HasAuthority()&&P->IsLocallyControlled()) {
@@ -249,8 +324,9 @@ void ACultTwinAcid::Tick(float Dt) {
   else {CancelSent=false;if(Jet&&Clock>=NextAim) {NextAim=Clock+.1f;const auto A=P->CameraAim(JetReach);ServerJetAim(A.TraceStart,((A.bBlockingHit?A.ImpactPoint:A.TraceEnd)-A.TraceStart).GetSafeNormal());}}
  }
  if(!Match.IsValid()) Match=ACultMatchDirector::Find(GetWorld());
- if(!Model.IsValid()) {TArray<AActor*> Attached;P->GetAttachedActors(Attached);for(auto* A:Attached) if(auto* M=Cast<ACultCharacterModel>(A)) Model=M;}
- if(Model.IsValid()&&!HaveRest&&Model->Parts().Num()>=2) {
+ if(!Model.IsValid()) {HaveRest=false;TArray<AActor*> Attached;P->GetAttachedActors(Attached);for(auto* A:Attached) if(auto* M=Cast<ACultCharacterModel>(A)) Model=M;}
+ if(!HasBodies()) HaveRest=false;
+ else if(!HaveRest) {
   for(int I=0;I<2;++I) {
    auto* Part=Model->Parts()[I?Model->Parts().Num()-1:0].Get();
    const float Height=Part->CalcBounds(FTransform::Identity).BoxExtent.Z*2*Part->GetRelativeScale3D().Z;
@@ -264,6 +340,6 @@ void ACultTwinAcid::Tick(float Dt) {
 void ACultTwinAcid::EndPlay(const EEndPlayReason::Type Why) {
  if(HasAuthority()) for(auto A:Shots) if(A.IsValid()) A->Destroy();
  LiveAcid().RemoveAll([&](auto A){return !A.IsValid()||A.Get()==this;});
- if(Model.IsValid()&&HaveRest&&Model->Parts().Num()>=2) {Model->Parts()[0]->SetRelativeScale3D(RestScale[0]);Model->Parts().Last()->SetRelativeScale3D(RestScale[1]);}
+ if(HaveRest&&HasBodies()) {Model->Parts()[0]->SetRelativeScale3D(RestScale[0]);Model->Parts().Last()->SetRelativeScale3D(RestScale[1]);}
  Super::EndPlay(Why);
 }

@@ -3,6 +3,12 @@
 #include <cmath>
 #include <cstdint>
 namespace CultTwinAcidPolicy {
+inline constexpr float PoolSeconds=3.f;
+inline constexpr float JetSeconds=4.5f;
+inline float Remaining(float end,float now,float duration) {
+ if(!std::isfinite(end)||!std::isfinite(now)||!std::isfinite(duration)||duration<=0) return 0;
+ return std::clamp((end-now)/duration,0.f,1.f);
+}
 inline bool Overlap(float Distance,float Height) {return Distance<520&&std::abs(Height)<55;}
 inline bool Spend(int& Charges) {if(Charges!=6)return false;Charges=0;return true;}
 inline bool Claim(int& Charges) {if(Charges>=6)return false;++Charges;return true;}

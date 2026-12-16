@@ -36,6 +36,10 @@ private:
  UPROPERTY(Replicated) int32 Charges=0;
  UPROPERTY(Replicated) bool Inhaling=false;
  UPROPERTY(Replicated) bool Jet=false;
+ UPROPERTY(Replicated) float JetUntil=0;
+ UPROPERTY() TObjectPtr<class UProceduralMeshComponent> PoolRims;
+ float NextRimUpdate=0;
+ void DrawPools();
  UPROPERTY(Replicated) FVector JetStart=FVector::ZeroVector;
  UPROPERTY(Replicated) FVector JetEnd=FVector::ZeroVector;
  UPROPERTY(Replicated) float SpitAt=-100;
@@ -53,12 +57,13 @@ private:
  float YebPose=0;
  int PulseSlots[2]={};float PulseSamples[2]={};uint32 PulseTargets[2]={};
  float NextAim=0,SteerAt=-100;FVector SteerPoint=FVector::ZeroVector;bool CancelSent=false;
- float Clock=0,NextStep=0,LastStep=0,JetUntil=0,NextSpit=0,HeldAt=-100;
+ float Clock=0,NextStep=0,LastStep=0,NextSpit=0,HeldAt=-100;
  int32 Serial=0;
  bool SpitPending=false;float FireAt=0;
  struct FDot {TWeakObjectPtr<AActor> Target;float End=0,Next=0;};
  TArray<FDot> Dots;
  TArray<TWeakObjectPtr<AActor>> Shots;
+ bool HasBodies() const;
  FVector Mouth(int Twin) const;
  void PoolAt(FVector Impact);
  void FireSpit();
