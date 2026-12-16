@@ -54,7 +54,9 @@ private:
  TWeakObjectPtr<ACultMatchDirector> Match;
  TWeakObjectPtr<ACultUlhuPlayerPawn> Pawn;
  FVector RestScale[2];bool HaveRest=false;
+ UPROPERTY(Replicated) float ReleasedAt=-100;
  float YebPose=0;
+ void CancelActions();
  int PulseSlots[2]={};float PulseSamples[2]={};uint32 PulseTargets[2]={};
  float NextAim=0,SteerAt=-100;FVector SteerPoint=FVector::ZeroVector;bool CancelSent=false;
  float Clock=0,NextStep=0,LastStep=0,NextSpit=0,HeldAt=-100;

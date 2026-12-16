@@ -9,6 +9,18 @@ inline float Remaining(float end,float now,float duration) {
  if(!std::isfinite(end)||!std::isfinite(now)||!std::isfinite(duration)||duration<=0) return 0;
  return std::clamp((end-now)/duration,0.f,1.f);
 }
+inline constexpr float SpitWindup=.30f;
+inline bool TakeSpit(bool& pending,float now,float deadline) {
+ if(!pending||now<deadline) return false;
+ pending=false;
+ return true;
+}
+// A fast squeeze and slower recovery. Negative ages and late snapshots stay quiet.
+inline float VentPulse(float age,float peak,float end) {
+ if(!(age>0&&age<end&&peak>0&&peak<end)) return 0;
+ const float t=age<peak?age/peak:(end-age)/(end-peak);
+ return t*t*(3-2*t);
+}
 inline bool Overlap(float Distance,float Height) {return Distance<520&&std::abs(Height)<55;}
 inline bool Spend(int& Charges) {if(Charges!=6)return false;Charges=0;return true;}
 inline bool Claim(int& Charges) {if(Charges>=6)return false;++Charges;return true;}

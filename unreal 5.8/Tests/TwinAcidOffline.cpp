@@ -5,6 +5,33 @@
 int main() {
  using namespace CultTwinAcidPolicy;int Checks=0;
  auto Test=[&](bool V){assert(V);++Checks;};
+ for(int fps:{24,30,60,90,120,144}) for(int start=0;start<100;++start) {
+  const float began=start*.001f,deadline=began+SpitWindup;
+  bool pending=true;
+  int releases=0;
+  for(int frame=0;frame<fps;++frame) {
+   const float now=began+float(frame)/fps;
+   if(TakeSpit(pending,now,deadline)) {
+    Test(now>=deadline&&now-deadline<=1.f/fps+.00001f);
+    ++releases;
+   }
+  }
+  Test(releases==1&&!pending);
+ }
+ bool cancelled=true;
+ Test(!TakeSpit(cancelled,.29f,SpitWindup));
+ cancelled=false;
+ Test(!TakeSpit(cancelled,.30f,SpitWindup)&&!TakeSpit(cancelled,.60f,SpitWindup));
+ for(bool nug:{false,true}) {
+  const float peak=nug?.065f:.10f,end=nug?.28f:.25f;
+  Test(VentPulse(-1,peak,end)==0&&VentPulse(0,peak,end)==0);
+  Test(VentPulse(peak,peak,end)==1&&VentPulse(end,peak,end)==0);
+  Test(VentPulse(2,peak,end)==0);
+  for(int i=0;i<=300;++i) {
+   const float pulse=VentPulse(i*.001f,peak,end);
+   Test(pulse>=0&&pulse<=1);
+  }
+ }
  Test(Overlap(0,0));Test(Overlap(519,54));Test(!Overlap(520,0));
  Test(!Overlap(0,55));Test(!Overlap(0,5000));Test(!Overlap(900,0));
  for(float duration:{PoolSeconds,JetSeconds}) {
