@@ -1,0 +1,143 @@
+"""Run the production cue loop with a fake audio sink. No UE playback here."""
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+PRIVATE = Path(__file__).resolve().parents[1] / "Source/CultUlhu/Private"
+
+STUBS = r"""
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <cstdint>
+#include <deque>
+#include <vector>
+using uint8=uint8_t;
+using int16=int16_t;
+constexpr int INDEX_NONE=-1;
+constexpr float PI=3.14159265f;
+template<class T> struct TArray : std::vector<T> {
+ void Add(T x){this->push_back(x);}
+ void RemoveAt(int i){this->erase(this->begin()+i);}
+ template<class F> void RemoveAll(F f){
+  this->erase(std::remove_if(this->begin(),this->end(),f),this->end());
+ }
+ int Num()const{return int(this->size());}
+ void SetNumUninitialized(int n){this->resize(n);}
+ T* GetData(){return this->data();}
+};
+namespace FMath {
+ int RoundToInt(float x){return std::lround(x);}
+ float Min(float a,float b){return std::min(a,b);}
+ float Clamp(float a,float b,float c){return std::clamp(a,b,c);}
+ float Lerp(float a,float b,float t){return a+(b-a)*t;}
+ float Sin(float a){return std::sin(a);}
+ float Cos(float a){return std::cos(a);}
+ float Pow(float a,float b){return std::pow(a,b);}
+ float Sqrt(float a){return std::sqrt(a);}
+ bool IsFinite(float a){return std::isfinite(a);}
+}
+int renders=0;
+struct FRandomStream {
+ uint32_t state;
+ FRandomStream(int seed):state(seed){++renders;}
+ float FRandRange(float a,float b){
+  state=state*196314165u+907633515u;
+  return a+(b-a)*(state>>9)/8388608.f;
+ }
+};
+bool IsInGameThread(){return true;}
+bool IsRunningDedicatedServer(){return false;}
+struct UWorld {
+ UWorld& GetAudioDevice(){return *this;}
+ bool IsValid(){return true;}
+};
+struct USoundWaveProcedural {
+ int NumChannels,rate;
+ bool bLooping;
+ float Duration;
+ void SetSampleRate(int r){rate=r;}
+ void QueueAudio(const uint8* data,int bytes){
+  assert(rate==22050&&NumChannels==1&&!bLooping);
+  assert(std::abs(bytes/2-Duration*rate)<.01f);
+  auto* pcm=reinterpret_cast<const int16*>(data);
+  int peak=0;
+  for(int i=0;i<bytes/2;i++)peak=std::max(peak,std::abs(pcm[i]));
+  assert(peak>1000&&peak<=24000&&pcm[0]==0&&pcm[bytes/2-1]==0);
+ }
+};
+template<class T> T* NewObject(UWorld*){static T sound;return &sound;}
+struct UAudioComponent {
+ UWorld* world;
+ bool playing=true;
+ float delay=0;
+ bool IsPlaying(){return playing;}
+ UWorld* GetWorld(){return world;}
+ void StopDelayed(float t){delay=t;}
+ void FadeOut(float t,float gain){assert(t==.01f&&gain==0);playing=false;}
+};
+template<class T> struct TWeakObjectPtr {
+ T* ptr;
+ TWeakObjectPtr(T* p):ptr(p){}
+ T* Get()const{return ptr;}
+};
+std::deque<UAudioComponent> voices;
+namespace UGameplayStatics {
+ UAudioComponent* SpawnSound2D(UWorld* w,USoundWaveProcedural*,float,float,float,
+                               void*,bool persist,bool destroy){
+  assert(!persist&&destroy);
+  voices.push_back({w});
+  return &voices.back();
+ }
+}
+"""
+
+CHECKS = r"""
+int main(){
+ using Cue=ECultCombatCue;
+ UWorld a,b;
+ PlayCultCombatCue(&a,Cue::Count);
+ PlayCultCombatCue(&a,Cue::Hit,NAN);
+ PlayCultCombatCue(&a,Cue::Hit,0);
+ assert(voices.empty());
+ const int ms[]={85,160,130,130,85,240,85,210,320,280,95,230,320,290,260};
+ static_assert(sizeof(ms)/sizeof(int)==int(Cue::Count));
+ for(int pass=0;pass<2;++pass)for(int i=0;i<int(Cue::Count);++i){
+  PlayCultCombatCue(&a,Cue(i));
+  assert(std::abs(voices.back().delay-.05f-ms[i]*.001f)<.00003f);
+  voices.back().playing=false;
+ }
+ assert(renders==int(Cue::Count));
+ voices.clear();
+ CultAudio::Spells.clear();
+ for(float gain:{.12f,.03f,.14f,.1f})PlayCultCombatCue(&a,Cue::Rift,gain);
+ PlayCultCombatCue(&a,Cue::Wake,.02f);
+ assert(voices.size()==4);
+ PlayCultCombatCue(&b,Cue::Wake,.02f);
+ PlayCultCombatCue(&a,Cue::Kill);
+ PlayCultCombatCue(&a,Cue::Wake,.15f);
+ assert(voices.size()==7&&!voices[1].playing&&voices[4].playing&&voices[5].playing);
+ voices[0].playing=false;
+ CultAudio::Spells[0].Component.ptr=nullptr;
+ PlayCultCombatCue(&a,Cue::Rift,.01f);
+ assert(voices.size()==8&&CultAudio::Spells.Num()==5);
+}
+"""
+
+
+class CombatAudio(unittest.TestCase):
+    def test_cues(self):
+        body = "\n".join(line for ext in ("h", "cpp")
+                         for line in (PRIVATE / ("CultCombatAudio." + ext)).read_text().splitlines()
+                         if not line.startswith("#"))
+        with tempfile.TemporaryDirectory() as folder:
+            binary = Path(folder) / "audio"
+            subprocess.run([os.environ.get("CXX", "c++"), "-std=c++17", "-x", "c++",
+                            "-", "-o", binary], input=STUBS + body + CHECKS, text=True, check=True)
+            subprocess.run([binary], check=True)
+
+
+if __name__ == "__main__":
+    unittest.main()

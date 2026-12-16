@@ -1,14 +1,17 @@
 #include "CultCombatAudio.h"
 #include "Engine/World.h"
 #include "AudioDevice.h"
+#include "Components/AudioComponent.h"
 #include "Sound/SoundWaveProcedural.h"
 #include "Kismet/GameplayStatics.h"
 
-// Small original synthesis cues, local to the human player. No downloaded sound packs.
-void PlayCultCombatCue(UWorld* World,ECultCombatCue Kind,float Volume)
+namespace CultAudio
 {
- if(!World||!World->GetAudioDevice().IsValid()||IsRunningDedicatedServer()) return;
- constexpr int Rate=22050;
+constexpr int Rate=22050;
+
+// Only PCM is shared. Each procedural wave consumes its own queue.
+static void Render(ECultCombatCue Kind,TArray<int16>& Samples)
+{
  const bool Whoosh=Kind==ECultCombatCue::Dash||Kind==ECultCombatCue::Evade;
  const bool Barrier=Kind==ECultCombatCue::Barrier;
  const bool Cannon=Kind==ECultCombatCue::GateCannon;
@@ -22,7 +25,7 @@ void PlayCultCombatCue(UWorld* World,ECultCombatCue Kind,float Volume)
  const bool Brood=Kind==ECultCombatCue::BroodSurge;
  const float Duration=Brood?.26f:Wake?.29f:Brine?.32f:Remedy?.23f:Turn?.095f:Renewal?.28f:Nightmare?.32f:Rift?.21f:Cannon?.24f:Whoosh?.13f:Kind==ECultCombatCue::Kill?.16f:.085f;
  const int Count=FMath::RoundToInt(Duration*Rate);
- TArray<int16> Samples; Samples.SetNumUninitialized(Count);
+ Samples.SetNumUninitialized(Count);
  FRandomStream Noise(9247); float Phase=0,Filtered=0;
  for(int I=0;I<Count;++I) {
   const float T=float(I)/Rate,Progress=T/Duration;
@@ -49,8 +52,56 @@ void PlayCultCombatCue(UWorld* World,ECultCombatCue Kind,float Volume)
    Whoosh?Filtered*.8f:Kind==ECultCombatCue::Kill?(Tone*.35f+FMath::Sin(Phase*1.5f)*.22f):Tone*.65f+Filtered*.25f;
   Samples[I]=int16(FMath::Clamp(Value*Envelope,-1.f,1.f)*24000);
  }
+}
+
+struct FSpellVoice
+{
+ TWeakObjectPtr<UAudioComponent> Component;
+ float Gain;
+};
+
+// Game thread only. Keep the nearest casts in each PIE world independently.
+static TArray<FSpellVoice> Spells;
+static bool ReserveSpell(UWorld* World,float Gain)
+{
+ constexpr int Limit=4;
+ Spells.RemoveAll([](const FSpellVoice& Entry){
+  auto* Voice=Entry.Component.Get();
+  return !Voice||!Voice->IsPlaying();
+ });
+ int Active=0,Quietest=INDEX_NONE;
+ for(int I=0;I<Spells.Num();++I) {
+  if(Spells[I].Component.Get()->GetWorld()!=World) continue;
+  ++Active;
+  if(Quietest==INDEX_NONE||Spells[I].Gain<Spells[Quietest].Gain) Quietest=I;
+ }
+ if(Active<Limit) return true;
+ if(Gain<=Spells[Quietest].Gain) return false;
+ Spells[Quietest].Component.Get()->FadeOut(.01f,0.f);
+ Spells.RemoveAt(Quietest);
+ return true;
+}
+}
+
+void PlayCultCombatCue(UWorld* World,ECultCombatCue Kind,float Volume)
+{
+ if(!IsInGameThread()||!World||IsRunningDedicatedServer()||!FMath::IsFinite(Volume)||
+    Volume<=0.f||Kind>=ECultCombatCue::Count||!World->GetAudioDevice().IsValid()) return;
+ const bool Spell=Kind>=ECultCombatCue::Rift;
+ if(Spell&&!CultAudio::ReserveSpell(World,Volume)) return;
+
+ static TArray<int16> Bank[static_cast<int>(ECultCombatCue::Count)];
+ auto& Samples=Bank[static_cast<int>(Kind)];
+ if(Samples.Num()==0) CultAudio::Render(Kind,Samples);
  auto* Sound=NewObject<USoundWaveProcedural>(World);
- Sound->SetSampleRate(Rate); Sound->NumChannels=1; Sound->Duration=Duration; Sound->bLooping=false;
+ Sound->SetSampleRate(CultAudio::Rate);
+ Sound->NumChannels=1;
+ Sound->Duration=float(Samples.Num())/CultAudio::Rate;
+ Sound->bLooping=false;
  Sound->QueueAudio(reinterpret_cast<const uint8*>(Samples.GetData()),Samples.Num()*sizeof(int16));
- UGameplayStatics::PlaySound2D(World,Sound,Volume,1.f,0.f,nullptr,nullptr,true);
+ if(auto* Voice=UGameplayStatics::SpawnSound2D(World,Sound,Volume,1.f,0.f,nullptr,false,true)) {
+  // Queue exhaustion alone can leave a procedural source waiting for more PCM.
+  Voice->StopDelayed(Sound->Duration+.05f);
+  if(Spell) CultAudio::Spells.Add(CultAudio::FSpellVoice{Voice,Volume});
+ }
 }
