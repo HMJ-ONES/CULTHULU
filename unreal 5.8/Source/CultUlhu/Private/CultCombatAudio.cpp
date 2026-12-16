@@ -16,7 +16,9 @@ void PlayCultCombatCue(UWorld* World,ECultCombatCue Kind,float Volume)
  const bool Nightmare=Kind==ECultCombatCue::Nightmare;
  const bool Renewal=Kind==ECultCombatCue::Renewal;
  const bool Turn=Kind==ECultCombatCue::NeedleTurn;
- const float Duration=Turn?.095f:Renewal?.28f:Nightmare?.32f:Rift?.21f:Cannon?.24f:Whoosh?.13f:Kind==ECultCombatCue::Kill?.16f:.085f;
+ const bool Remedy=Kind==ECultCombatCue::Remedy;
+ const bool Brine=Kind==ECultCombatCue::Brine;
+ const float Duration=Brine?.32f:Remedy?.23f:Turn?.095f:Renewal?.28f:Nightmare?.32f:Rift?.21f:Cannon?.24f:Whoosh?.13f:Kind==ECultCombatCue::Kill?.16f:.085f;
  const int Count=FMath::RoundToInt(Duration*Rate);
  TArray<int16> Samples; Samples.SetNumUninitialized(Count);
  FRandomStream Noise(9247); float Phase=0,Filtered=0;
@@ -24,11 +26,15 @@ void PlayCultCombatCue(UWorld* World,ECultCombatCue Kind,float Volume)
   const float T=float(I)/Rate,Progress=T/Duration;
   const float Envelope=FMath::Min(1.f,T/.003f)*FMath::Pow(1.f-Progress,2.f);
   Filtered=FMath::Lerp(Filtered,Noise.FRandRange(-1.f,1.f),Whoosh?.35f:.12f);
-  const float Pitch=Turn?FMath::Lerp(1480.f,620.f,Progress):
+  const float Pitch=Brine?FMath::Lerp(165.f,294.f,FMath::Sqrt(Progress)):
+   Remedy?330.f+180.f*FMath::Sin(.5f*PI*Progress):
+   Turn?FMath::Lerp(1480.f,620.f,Progress):
    Renewal?FMath::Lerp(230.f,460.f,Progress):Nightmare?88.f+48.f*FMath::Sin(Progress*PI):Rift?FMath::Lerp(510.f,86.f,FMath::Sqrt(Progress)):Barrier?320.f:Cannon?FMath::Lerp(135.f,47.f,FMath::Sqrt(Progress)):Whoosh?FMath::Lerp(700.f,230.f,Progress):Kind==ECultCombatCue::Kill?660.f:Kind==ECultCombatCue::Hurt?85.f:FMath::Lerp(180.f,65.f,Progress);
   Phase+=2*PI*Pitch/Rate;
   const float Tone=FMath::Sin(Phase);
-  const float Value=Turn?Tone*.38f+FMath::Sin(Phase*2.28f)*.24f+Filtered*.26f:
+  const float Value=Brine?Tone*.36f+FMath::Sin(Phase*1.33f)*.26f+Filtered*.27f:
+   Remedy?Tone*.32f+FMath::Sin(Phase*2.01f)*.22f+Filtered*.38f:
+   Turn?Tone*.38f+FMath::Sin(Phase*2.28f)*.24f+Filtered*.26f:
    Renewal?Tone*.44f+FMath::Sin(Phase*1.5f)*.29f+Filtered*.13f:
    Nightmare?Tone*.49f+FMath::Sin(Phase*1.057f)*.31f+Filtered*.18f:
    Rift?Tone*.43f+FMath::Sin(Phase*1.49f)*.33f+Filtered*.16f:

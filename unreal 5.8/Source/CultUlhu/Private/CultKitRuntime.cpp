@@ -501,7 +501,15 @@ bool FCultKitRuntime::CastHeal(const cultulhu::SpellDef& Spell,int Slot) {
   const FVector Back=Owner->GetActorLocation()-Patient->GetActorLocation();
   Owner->EmitAbilityBurst(uint8(CultAbilityFX::ELook::Mend),uint8(CultAbilityFX::EEvent::Renewal),
    Patient->GetActorLocation(),Back,float(Back.Size()));
- } else Owner->EmitAbilityBurst(uint8(CultAbilityFX::ELook::Mend),uint8(CultAbilityFX::EEvent::Recovery),
-  Patient->GetActorLocation(),FVector::UpVector,FMath::Clamp(Patient->GetSimpleCollisionRadius()*.85f,125.f,720.f));
+ } else {
+  using Event=CultAbilityFX::EEvent;
+  Event Stage=Event::Recovery;
+  if(Match&&Match->Mode()==ECultPlayMode::Domination&&Slot==1) {
+   if(Def.id=="yig"&&Spell.id=="coil") Stage=Event::Remedy;
+   else if(Def.id=="mother_hydra"&&Spell.id=="brine_blessing") Stage=Event::Brine;
+  }
+  Owner->EmitAbilityBurst(uint8(CultAbilityFX::ELook::Mend),uint8(Stage),
+   Patient->GetActorLocation(),FVector::UpVector,FMath::Clamp(Patient->GetSimpleCollisionRadius()*.85f,125.f,720.f));
+ }
  return true;
 }

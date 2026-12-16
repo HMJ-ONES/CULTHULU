@@ -17,10 +17,10 @@ All three use the existing burst limit and audio path. A release sound describes
 | Mi-Go | Changed. Keep the single bank, 0.20 s tell and 75% damage scale. Sweep the unused part of the server tick after wall contact. A 0.18 s fork and brief chirp mark the actual outgoing direction. |
 | Dagon | Changed. The blocking rim and four draining shell ribs appear on both faces. The fallback stone fills the box. Keep crest, whip and physical placement. |
 | Nyarlathotep | Changed. Borrowed Face waits for its approved mesh until the 50 ms cutoff. Hide expired likenesses locally and prevent clock corrections from replaying the feint. |
-| Yig | Keep the multipart strike and split fang budget. Check both launch lanes near cover. |
+| Yig | Changed. Coiling Remedy winds jade strands up the confirmed patient. Keep the multipart strike and split fang budget. Check both launch lanes near cover. |
 | Nodens | Keep the procession and Hunter’s Wake. New mount footwork needs synchronized rider and mount clips. |
 | Nug & Yeb | Changed. Pool rims indicate team and ownership, the inner arc drains over 3 s and the jet uses its server expiry. Keep the six-charge acid loop and existing paired assets. Independent body accents need new paired clips. |
-| Mother Hydra | Keep Brine Blessing’s unused healing return. The local Fishman binding is excluded from publication. Verify on the approved desktop install. |
+| Mother Hydra | Changed. Brine Blessing sends an outward wave at the patient and a silent return at Hydra only on actual shared healing. The local Fishman binding is excluded from publication. Verify on the approved desktop install. |
 | Rhan-Tegoth | Changed. Fossil Veil erodes from five marks to three to one while keeping its distance choice. Static binding needs a rig and clips for articulated weight shifts. |
 | Sghllor | Changed. Confirmed prism mist contracts over the final Fracture windup. Server expiry runs independently of visual meshes. Static binding needs a rig and clips for independent folds. |
 | Ghatanothoa | Changed. Petrifying Gaze shows an eye and a look-away cue for exposed opponents in its path. Preserve the facing counter. Static binding needs a rig and clips for head tracking. |
@@ -36,6 +36,7 @@ Run the canonical validator before building CultUlhuEditor Win64 Development in 
 - Cross Yog’s center, thick ring and rim with equal targets. Expect one release and highest damage at the thick ring. Move behind cover and verify no false hit. Check friendly cyan and hostile orange warnings.
 - Enter Cthulhu’s eye alone, beside an ally, across a wall and just beyond 18 m. Only the close unobstructed pair gets reduced fear. Check the hard-control recovery window against a second caster.
 - Use Shoggoths F on a wounded ally on stairs, on self, through cover and at full health. Expect one cooldown and one recovery sound only on success. The strands should fade by 0.36 s and the knot by 0.61 s.
+- Heal with Yig and Hydra. Expect coils on Yig’s patient and a rising tide on Hydra’s. Wound Hydra and top off a partly injured ally to see the smaller return. Repeat with a full-health caster, a deeply injured ally and a full-health target. Confirm no false inward wave or duplicate sound.
 - Cast Borrowed Face as host and guest. Delay model availability until midway through the warning, then repeat with less than 50 ms remaining. Only the first should produce a likeness. Verify that cancellation and expiry hide the ghost even with delayed actor destruction, leaving only the real marked eruption.
 - Land Bokrug’s stone on an open floor, slope, wall and enemy. Only clean floor landings should show the 0.55 s countdown. Check the 3.2 m rim, cover, evade and height rejection. The release splash alone does not confirm a hit.
 - Compare twin pools as owner, teammate and opponent. Expect lime inward marks, cyan rims and coral rims respectively. The outer radius stays fixed as the inner arc drains. Collect six own pools and fire twice across separate charge cycles. Check for stale endpoints, vent alignment in both views and recovery after cancellation.

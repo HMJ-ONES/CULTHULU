@@ -13,7 +13,7 @@ float ShareUnused(ACultUlhuPlayerPawn* Source,ACultUlhuPlayerPawn* Ally,float Bu
  if(Amount<=0)return 0;
  Source->HealMatch(Amount);
  const float Gained=FMath::Clamp(Source->GetHealth()-Before,0.f,Amount);
- if(Gained>0) Source->EmitAbilityBurst(uint8(CultAbilityFX::ELook::Mend),uint8(CultAbilityFX::EEvent::Recovery),Source->GetActorLocation(),FVector::UpVector,125.f);
+ if(Gained>0) Source->EmitAbilityBurst(uint8(CultAbilityFX::ELook::Mend),uint8(CultAbilityFX::EEvent::Undertow),Source->GetActorLocation(),FVector::UpVector,125.f);
  return Gained;
 }
 }

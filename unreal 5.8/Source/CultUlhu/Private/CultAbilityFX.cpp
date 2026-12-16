@@ -1,5 +1,7 @@
 #include "CultAbilityFX.h"
 #include "CultShoggPolicy.h"
+#include "CultYigPolicy.h"
+#include "CultHydraPolicy.h"
 #include "CultYogPolicy.h"
 #include "CultCombatAudio.h"
 
@@ -292,6 +294,9 @@ ACultAbilityFX* ACultAbilityFX::Spawn(UWorld* World,CultAbilityFX::ELook Style,C
    FX->TurnDirection=Direction.GetSafeNormal();
    Cue=ECultCombatCue::NeedleTurn;
    break;
+  case EEvent::Brine: FX->Life=.61f; Cue=ECultCombatCue::Brine; break;
+  case EEvent::Undertow: FX->Life=.38f; HasCue=false; break;
+  case EEvent::Remedy: FX->Life=.61f; Cue=ECultCombatCue::Remedy; break;
   case EEvent::Renewal:
    FX->Life=CultShogg::RenewalDuration;
    FX->Scale=165.f;
@@ -361,6 +366,36 @@ void ACultAbilityFX::Draw() {
     Alpha(Colors.Tip,Opacity),Alpha(Colors.Body,Opacity));
    Burst.Mesh.Ribbon(Joint,Tip,2.f,.55f,
     Alpha(Colors.Body,Opacity),Alpha(Colors.Tip,Opacity*.65f));
+  }
+ } else if(Event==EEvent::Brine||Event==EEvent::Undertow) {
+  // One audible tide at the patient. Only actual returned HP draws a
+  // smaller, silent inward current at the caster.
+  const bool Returning=Event==EEvent::Undertow;
+  const float Wave=Scale*CultHydra::TideRadius(Phase,Returning);
+  const FLinearColor Foam(.52f,1.f,.94f,Opacity);
+  const FLinearColor Deep(.04f,.55f,.82f,Opacity*.6f);
+  for(int I=0;I<3;++I) {
+   const float A=2*PI*I/3+(Returning?-Ease:Ease);
+   const FVector Lift=FVector::UpVector*Scale*(.32f*Ease-.28f);
+   Burst.Mesh.Arc(Lift,Axis,Right,Wave,A,A+1.65f,Scale*.036f,Deep,Foam,10);
+   const FVector Fin=(Axis*FMath::Cos(A)+Right*FMath::Sin(A))*Wave;
+   Burst.Mesh.Ribbon(Lift+Fin,Lift+Fin*.85+FVector::UpVector*Scale*.28f,
+    Scale*.048f,Scale*.006f,Foam,Alpha(Colors.Tip,Opacity*.25f));
+  }
+ } else if(Event==EEvent::Remedy) {
+  // Opposed, rising coils leave the center of the target clear.
+  const FLinearColor Jade(.17f,.96f,.45f,Opacity);
+  for(int Sign:{-1,1}) {
+   FVector Previous=FVector::ZeroVector;
+   for(int I=0;I<=20;++I) {
+    const float U=I/20.f;
+    const auto Pose=CultYig::Remedy(Phase,U);
+    const FVector Radial=Axis*FMath::Cos(Pose.Angle)+Right*FMath::Sin(Pose.Angle);
+    const FVector Next=(Radial*(Sign*Pose.Radius)+FVector::UpVector*Pose.Height)*Scale;
+    if(I>0) Burst.Mesh.Ribbon(Previous,Next,Scale*(.012f+.026f*U),Scale*.016f,
+     Jade,Alpha(Colors.Tip,Opacity*(.25f+.75f*U)));
+    Previous=Next;
+   }
   }
  } else if(Event==EEvent::Renewal) {
   // A knot at the patient from frame zero. Paired strands cinch inward

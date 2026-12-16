@@ -3,6 +3,13 @@
 #include <iostream>
 #include <limits>
 int main(){using namespace CultHydra;int n=0;auto check=[&](bool b){assert(b);++n;};
+ float prior=0;
+ for(int i=0;i<=1000;++i) {
+  const float wave=TideRadius(i/1000.f,false),back=TideRadius(i/1000.f,true);
+  check(wave>=prior&&wave<=1&&back>=.25f);
+  check(std::abs(wave+back-1.25f)<1e-6);
+  prior=wave;
+ }
  check(Request(true,40,10,100,100)==10);check(Request(true,40,39,100,100)==1);check(Request(true,40,40,100,100)==0);check(Request(true,40,0,100,100)==0);check(Request(false,40,10,100,100)==0);
  check(Request(true,40,10,3,100)==3);check(Request(true,40,10,100,2)==2);check(Request(true,40,10,0,100)==0);check(Request(true,40,10,100,0)==0);
  for(int b=1;b<=100;++b)for(int a=0;a<=b+1;++a)for(int m:{0,1,20,100}){float r=Request(true,float(b),float(a),float(m),4.5f);check(r>=0&&r<=b*.25f+.0001f);check(r<=m&&r<=4.5f);check(r<=std::max(0,b-a));if(a==0||m==0||a>=b)check(r==0);}
