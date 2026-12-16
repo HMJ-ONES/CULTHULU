@@ -259,11 +259,36 @@ ACultAbilityFX::ACultAbilityFX() {
  Filaments->SetCastShadow(false);
 }
 
+namespace CultAbilityFX {
+// Evaluate before allocating a burst or playing its onset on a late packet.
+static float BurstLife(EEvent Stage,bool Attached,float Windup,ECultCombatCue& Cue) {
+ Cue=ECultCombatCue::Count;
+ switch(Stage) {
+  case EEvent::NeedleTurn: Cue=ECultCombatCue::NeedleTurn; return .18f;
+  case EEvent::BroodSurge: Cue=ECultCombatCue::BroodSurge; return .48f;
+  case EEvent::Wake: Cue=ECultCombatCue::Wake; return .44f;
+  case EEvent::Brine: Cue=ECultCombatCue::Brine; return .61f;
+  case EEvent::Undertow: return .38f;
+  case EEvent::Remedy: Cue=ECultCombatCue::Remedy; return .61f;
+  case EEvent::Renewal: Cue=ECultCombatCue::Renewal; return CultShogg::RenewalDuration;
+  case EEvent::Fold: Cue=ECultCombatCue::Rift; return .43f;
+  case EEvent::Nightmare: Cue=ECultCombatCue::Nightmare; return .56f;
+  default: return Windup+(Attached?.38f:Stage==EEvent::Arrival?.88f:Stage==EEvent::Recovery?.76f:.68f);
+ }
+}
+}
+
 ACultAbilityFX* ACultAbilityFX::Spawn(UWorld* World,CultAbilityFX::ELook Style,CultAbilityFX::EEvent Stage,
  FVector Point,FVector Direction,float Size,ACultUlhuPlayerPawn* Anchor,float Charge,float InitialAge,bool TrailCaster) {
  using namespace CultAbilityFX;
  if(!World||World->GetNetMode()==NM_DedicatedServer||Style==ELook::None||Style>=ELook::Count||Stage>=EEvent::Count||
-    Point.ContainsNaN()||Direction.ContainsNaN()||!FMath::IsFinite(Size)) return nullptr;
+    Point.ContainsNaN()||Direction.ContainsNaN()||!FMath::IsFinite(Size)||!FMath::IsFinite(Charge)||
+    !FMath::IsFinite(InitialAge)) return nullptr;
+ ECultCombatCue Cue;
+ const float ChargeTime=FMath::Clamp(Charge,0.f,2.f);
+ const float Lifetime=BurstLife(Stage,Anchor!=nullptr,ChargeTime,Cue);
+ const float Elapsed=FMath::Max(0.f,InitialAge);
+ if(Elapsed>=Lifetime) return nullptr;
  if(auto* PC=World->GetFirstPlayerController()) {
   FVector Eye; FRotator View;
   PC->GetPlayerViewPoint(Eye,View);
@@ -285,33 +310,15 @@ ACultAbilityFX* ACultAbilityFX::Spawn(UWorld* World,CultAbilityFX::ELook Style,C
  FX->Follow=Anchor;
  FX->bFollowsCaster=Anchor!=nullptr;
  FX->bTrailCaster=TrailCaster;
- FX->Windup=FMath::Clamp(Charge,0.f,2.f);
- FX->Age=FMath::Clamp(InitialAge,0.f,1.f);
- FX->Life=FX->Windup+(Anchor?.38f:Stage==EEvent::Arrival?.88f:Stage==EEvent::Recovery?.76f:.68f);
- ECultCombatCue Cue{};
- bool HasCue=true;
- switch(Stage) {
-  case EEvent::NeedleTurn:
-   FX->Life=.18f;
-   FX->TurnDirection=Direction.GetSafeNormal();
-   Cue=ECultCombatCue::NeedleTurn;
-   break;
-  case EEvent::BroodSurge: FX->Life=.48f; Cue=ECultCombatCue::BroodSurge; break;
-  case EEvent::Wake: FX->Life=.44f; Cue=ECultCombatCue::Wake; break;
-  case EEvent::Brine: FX->Life=.61f; Cue=ECultCombatCue::Brine; break;
-  case EEvent::Undertow: FX->Life=.38f; HasCue=false; break;
-  case EEvent::Remedy: FX->Life=.61f; Cue=ECultCombatCue::Remedy; break;
-  case EEvent::Renewal:
-   FX->Life=CultShogg::RenewalDuration;
-   FX->Scale=165.f;
-   if(Size>0&&Size<=6000.f) FX->StitchSource=Direction.GetSafeNormal()*Size;
-   Cue=ECultCombatCue::Renewal;
-   break;
-  case EEvent::Fold: FX->Life=.43f; Cue=ECultCombatCue::Rift; break;
-  case EEvent::Nightmare: FX->Life=.56f; Cue=ECultCombatCue::Nightmare; break;
-  default: HasCue=false; break;
+ FX->Windup=ChargeTime;
+ FX->Age=Elapsed;
+ FX->Life=Lifetime;
+ if(Stage==EEvent::NeedleTurn) FX->TurnDirection=Direction.GetSafeNormal();
+ if(Stage==EEvent::Renewal) {
+  FX->Scale=165.f;
+  if(Size>0&&Size<=6000.f) FX->StitchSource=Direction.GetSafeNormal()*Size;
  }
- if(HasCue) {
+ if(Cue!=ECultCombatCue::Count) {
   if(auto* PC=World->GetFirstPlayerController()) {
    FVector Eye; FRotator View;
    PC->GetPlayerViewPoint(Eye,View);

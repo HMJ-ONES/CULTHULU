@@ -30,6 +30,7 @@ template<class T> struct TArray : std::vector<T> {
 };
 namespace FMath {
  int RoundToInt(float x){return std::lround(x);}
+ float Max(float a,float b){return std::max(a,b);}
  float Min(float a,float b){return std::min(a,b);}
  float Clamp(float a,float b,float c){return std::clamp(a,b,c);}
  float Lerp(float a,float b,float t){return a+(b-a)*t;}
@@ -97,6 +98,19 @@ namespace UGameplayStatics {
 CHECKS = r"""
 int main(){
  using Cue=ECultCombatCue;
+ using Event=CultAbilityFX::EEvent;
+ const int lifeMs[]={680,680,880,760,430,560,610,180,610,610,380,440,480};
+ static_assert(sizeof(lifeMs)/sizeof(int)==int(Event::Count));
+ for(int i=0;i<int(Event::Count);++i){
+  Cue sound=Cue::Hit;
+  float life=BurstLife(Event(i),false,0,sound);
+  assert(std::abs(life-lifeMs[i]*.001f)<.00001f);
+  assert((sound==Cue::Count)==(i<4||Event(i)==Event::Undertow));
+  assert(visible(Event(i),-.01f)==life);
+  assert(visible(Event(i),life/2)==life/2);
+  assert(!visible(Event(i),life)&&!visible(Event(i),life+1.f));
+ }
+ assert(std::abs(visible(Event::Release,.2f,"pawn",.5f)-.68f)<.00001f);
  UWorld a,b;
  PlayCultCombatCue(&a,Cue::Count);
  PlayCultCombatCue(&a,Cue::Hit,NAN);
@@ -132,9 +146,18 @@ class CombatAudio(unittest.TestCase):
         body = "\n".join(line for ext in ("h", "cpp")
                          for line in (PRIVATE / ("CultCombatAudio." + ext)).read_text().splitlines()
                          if not line.startswith("#"))
+        fx = (PRIVATE / "CultAbilityFX.cpp").read_text()
+        events = (PRIVATE.parent / "Public/CultAbilityFX.h").read_text()
+        enum = next(line for line in events.splitlines() if line.startswith("enum class EEvent"))
+        timing = fx[fx.index("static float BurstLife"):fx.index("ACultAbilityFX* ACultAbilityFX::Spawn")]
+        guard = fx[fx.index(" ECultCombatCue Cue;", fx.index("static float BurstLife")):]
+        guard = guard[:guard.index("return nullptr;")]
+        body += ('\n#include "CultShoggPolicy.h"\nnamespace CultAbilityFX {\n' + enum + timing
+                 + "float visible(CultAbilityFX::EEvent Stage,float InitialAge,const char* Anchor=nullptr,float Charge=0){"
+                 + "using namespace CultAbilityFX;" + guard + "return 0;return Lifetime-Elapsed;}")
         with tempfile.TemporaryDirectory() as folder:
             binary = Path(folder) / "audio"
-            subprocess.run([os.environ.get("CXX", "c++"), "-std=c++17", "-x", "c++",
+            subprocess.run([os.environ.get("CXX", "c++"), "-I", PRIVATE, "-std=c++17", "-x", "c++",
                             "-", "-o", binary], input=STUBS + body + CHECKS, text=True, check=True)
             subprocess.run([binary], check=True)
 

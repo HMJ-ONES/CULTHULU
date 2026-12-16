@@ -50,13 +50,18 @@ void ACultUlhuPlayerPawn::MulticastAttackMotion_Implementation(uint8 Move,uint8 
 }
 
 void ACultUlhuPlayerPawn::EmitAbilityBurst(uint8 Look,uint8 Event,FVector Location,FVector Heading,float Size) {
- if(HasAuthority()&&Look!=0) MulticastAbilityBurst(Look,Event,Location,Heading.GetSafeNormal(),Size);
+ if(!HasAuthority()||Look==0) return;
+ const auto* State=GetWorld()->GetGameState();
+ const float Start=State?float(State->GetServerWorldTimeSeconds()):GetWorld()->GetTimeSeconds();
+ MulticastAbilityBurst(Look,Event,Location,Heading.GetSafeNormal(),Size,Start);
 }
 
 void ACultUlhuPlayerPawn::MulticastAbilityBurst_Implementation(uint8 Look,uint8 Event,FVector_NetQuantize Location,
-                                                             FVector_NetQuantizeNormal Heading,float Size) {
+                                                             FVector_NetQuantizeNormal Heading,float Size,float ServerStart) {
  using namespace CultAbilityFX;
- ACultAbilityFX::Spawn(GetWorld(),ELook(Look),EEvent(Event),Location,Heading,Size);
+ const auto* State=GetWorld()->GetGameState();
+ const float Age=State&&!HasAuthority()?float(State->GetServerWorldTimeSeconds()-ServerStart):0.f;
+ ACultAbilityFX::Spawn(GetWorld(),ELook(Look),EEvent(Event),Location,Heading,Size,nullptr,0.f,Age);
 }
 
 CultAttackMotion::FFrame ACultUlhuPlayerPawn::AttackFrame() const {
