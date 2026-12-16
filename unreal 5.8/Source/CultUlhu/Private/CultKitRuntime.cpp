@@ -506,6 +506,9 @@ bool FCultKitRuntime::CastHeal(const cultulhu::SpellDef& Spell,int Slot) {
  cultulhu::GameEvent E(cultulhu::EventType::HealPerformed); E.sourceId=Caster->id(); E.amount=Actual+Shared; ACultWorldDirector::Find(Owner->GetWorld())->Bus(Owner->GetFaction()).publish(E);
  LastEffectLocation=Patient->GetActorLocation(); EmitCast(Spell,Slot);
  const auto* Match=ACultMatchDirector::Find(Owner->GetWorld());
+ // Show only this patient's actual gain. Hydra's share belongs to the caster.
+ if(Match&&Match->Mode()==ECultPlayMode::Domination&&Hero&&Hero!=Owner&&!Hero->IsBot()&&Hero->GetController())
+  Hero->ClientAllyHeal(Actual,Owner->GetWorld()->GetTimeSeconds());
  const bool Renewal=Slot==1&&Spell.id=="formless_rush"&&Match&&Match->Mode()==ECultPlayMode::Domination;
  Owner->PlayAttackMotion(CultAttackMotion::AbilitySlot(Slot),0,Renewal?CultShogg::RenewalDuration:.61f);
  Owner->Notify(Shared>0?FString::Printf(TEXT("%s: ally +%.0f / shared +%.0f HP"),UTF8_TO_TCHAR(Spell.name.c_str()),Actual,Shared):FString::Printf(TEXT("%s: +%.0f HP"),UTF8_TO_TCHAR(Spell.name.c_str()),Actual));

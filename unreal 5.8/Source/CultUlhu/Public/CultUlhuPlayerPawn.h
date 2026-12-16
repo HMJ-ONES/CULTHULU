@@ -13,6 +13,7 @@
 #include "CoreMinimal.h"
 #include "CultControlProjection.h"
 #include "CultAttackMotion.h"
+#include "CultAllyHeal.h"
 namespace cultulhu { struct SpellDef; }
 #include "GameFramework/Character.h"
 
@@ -161,6 +162,7 @@ public:
  void StartMelee(float Damage,float Range=0,float Windup=CultAttackMotion::MeleeWindup,float Duration=CultAttackMotion::MeleeActive);
  void RecordCombatHit(AActor* Target,FVector Point,float Damage,bool Killed);
  void ConfirmEvade();
+ const FCultAllyHeal& AllyHeal() const { return AllyHeal_; }
  void RecordBarrierContact(bool Defending,bool Broken);
  float BarrierCueTime() const { return BarrierCueTime_; }
  bool BarrierBroken() const { return bBarrierBroken_; }
@@ -285,6 +287,8 @@ private:
  UFUNCTION(Client,Unreliable) void ClientCombatHurt(FVector_NetQuantize Origin,bool Directional);
  UFUNCTION(Client,Unreliable) void ClientCombatEvade();
  UFUNCTION(Client,Unreliable) void ClientControlContact(int32 Slot,FVector_NetQuantize Point);
+ UFUNCTION(Client,Unreliable) void ClientAllyHeal(float Gained,float ServerAt);
+ FCultAllyHeal AllyHeal_;
  UFUNCTION(Client,Unreliable) void ClientBarrierContact(bool Defending,bool Broken);
  float BarrierCueTime_=0,NextBarrierCue_=0;
  bool bBarrierBroken_=false,bDefendingBarrier_=false;

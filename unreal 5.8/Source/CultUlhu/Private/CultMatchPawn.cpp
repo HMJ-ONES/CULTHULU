@@ -42,6 +42,7 @@ void ACultUlhuPlayerPawn::ServerCancelPendingInput_Implementation() {
 }
 
 void ACultUlhuPlayerPawn::SetMatchDead() {
+ AllyHeal_={};
  ResetCombatInput();
  AttackPlayback_={};
  HeldAttack_={};

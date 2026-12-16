@@ -51,6 +51,14 @@ void DrawCultCombat(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C) {
  const float Card=148*S,Gap=8*S,Start=W-42*S-3*Card-2*Gap;
  const float CardPad=FMath::Max(6.f,8*S),RowGap=FMath::Max(3.f,6*S);
  const auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+ const auto& Heal=P->AllyHeal();
+ const float HealAlpha=Heal.Opacity(P->GetWorld()->GetTimeSeconds());
+ if(HealAlpha>0&&!P->MatchDead()&&Match&&Match->Mode()==ECultPlayMode::Domination) {
+  const FString Receipt=Heal.Amount<1.f?TEXT("ALLY <1 HP"):FString::Printf(TEXT("ALLY +%.0f"),Heal.Amount);
+  const float Width=Measure->Measure(Receipt,CultUI::Font(13*S,true)).X;
+  const auto Tint=FLinearColor(.30f,1.f,.71f,HealAlpha);
+  FontText(Receipt,Tint,X+302*S-Width,Y+41*S,13,true);
+ }
  const auto AbilityFont=CultUI::Font(14.f*.84f*S);
  auto FitName=[&](const FString& Name) {
   TArray<FString> Words; Name.ParseIntoArrayWS(Words); FString Line,Result; int Lines=1;

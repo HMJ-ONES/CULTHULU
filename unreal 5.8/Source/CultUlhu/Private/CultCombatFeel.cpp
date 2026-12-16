@@ -90,6 +90,15 @@ void ACultUlhuPlayerPawn::ClientCombatHurt_Implementation(FVector_NetQuantize Or
  AddCameraKick(.2f);
 }
 
+void ACultUlhuPlayerPawn::ClientAllyHeal_Implementation(float Gained,float ServerAt)
+{
+ if(MatchDead()||!IsLocallyControlled()) return;
+ const double Now=GetWorld()->GetTimeSeconds();
+ const auto* State=GetWorld()->GetGameState();
+ if(!HasAuthority()&&!State) return;
+ AllyHeal_.Receive(Gained,ServerAt,HasAuthority()?Now:State->GetServerWorldTimeSeconds(),Now);
+}
+
 void ACultUlhuPlayerPawn::RecordBarrierContact(bool Defending,bool Broken)
 {
  if(!HasAuthority()||IsBot()||!GetController()) return;

@@ -7,6 +7,7 @@ import unittest
 
 PRIVATE = Path(__file__).resolve().parents[1] / "Source/CultUlhu/Private"
 STUB = r"""
+#include "CultAllyHeal.h"
 #include <cassert>
 #include <cmath>
 struct FVector {
@@ -44,6 +45,28 @@ namespace ACultSkillAttack {
 """
 CHECKS = r"""
 int main(){
+ FCultAllyHeal receipt;
+ assert(receipt.Opacity(0)==0);
+ receipt.Receive(4,10,10.125,3);
+ assert(receipt.Amount==4&&receipt.Opacity(3)==1);
+ assert(receipt.Opacity(3.875)==0);
+ assert(std::abs(receipt.Opacity(3.725)-.5)<.0001);
+ // Evaluate a new sequence in order. Two simultaneous heals are legitimate.
+ receipt={};
+ receipt.Receive(7.25f,10,10,3);
+ receipt.Receive(3,10,10,3);
+ receipt.Receive(.5f,10.25,10.25,3.25);
+ assert(receipt.Amount==10.75f&&receipt.Until==4.25);
+ receipt.Receive(17,10.125,10.5,3.5);
+ receipt.Receive(0,10.5,10.5,3.5);
+ receipt.Receive(-2,10.5,10.5,3.5);
+ receipt.Receive(NAN,10.5,10.5,3.5);
+ receipt.Receive(20,10.5,11.5,4.5);
+ assert(receipt.Amount==10.75f&&receipt.Until==4.25);
+ receipt.Receive(9,10.6,10.625,3.625);
+ assert(receipt.Amount==9&&std::abs(receipt.Until-4.6)<.001);
+ receipt={};
+ assert(receipt.Amount==0&&receipt.Opacity(4)==0);
  ACultUlhuPlayerPawn healer;
  AActor ally,second,enemy,ground;
  enemy.ally=false;
@@ -80,7 +103,7 @@ class HealTarget(unittest.TestCase):
                       source.index("bool FCultKitRuntime::CastHeal")]
         with tempfile.TemporaryDirectory() as folder:
             binary = Path(folder) / "heal"
-            subprocess.run([os.environ.get("CXX", "c++"), "-std=c++17", "-x", "c++",
+            subprocess.run([os.environ.get("CXX", "c++"), "-std=c++17", "-I", PRIVATE.parent / "Public", "-x", "c++",
                             "-", "-o", binary], input=STUB + body + CHECKS, text=True, check=True)
             subprocess.run([binary], check=True)
 

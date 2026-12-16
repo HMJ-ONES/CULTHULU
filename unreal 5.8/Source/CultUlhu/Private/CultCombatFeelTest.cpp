@@ -40,6 +40,13 @@ struct FCultCombatFeelTestAccess {
    P->ImpactTexts_.Num()==2&&P->ImpactTexts_[0].Amount==5.f&&P->ImpactTexts_[0].Killed&&P->HitConfirmTime_==.28f);
   P->ClientCombatHurt_Implementation(Point,true);
   P->ClientCombatEvade_Implementation();
+  const float HealAt=P->GetWorld()->GetTimeSeconds();
+  P->ClientAllyHeal_Implementation(3.5f,HealAt);
+  P->ClientAllyHeal_Implementation(2.f,HealAt);
+  P->ClientAllyHeal_Implementation(0.f,HealAt);
+  T->TestEqual(TEXT("Only positive allied gains combine on the owner"),P->AllyHeal().Amount,5.5f);
+  T->TestTrue(TEXT("Ally feedback expires without another cast"),P->AllyHeal().Opacity(HealAt+1.1)==0);
+  P->AllyHeal_={};
   T->TestTrue(TEXT("Owner feedback changes no health"),P->GetHealth()==Hp);
   P->TickCombatFeedback(3.f);
   T->TestTrue(TEXT("Cosmetic expiry needs no action tick"),P->ImpactTexts_.IsEmpty()&&
