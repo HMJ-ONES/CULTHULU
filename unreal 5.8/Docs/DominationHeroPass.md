@@ -21,7 +21,7 @@ All three use the existing burst limit and audio path. A release sound describes
 | Nodens | Keep the procession and Hunter’s Wake. New mount footwork needs synchronized rider and mount clips. |
 | Nug & Yeb | Keep the acid loop and existing paired assets. Independent body accents need new paired clips. |
 | Mother Hydra | Keep Brine Blessing’s unused healing return. The local Fishman binding is excluded from publication. Verify on the approved desktop install. |
-| Rhan-Tegoth | Keep Fossil Veil’s distance choice. Static binding needs a rig and clips for articulated weight shifts. |
+| Rhan-Tegoth | Changed. Fossil Veil erodes from five marks to three to one while keeping its distance choice. Static binding needs a rig and clips for articulated weight shifts. |
 | Sghllor | Keep confirmed prism mist. Static binding needs a rig and clips for independent folds. |
 | Ghatanothoa | Keep gaze facing as the counter. Static binding needs a rig and clips for head tracking. |
 | Hastur | Keep the Curtain lane payoff. Static binding needs a rig and clips for cloth movement. |
@@ -36,6 +36,7 @@ Run the canonical validator before building CultUlhuEditor Win64 Development in 
 - Cross Yog’s center, thick ring and rim with equal targets. Expect one release and highest damage at the thick ring. Move behind cover and verify no false hit. Check friendly cyan and hostile orange warnings.
 - Enter Cthulhu’s eye alone, beside an ally, across a wall and just beyond 18 m. Only the close unobstructed pair gets reduced fear. Check the hard-control recovery window against a second caster.
 - Use Shoggoths F on a wounded ally on stairs, on self, through cover and at full health. Expect one cooldown and one recovery sound only on success. The strands should fade by 0.36 s and the knot by 0.61 s.
+- Cast Rhan’s Fossil Veil close on level ground and again beyond 5 m. Watch both rows of bars for 12 s or chevrons for 7.5 s. Three marks per row signal 2 s remaining, one signals 1 s. The outer outline should remain until expiry. Break it early and verify no warning reappears.
 - Place Dagon’s shell on level ground and at elevation. Inspect from both faces as host and guest. At half integrity expect two luminous lower ribs per side, with the full blocking rim visible until break or expiry. Check that the rim and collision disappear together at break.
 - Bank Mi-Go Q shallowly at 30 and 120 server Hz. Expect one fork at the wall and the same second-leg reach. Put a barrier immediately around the corner and verify it stops the cast. A head-on wall impact must produce no fork. The original Mi-Go roster note describes the earlier discarded travel and generic contact cue.
 - Repeat under latency and simultaneous casts on point. Record input to server acceptance separately from acceptance to visible and audible feedback. Compare frame times, occlusion and sound overlap before drawing performance conclusions.

@@ -29,6 +29,8 @@ private:
  UPROPERTY() TObjectPtr<class UStaticMeshComponent> ShellArt;
  UPROPERTY(Replicated) int Faction=INDEX_NONE;
  UPROPERTY(ReplicatedUsing=UpdateAppearance) uint8 FossilVariant=0;
+ UPROPERTY(ReplicatedUsing=UpdateAppearance) uint8 ErosionStage=0;
+ void AdvanceErosion(uint8 Stage);
  UPROPERTY(ReplicatedUsing=UpdateAppearance) float Remaining=1.f;
  UPROPERTY(Replicated) float Capacity=1.f;
  UPROPERTY(ReplicatedUsing=UpdateAppearance) bool SolidShell=false;

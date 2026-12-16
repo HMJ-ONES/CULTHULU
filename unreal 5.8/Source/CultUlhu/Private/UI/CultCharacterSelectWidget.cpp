@@ -146,6 +146,8 @@ void UCultCharacterSelectWidget::RefreshSelection()
     if(Mode_!=ECultPlayMode::FreeRoam&&Kind==TEXT("heal")) Kind=TEXT("heal allied heroes");
     AbilityMeta_[I]->SetText(FText::FromString(Kind.ToUpper()+FString::Printf(TEXT(" / %gs COOLDOWN"),double(Spell.cooldownSec))));
    }
+   if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("rhan_tegoth"))
+    DetailFlavor_->SetText(FText::FromString(E.Flavor+TEXT("\nFossil Veil sheds its outer marks as it fades. Three per row mean two seconds left. One means the final second.")));
    const bool Sling=Mode_==ECultPlayMode::Dotgoo&&E.Id==TEXT("cthulhu_avatar");
    if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("cthulhu_avatar")) DetailFlavor_->SetText(FText::FromString(E.Flavor+TEXT("\nTentacle Slam drives damaged grounded foes away from impact where level footing and clear space permit.")));
    if(Mode_==ECultPlayMode::Domination&&E.Id==TEXT("bokrug")) DetailFlavor_->SetText(FText::FromString(E.Flavor+TEXT("\nSarnath Stone: direct strikes unchanged. Clean floor landings warn, then ripple after 0.55s; walls and body hits do not.")));

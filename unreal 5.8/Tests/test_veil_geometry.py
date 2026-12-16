@@ -70,6 +70,7 @@ int main(){
 #include <initializer_list>
 #include <cmath>
 #include <cstdio>
+#include "CultRhanPolicy.h"
 struct FVector {
  double y,z;
  FVector(double x,double y,double z):y(y),z(z){assert(x==0);}
@@ -79,6 +80,7 @@ int main(){
  const float HalfHeight=Height*.5f;
  int failures=0;
  for(int FossilVariant=0;FossilVariant<3;++FossilVariant)
+ for(int ErosionStage=0;ErosionStage<3;++ErosionStage)
  for(float Strength: {1.f,.5f,.01f}) {
   int strips=0,flat=0;
   auto Strip=[&](FVector a,FVector b,FVector width,float alpha){
@@ -93,7 +95,7 @@ int main(){
    assert(alpha>0 && alpha<=1);
   };
 """ + layout + r"""
-  assert(strips==25);
+  assert(strips==(FossilVariant==0?25:25-8*ErosionStage));
   if(flat) std::fprintf(stderr,"variant %d: %d collapsed strips\n",FossilVariant,flat);
   failures+=flat;
  }
@@ -103,7 +105,7 @@ int main(){
         with tempfile.TemporaryDirectory() as temp:
             binary = Path(temp) / "veil"
             subprocess.run([os.environ.get("CXX", "c++"), "-std=c++17", "-x", "c++",
-                            "-", "-o", binary], input=probe, text=True, check=True)
+                            "-I", MODULE / "Private", "-", "-o", binary], input=probe, text=True, check=True)
             subprocess.run([binary], check=True)
 
 

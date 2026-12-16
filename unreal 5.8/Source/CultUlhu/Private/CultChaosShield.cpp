@@ -1,5 +1,6 @@
 #include "CultChaosShield.h"
 #include "CultCombatCredit.h"
+#include "TimerManager.h"
 #include "CultRhanPolicy.h"
 #include "CultDagonPolicy.h"
 #include "CultAbilityFilaments.h"
@@ -64,7 +65,19 @@ void ACultChaosShield::MakeShell(float InHeight) {
 
 void ACultChaosShield::BeginPlay() {
  Super::BeginPlay();
- if(HasAuthority()) SetLifeSpan(CultRhan::Seconds(Lifetime,FossilVariant));
+ if(HasAuthority()) {
+  const float Seconds=CultRhan::Seconds(Lifetime,FossilVariant);
+  SetLifeSpan(Seconds);
+  if(FossilVariant&&!SolidShell) {
+   // Two one-shot callbacks share the lifespan clock. Weak delegates cannot
+   // advance a broken or replaced veil. Guests receive the current stage.
+   FTimerHandle Warning,Final;
+   GetWorldTimerManager().SetTimer(Warning,FTimerDelegate::CreateWeakLambda(this,[this](){AdvanceErosion(1);}),
+    Seconds-CultRhan::WarningLead,false);
+   GetWorldTimerManager().SetTimer(Final,FTimerDelegate::CreateWeakLambda(this,[this](){AdvanceErosion(2);}),
+    Seconds-CultRhan::FinalLead,false);
+  }
+ }
  if(GetNetMode()!=NM_DedicatedServer) {
   auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/CultUlhu/Materials/M_AbilityFilament"));
   if(Material&&!SolidShell) Surface->SetMaterial(0,Material);
@@ -77,8 +90,16 @@ void ACultChaosShield::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
  DOREPLIFETIME_CONDITION(ACultChaosShield,Faction,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultChaosShield,Capacity,COND_InitialOnly);
  DOREPLIFETIME_CONDITION(ACultChaosShield,FossilVariant,COND_InitialOnly);
+ DOREPLIFETIME(ACultChaosShield,ErosionStage);
  DOREPLIFETIME(ACultChaosShield,Remaining);
  DOREPLIFETIME(ACultChaosShield,SolidShell);DOREPLIFETIME(ACultChaosShield,ShellHeight);
+}
+
+void ACultChaosShield::AdvanceErosion(uint8 Stage) {
+ if(!HasAuthority()||IsActorBeingDestroyed()||Remaining<=0||Stage<=ErosionStage) return;
+ ErosionStage=Stage;
+ if(GetNetMode()!=NM_DedicatedServer) UpdateAppearance();
+ ForceNetUpdate();
 }
 
 void ACultChaosShield::Absorb(float Amount,AActor* Source) {
@@ -202,7 +223,8 @@ void ACultChaosShield::UpdateAppearance() {
  for(int Side:{-1,1}) {
   Strip(FVector(0,Side*(HalfWidth-23),-HalfHeight),FVector(0,Side*(HalfWidth-23),HalfHeight),FVector(0,23,0),EdgeAlpha);
   Strip(FVector(0,-HalfWidth,Side*(HalfHeight-23)),FVector(0,HalfWidth,Side*(HalfHeight-23)),FVector(0,0,23),EdgeAlpha);
-  for(int Mark=-2;Mark<=2;++Mark) {
+  const int Extent=CultRhan::MarkRadius(FossilVariant,ErosionStage);
+  for(int Mark=-Extent;Mark<=Extent;++Mark) {
    const float Y=Mark*725.f,Z=Side*560.f;
    if(FossilVariant==1) {
     // Two parallel fossil bars vs reaching chevrons; same strips/triangles.
