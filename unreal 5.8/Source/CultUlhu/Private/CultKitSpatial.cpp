@@ -7,6 +7,7 @@
 #include "CultNodensPolicy.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "CultGhatanGaze.h"
+#include "CultGhatanPolicy.h"
 #include "CultCthulhuSlam.h"
 #include "CultCthulhuPolicy.h"
 #include "CultBokrugDrowned.h"
@@ -211,6 +212,9 @@ bool FCultKitRuntime::LaunchSpatial(const cultulhu::SpellDef& S,int Slot,FVector
    if(const auto* Match=ACultMatchDirector::Find(Owner->GetWorld());Match&&Match->Mode()==ECultPlayMode::Domination) A->SignalStyle=CultYog::GateRimSignal;
   const bool Fold=Owner->HasAuthority()&&Def.id=="yog_sothoth"&&Slot==1&&Id=="between_spaces"&&
    S.effectKind=="aoe_damage"&&Kind==Shape::GroundDisk&&ForkMatch&&ForkMatch->Mode()==ECultPlayMode::Domination;
+  if(Owner->HasAuthority()&&Def.id=="ghatanothoa"&&Slot==0&&Id=="petrifying_gaze"&&S.effectKind=="stun"&&
+     Kind==Shape::Bolt&&ForkMatch&&ForkMatch->Mode()==ECultPlayMode::Domination)
+   A->SignalStyle=CultGhatan::GazeSignal;
   if(Fold) A->SignalStyle=CultYog::RiftSignal;
   if(Slot==1&&Id=="nightmare_veil"&&S.effectKind=="fear_aura"&&Kind==Shape::GroundDisk&&CultCthulhu::Enabled(Owner))
    A->SignalStyle=CultCthulhu::NightmareSignal;

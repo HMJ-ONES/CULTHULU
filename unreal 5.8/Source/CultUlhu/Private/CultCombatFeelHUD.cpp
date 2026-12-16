@@ -2,7 +2,9 @@
 #include "CultUlhuPlayerPawn.h"
 #include "CultSkillAttack.h"
 #include "CultCthulhuPolicy.h"
+#include "CultGhatanPolicy.h"
 #include "CultCanvasLabel.h"
+#include "Components/CapsuleComponent.h"
 #include "CultHUDProjection.h"
 #include "CultThreatLabels.h"
 #include "EngineUtils.h"
@@ -72,8 +74,20 @@ void DrawCultCombatFeel(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C)
  const float Top=100*S,Bottom=FMath::Min(C->SizeY-180*S,HUD->CombatContentTop()-12*S);
  for(TActorIterator<ACultSkillAttack> It(P->GetWorld());It;++It) {
   if(!It->IsWindingUp()||!ACultSkillAttack::Alive(It->GetOwner())) continue;
-  if(It->Shape==ACultSkillAttack::EShape::Bolt||It->Shape==ACultSkillAttack::EShape::Beam) continue;
+  const bool Gaze=It->SignalStyle==CultGhatan::GazeSignal&&It->Shape==ACultSkillAttack::EShape::Bolt;
+  if((It->Shape==ACultSkillAttack::EShape::Bolt&&!Gaze)||It->Shape==ACultSkillAttack::EShape::Beam) continue;
   const bool Enemy=ACultSkillAttack::Enemy(P,It->GetOwner());
+  if(Gaze) {
+   const auto* Body=P->CombatCapsule();
+   if(!Body||P->MatchDead()) continue;
+   const float Radius=Body->GetScaledCapsuleRadius();
+   const FVector Spine=Body->GetUpVector()*(Body->GetScaledCapsuleHalfHeight()-Radius);
+   const FVector Centre=Body->GetComponentLocation(),Start=It->GetActorLocation();
+   FVector RayPoint,BodyPoint;
+   FMath::SegmentDistToSegmentSafe(Start,Start+It->Direction*It->Reach,Centre-Spine,Centre+Spine,RayPoint,BodyPoint);
+   if(!CultGhatan::Warn(Enemy,FVector::Dist(RayPoint,BodyPoint),Radius,It->Radius,It->Direction.X,It->Direction.Y)) continue;
+   if(!ACultSkillAttack::Clear(P->GetWorld(),Start,RayPoint,It->GetOwner(),P)) continue;
+  }
   if(It->Shape==ACultSkillAttack::EShape::Sweep&&!Enemy) continue;
   const float Edge=FVector::Dist2D(It->GetActorLocation(),P->GetActorLocation())-It->Reach-P->GetSimpleCollisionRadius();
   if(Edge>4000) continue;
@@ -98,7 +112,9 @@ void DrawCultCombatFeel(ACultPlayHUD* HUD,ACultUlhuPlayerPawn* P,UCanvas* C)
   const bool Enemy=Threat.Priority<2;
   const float Progress=A->WindupProgress(); auto Color=Enemy?Coral:Blue; Color.A=.55f+Progress*.45f;
   const TCHAR* Kind=A->SignalStyle==CultCthulhu::NightmareSignal?TEXT("FEAR"):A->Shape==ACultSkillAttack::EShape::Sweep?TEXT("SWING"):A->Shape==ACultSkillAttack::EShape::Sphere?TEXT("AURA"):A->Shape==ACultSkillAttack::EShape::Cone?TEXT("CONE"):TEXT("IMPACT");
-  CultCanvasLabel(C,FString::Printf(TEXT("%s  %.1fs"),Kind,FMath::Max(.1f,A->TimeUntilActive())),Color,Label.X-45*S,Label.Y-18*S,12*S);
+  const FString Prompt=A->SignalStyle==CultGhatan::GazeSignal?FString(TEXT("LOOK AWAY")):
+   FString::Printf(TEXT("%s  %.1fs"),Kind,FMath::Max(.1f,A->TimeUntilActive()));
+  CultCanvasLabel(C,Prompt,Color,Label.X-45*S,Label.Y-18*S,12*S);
   HUD->DrawRect(FLinearColor(.015f,.025f,.035f,.85f),Label.X-45*S,Label.Y,90*S,3*S);
   HUD->DrawRect(Color,Label.X-45*S,Label.Y,90*S*Progress,3*S);
  }

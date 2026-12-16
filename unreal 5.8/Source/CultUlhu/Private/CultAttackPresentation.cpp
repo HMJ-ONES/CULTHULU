@@ -1,5 +1,6 @@
 #include "CultSkillAttack.h"
 #include "CultCthulhuPolicy.h"
+#include "CultGhatanPolicy.h"
 #include "CultYogPolicy.h"
 #include "CultDagonCrest.h"
 #include "CultUlhuPlayerPawn.h"
@@ -181,6 +182,14 @@ void ACultSkillAttack::BuildWarningGeometry(bool Trail) {
   if(Trail) {
    const FVector Head=Previous-Origin;
    Lines.Line(Head-D*FMath::Min(Travel,Speed*.065f),Head,FMath::Max(3.f,Radius*.28f));
+  } else if(SignalStyle==CultGhatan::GazeSignal) {
+   // Obsidian eye faces down the committed lane. Retain the team tint.
+   const float Stroke=FMath::Max(3.f,Radius*.14f);
+   Lines.Arc(FVector::ZeroVector,Right,Up,Radius*.97f,0,2*PI,Stroke,16);
+   for(int Side:{-1,1}) {
+    const FVector Lid=Up*(Side*Radius*1.65f);
+    for(int End:{-1,1}) Lines.Line(Right*(End*Radius*2.9f),Lid,Stroke);
+   }
   } else {
    // Charge rings identify the muzzle; they do not promise a guaranteed impact.
    Lines.Arc(FVector::ZeroVector,Right,Up,Radius*2.5f,0,2*PI,FMath::Max(3.f,Radius*.18f),20);

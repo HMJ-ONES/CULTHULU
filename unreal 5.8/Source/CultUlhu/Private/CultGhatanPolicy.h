@@ -2,6 +2,12 @@
 #include <algorithm>
 #include <cmath>
 namespace CultGhatan {
+inline constexpr unsigned char GazeSignal=195;
+inline bool Warn(bool enemy,double gap,double body,double radius,double dx,double dy) {
+ // A vertical flight has no horizontal facing counter.
+ return enemy&&std::isfinite(gap)&&std::isfinite(body)&&std::isfinite(radius)&&
+  body>0&&radius>0&&gap>=0&&gap<=body+radius&&std::isfinite(dx)&&std::isfinite(dy)&&std::hypot(dx,dy)>=.001;
+}
 inline bool Fresh(double now,double last){return std::isfinite(now)&&std::isfinite(last)&&last>0&&now>=last&&now-last<=.3;}
 inline float Duration(float base,bool trusted,double fx,double fy,double dx,double dy){
  const double a=std::hypot(fx,fy),b=std::hypot(dx,dy);
