@@ -140,7 +140,6 @@ void ACultMatchDirector::BotThink(int I,float Dt) {
  if(State_->Moba&&F.Level>=10&&F.Invokes>0&&State_->Time-State_->LastBotInvoke[I]>=120&&P->GetHealth()>P->GetMaxHealth()*.8f&&FVector::Dist2D(P->FeetLocation(),Base(F.Team))<3400) { State_->LastBotInvoke[I]=State_->Time; Interact(P); return; }
  if(P->GetHealth()<P->GetMaxHealth()*.25f) F.Retreating=true;
  if(P->GetHealth()>P->GetMaxHealth()*.85f) F.Retreating=false;
- if(!State_->Moba&&InsideCapture(P->FeetLocation())) F.PointSeconds+=Dt;
  // Each bot retains its lane and physically visits its lane entrance after spawning or retreating.
  const FVector Entry=State_->Moba?FCultMobaRoute::Point(F.Team,F.Lane,.2f):FVector::ZeroVector;
  if(State_->Moba&&F.RouteStep==1&&FVector::Dist2D(P->FeetLocation(),Entry)<1800) { F.RouteStep=2; F.LaneEntered=true; }

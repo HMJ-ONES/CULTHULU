@@ -139,7 +139,13 @@ void ACultMatchDirector::Tick(float Dt) {
  UpdateFighters(Dt);
  if(State_->Capture) {
   int Counts[2]={0,0};
-  for(const auto& F:State_->Fighters) if(F.Pawn.IsValid()&&F.Respawn<=0&&F.Pawn->GetHealth()>0&&InsideCapture(F.Pawn->FeetLocation())) ++Counts[F.Team];
+  // Use the scoring sample itself for both humans and bots. Time spent
+  // denying the enemy a point counts even when neither team scores.
+  for(auto& F:State_->Fighters) {
+   if(!(F.Pawn.IsValid()&&F.Respawn<=0&&F.Pawn->GetHealth()>0&&InsideCapture(F.Pawn->FeetLocation()))) continue;
+   ++Counts[F.Team];
+   F.PointSeconds+=Dt;
+  }
   const int PreviousHolder=Holder();
   const bool WasContested=Contested(), WasOT=Overtime();
   State_->Capture->setOccupants(0,Counts[0],Counts[1]); State_->Capture->update(Dt);

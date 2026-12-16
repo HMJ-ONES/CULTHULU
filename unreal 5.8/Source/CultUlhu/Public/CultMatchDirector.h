@@ -71,6 +71,19 @@ public:
   const auto Upper=CapturePlatformHalfExtent();
   return FMath::Abs(Offset.Z)<150&&FMath::Abs(Offset.X)<=Upper.X&&FMath::Abs(Offset.Y)<=Upper.Y;
  }
+ // Local position only. Team ownership always comes from the match snapshot.
+ enum class ESealPosition { Outside,Floor,Altar,Above,Below };
+ static ESealPosition SealPosition(FVector Feet) {
+  const auto Upper=CapturePlatformTop();
+  if(InsideCapture(Feet))
+   return Feet.Z>Upper.Z*.5?ESealPosition::Altar:ESealPosition::Floor;
+  const auto E=CaptureHalfExtent();
+  if(FMath::Abs(Feet.X)>E.X||FMath::Abs(Feet.Y)>E.Y) return ESealPosition::Outside;
+  const auto Half=CapturePlatformHalfExtent();
+  const bool OverAltar=FMath::Abs(Feet.X-Upper.X)<=Half.X&&FMath::Abs(Feet.Y-Upper.Y)<=Half.Y;
+  const double Nearest=OverAltar&&Feet.Z>Upper.Z*.5?Upper.Z:0.;
+  return Feet.Z>Nearest?ESealPosition::Above:ESealPosition::Below;
+ }
  const TArray<FCultMatchFighter>& Fighters() const;
  const FCultMatchFighter* Fighter(const ACultUlhuPlayerPawn* P) const;
  int Slot(const AActor* P) const;

@@ -51,6 +51,11 @@ void ACultMatchDirector::Draw(ACultPlayHUD* HUD,UCanvas* C,ACultUlhuPlayerPawn* 
  const float S=FMath::Clamp(FMath::Min(C->SizeX/1600.f,C->SizeY/900.f),.55f,2.f),W=C->SizeX,H=C->SizeY,M=W*.5f;
  const bool RallyActive=!IsOver()&&P->TeamRally_.Active(State_->Time);
  const bool Blackglass=State_->Capture!=nullptr&&State_->Moba==nullptr;
+ const auto Position=Blackglass&&!P->MatchDead()?SealPosition(P->FeetLocation()):ESealPosition::Outside;
+ const TCHAR* SealHint=Position==ESealPosition::Altar?TEXT("ON ALTAR"):
+  Position==ESealPosition::Floor?TEXT("ON SEAL"):
+  Position==ESealPosition::Below?TEXT("SEAL ABOVE"):
+  Position==ESealPosition::Above?TEXT("SEAL BELOW"):nullptr;
  const FLinearColor Blue=P->TeamColorFor(Ally),Red=P->TeamColorFor(Enemy),White=CultUI::Bone,Gold=CultUI::Gold,Ink=CultUI::Panel,Muted=CultUI::Muted;
  auto Text=[&](const FString& T,float X,float Y,float Size,FLinearColor Col) { CultCanvasLabel(C,T,Col,X,Y,Size*S); };
  auto Panel=[&](float X,float Y,float A,float B) {
@@ -121,6 +126,7 @@ void ACultMatchDirector::Draw(ACultPlayHUD* HUD,UCanvas* C,ACultUlhuPlayerPawn* 
   if(IsOver()) Goal=Winner()<0?TEXT("DRAW"):Winner()==Ally?TEXT("VICTORY"):TEXT("DEFEAT");
   else if(Overtime()) Goal=TEXT("NEXT SCORE WINS");
   else if(Lead&&RitualReady&&Elapsed()>=Limit-30.f) Goal=Lead>0?TEXT("YOU LEAD"):TEXT("THEY LEAD");
+  else if(SealHint&&RitualReady&&Warmup()<=0) Goal=SealHint;
   const float GoalX=M+174*S-Measure->Measure(Goal,CultUI::Font(12*S)).X;
   Text(Goal,GoalX,51*S,12,White);
   Status=Fit(Status,GoalX-(M-174*S)-8*S,12);
@@ -330,7 +336,8 @@ void ACultMatchDirector::Draw(ACultPlayHUD* HUD,UCanvas* C,ACultUlhuPlayerPawn* 
  if((View.ShowWorldGoal||RallyActive)&&!View.Expanded) if(auto* PC=HUD->GetOwningPlayerController()) {
   FVector2D Screen; FVector Goal=RallyActive?P->TeamRally_.Point:State_->Capture?Objective():Base(Enemy);
   if(CultHUDProjection::Project(C,Goal+FVector(0,0,500),Screen)&&Screen.Y>210*S&&Screen.Y< H-240*S) {
-   const FString Label=RallyActive?TEXT("RALLY"):State_->Capture?FString::Printf(TEXT("SEAL  %.0fm"),FVector::Dist2D(P->FeetLocation(),Goal)/100.f):CoreOpen(Enemy)?TEXT("ENEMY GOD - EXPOSED"):LaneWardsCleared(Enemy)?TEXT("DESTROY NEXUS WARD"):TEXT("PUSH ALL THREE LANES");
+   const FString Label=RallyActive?TEXT("RALLY"):State_->Capture?
+    (SealHint?FString(SealHint):FString::Printf(TEXT("SEAL  %.0fm"),FVector::Dist(P->FeetLocation(),Goal)/100.f)):CoreOpen(Enemy)?TEXT("ENEMY GOD - EXPOSED"):LaneWardsCleared(Enemy)?TEXT("DESTROY NEXUS WARD"):TEXT("PUSH ALL THREE LANES");
    const auto Size=Measure->Measure(Label,CultUI::Font(13*S)); const float LabelX=FMath::Clamp(float(Screen.X)-float(Size.X)*.5f,24*S,MX-24*S-float(Size.X));
    float LabelY=Screen.Y;
    if(ObjectiveAlert.bIsValid&&FBox2D(FVector2D(LabelX-6*S,LabelY-4*S),FVector2D(LabelX+Size.X+6*S,LabelY+Size.Y+4*S)).Intersect(ObjectiveAlert.ExpandBy(4*S))) LabelY=ObjectiveAlert.Max.Y+8*S;
@@ -373,12 +380,16 @@ void ACultMatchDirector::Draw(ACultPlayHUD* HUD,UCanvas* C,ACultUlhuPlayerPawn* 
    }
   }
   if(IsPaused()) { const FString Live=TEXT("BATTLE CONTINUES"); const float Width=Measure->Measure(Live,CultUI::Font(11*S)).X; Text(Live,X+PW-Inset-Width,Y+22*S,11,Muted); }
-  Text(TEXT("ENTITY"),X+Inset,Y+HeadY,14,Muted); Text(TEXT("K / D / A"),X+440*S,Y+HeadY,14,Muted); Text(TEXT("LEVEL"),X+600*S,Y+HeadY,14,Muted);
+  const bool SealResults=IsOver()&&Mode()==ECultPlayMode::Domination;
+  Text(TEXT("ENTITY"),X+Inset,Y+HeadY,14,Muted); Text(TEXT("K / D / A"),X+440*S,Y+HeadY,14,Muted); Text(SealResults?TEXT("ON SEAL"):TEXT("LEVEL"),X+600*S,Y+HeadY,14,Muted);
   for(int I=0;I<State_->Fighters.Num();++I) {
    const auto& F=State_->Fighters[I]; const float Row=Y+RowsY+I*RowH;
    Text(Fit((F.Pawn.Get()==P?TEXT("YOU / "):TEXT(""))+F.Name.Replace(TEXT(" (YOU)"),TEXT("")),392*S,13),X+Inset,Row,13,F.Team==Ally?Blue:Red);
    Text(FString::Printf(TEXT("%d / %d / %d"),F.Kills,F.Deaths,F.Assists),X+440*S,Row,13,White);
-   Text(FString::Printf(TEXT("%d%s"),F.Level,F.Respawn>0?TEXT("  REFORMING"):TEXT("")),X+600*S,Row,13,Muted);
+   if(SealResults) {
+    const int Seconds=FMath::FloorToInt(CultRitual::Banked(F.PointSeconds));
+    Text(FString::Printf(TEXT("%d:%02d"),Seconds/60,Seconds%60),X+600*S,Row,13,Seconds>0?White:Muted);
+   } else Text(FString::Printf(TEXT("%d%s"),F.Level,F.Respawn>0?TEXT("  REFORMING"):TEXT("")),X+600*S,Row,13,Muted);
   }
   float FooterY=Y+RowsBottom+Gap;
   State_->RoomCopyBounds=FBox2D(ForceInit);

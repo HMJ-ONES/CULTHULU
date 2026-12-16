@@ -846,6 +846,7 @@ public:
    FCultMatchTestAccess::VerifyHealing(Test,M,P);
    if(!Moba) {
     FCultMatchTestAccess::VerifyDominationLayout(Test,M);
+    const float InitialSealTime=M->Fighter(P)->PointSeconds;
     P->RelocateMatch(FVector(5100,3600,0)); float CornerScore=M->Score(0); M->Tick(1);
     Test->TestTrue(TEXT("Standing in the expanded rectangle corner awards actual score"),FMath::IsNearlyEqual(M->Score(0)-CornerScore,1.f,.02f));
     P->RelocateMatch(FVector(0,3800,0)); CornerScore=M->Score(0); M->Tick(1);
@@ -857,6 +858,8 @@ public:
     Test->TestTrue(TEXT("Standing on the upper altar awards the same hold score"),FMath::IsNearlyEqual(M->Score(0)-Before,1.f,.02f));
     auto* Enemy=M->Fighters()[5].Pawn.Get(); Enemy->RelocateMatch(FVector(1000,0,0)); M->Tick(.05f);
     Test->TestTrue(TEXT("An enemy on the ground contests a hero on the altar"),M->Contested());
+    Test->TestTrue(TEXT("Human time counts corner, floor, altar and contest but excludes the outside tick"),
+     FMath::IsNearlyEqual(M->Fighter(P)->PointSeconds-InitialSealTime,3.05f,.01f));
     Test->TestFalse(TEXT("Contesting the seal immediately clears a stale scoring announcement"),M->Announcement().Contains(TEXT("controls the seal")));
     Before=M->Score(0); M->Tick(.05f); Test->TestEqual(TEXT("Contested points stop scoring"),M->Score(0),Before);
     FCultMatchTestAccess::Unshield(M); int Deaths=M->Fighters()[5].Deaths;
