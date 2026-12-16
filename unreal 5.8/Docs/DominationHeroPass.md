@@ -18,7 +18,7 @@ All three use the existing burst limit and audio path. A release sound describes
 | Dagon | Changed. The blocking rim and four draining shell ribs appear on both faces. The fallback stone fills the box. Keep crest, whip and physical placement. |
 | Nyarlathotep | Changed. Borrowed Face waits for its approved mesh until the 50 ms cutoff. Hide expired likenesses locally and prevent clock corrections from replaying the feint. |
 | Yig | Changed. Coiling Remedy winds jade strands up the confirmed patient. Keep the multipart strike and split fang budget. Check both launch lanes near cover. |
-| Nodens | Keep the procession and Hunter’s Wake. New mount footwork needs synchronized rider and mount clips. |
+| Nodens | Changed. Paired crescents mark Hunter’s Wake and break into low foam at impact. Keep the mounted procession. New mount footwork needs synchronized rider and mount clips. |
 | Nug & Yeb | Changed. Pool rims indicate team and ownership, the inner arc drains over 3 s and the jet uses its server expiry. Keep the six-charge acid loop and existing paired assets. Independent body accents need new paired clips. |
 | Mother Hydra | Changed. Brine Blessing sends an outward wave at the patient and a silent return at Hydra only on actual shared healing. The local Fishman binding is excluded from publication. Verify on the approved desktop install. |
 | Rhan-Tegoth | Changed. Fossil Veil erodes from five marks to three to one while keeping its distance choice. Static binding needs a rig and clips for articulated weight shifts. |
@@ -26,7 +26,7 @@ All three use the existing burst limit and audio path. A release sound describes
 | Ghatanothoa | Changed. Petrifying Gaze shows an eye and a look-away cue for exposed opponents in its path. Preserve the facing counter. Static binding needs a rig and clips for head tracking. |
 | Hastur | Changed. Keep the Curtain lane payoff, align the end ring and strands with the physical radius and use the replicated contact offset for beam releases. Static binding needs a rig and clips for cloth movement. |
 | Bokrug | Changed. A fixed rim and shrinking countdown replace the expanding warning. Keep Drowned Stone’s contact rule. Static binding needs a rig and clips for planted strides. |
-| Shub-Niggurath | Keep Fertile Rot conversion. Static binding needs a rig and clips for articulated brood motion. |
+| Shub-Niggurath | Changed. Three forked roots mark one Brood Surge eruption. Preserve the Domination summon conversion and Fertile Rot. Static binding needs a rig and clips for articulated brood motion. |
 
 ## Windows acceptance checklist
 
@@ -36,6 +36,7 @@ Run the canonical validator before building CultUlhuEditor Win64 Development in 
 - Cross Yog’s center, thick ring and rim with equal targets. Expect one release and highest damage at the thick ring. Move behind cover and verify no false hit. Check friendly cyan and hostile orange warnings.
 - Enter Cthulhu’s eye alone, beside an ally, across a wall and just beyond 18 m. Only the close unobstructed pair gets reduced fear. Check the hard-control recovery window against a second caster.
 - Use Shoggoths F on a wounded ally on stairs, on self, through cover and at full health. Expect one cooldown and one recovery sound only on success. The strands should fade by 0.36 s and the knot by 0.61 s.
+- Overlap Hunter’s Wake and Brood Surge on point. Expect paired crescents to break at 0.50 s and three forked roots to rise from one strike at 0.55 s. Verify the outer team rims remain readable, with one release per cast and no false hit on an empty point.
 - Heal with Yig and Hydra. Expect coils on Yig’s patient and a rising tide on Hydra’s. Wound Hydra and top off a partly injured ally to see the smaller return. Repeat with a full-health caster, a deeply injured ally and a full-health target. Confirm no false inward wave or duplicate sound.
 - Cast Borrowed Face as host and guest. Delay model availability until midway through the warning, then repeat with less than 50 ms remaining. Only the first should produce a likeness. Verify that cancellation and expiry hide the ghost even with delayed actor destruction, leaving only the real marked eruption.
 - Land Bokrug’s stone on an open floor, slope, wall and enemy. Only clean floor landings should show the 0.55 s countdown. Check the 3.2 m rim, cover, evade and height rejection. The release splash alone does not confirm a hit.

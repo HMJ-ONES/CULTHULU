@@ -3,6 +3,8 @@
 #include "CultYigPolicy.h"
 #include "CultHydraPolicy.h"
 #include "CultYogPolicy.h"
+#include "CultNodensPolicy.h"
+#include "CultShubPolicy.h"
 #include "CultCombatAudio.h"
 
 #include "CultAbilityFilaments.h"
@@ -294,6 +296,8 @@ ACultAbilityFX* ACultAbilityFX::Spawn(UWorld* World,CultAbilityFX::ELook Style,C
    FX->TurnDirection=Direction.GetSafeNormal();
    Cue=ECultCombatCue::NeedleTurn;
    break;
+  case EEvent::BroodSurge: FX->Life=.48f; Cue=ECultCombatCue::BroodSurge; break;
+  case EEvent::Wake: FX->Life=.44f; Cue=ECultCombatCue::Wake; break;
   case EEvent::Brine: FX->Life=.61f; Cue=ECultCombatCue::Brine; break;
   case EEvent::Undertow: FX->Life=.38f; HasCue=false; break;
   case EEvent::Remedy: FX->Life=.61f; Cue=ECultCombatCue::Remedy; break;
@@ -366,6 +370,39 @@ void ACultAbilityFX::Draw() {
     Alpha(Colors.Tip,Opacity),Alpha(Colors.Body,Opacity));
    Burst.Mesh.Ribbon(Joint,Tip,2.f,.55f,
     Alpha(Colors.Body,Opacity),Alpha(Colors.Tip,Opacity*.65f));
+  }
+ } else if(Event==EEvent::BroodSurge) {
+  // Three roots share one strike. Keep the air above the low forks clear.
+  const FVector Base(0,0,14);
+  const float Rise=CultShub::Rise(Phase);
+  const FLinearColor Sap(.83f,.92f,.29f,Opacity);
+  for(int I=0;I<3;++I) {
+   const float A=CultShub::RootAngle(I);
+   const FVector Root(FMath::Cos(A),FMath::Sin(A),0);
+   const FVector Fork=FVector::CrossProduct(FVector::UpVector,Root);
+   const FVector Joint=Base+(Root*.42f+FVector::UpVector*(.18f*Rise))*Scale;
+   Burst.Mesh.Ribbon(Base+Root*(Scale*.15f),Joint,Scale*.038f,Scale*.022f,Alpha(Colors.Body,Opacity),Sap);
+   for(int Sign:{-1,1}) {
+    const FVector Tip=Joint+(Root+Fork*(Sign*.65f))*Scale*(.22f+.14f*Ease);
+    Burst.Mesh.Ribbon(Joint,Tip,Scale*.021f,Scale*.004f,Sap,Alpha(Colors.Tip,Opacity*.54f));
+    Burst.Mesh.Arc(Base,FVector::ForwardVector,FVector::RightVector,Scale*(.22f+.72f*Ease),
+     A+Sign*.24f,A+Sign*.9f,Scale*.009f,Alpha(Colors.Body,Opacity),Sap,8);
+   }
+  }
+ } else if(Event==EEvent::Wake) {
+  const float Crest=CultNodens::Crest(Phase)*Scale;
+  const FVector Lift=FVector::UpVector*(12.f+Scale*.08f*FMath::Sin(PI*Phase));
+  const FLinearColor Foam(.58f,.94f,1.f,Opacity);
+  for(int Sign:{-1,1}) {
+   const float A=Sign*PI*.5f;
+   Burst.Mesh.Arc(Lift,FVector::ForwardVector,FVector::RightVector,Crest,A-1.1f,A+1.1f,Scale*.014f,
+    Alpha(Colors.Body,Opacity),Foam,16);
+   for(int I=-2;I<=2;++I) {
+    const float Angle=A+I*.45f;
+    const FVector Out(FMath::Cos(Angle),FMath::Sin(Angle),0);
+    Burst.Mesh.Ribbon(Out*Crest+Lift,Out*(Crest*.87f)+Lift*1.8f,Scale*.012f,Scale*.002f,
+     Foam,Alpha(Colors.Tip,0));
+   }
   }
  } else if(Event==EEvent::Brine||Event==EEvent::Undertow) {
   // One audible tide at the patient. Only actual returned HP draws a

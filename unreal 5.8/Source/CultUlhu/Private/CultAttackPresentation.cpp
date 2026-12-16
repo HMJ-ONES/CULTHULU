@@ -3,6 +3,8 @@
 #include "CultCthulhuPolicy.h"
 #include "CultGhatanPolicy.h"
 #include "CultYogPolicy.h"
+#include "CultNodensPolicy.h"
+#include "CultShubPolicy.h"
 #include "CultDagonCrest.h"
 #include "CultUlhuPlayerPawn.h"
 #include "CultMatchDirector.h"
@@ -128,6 +130,23 @@ void ACultSkillAttack::BuildWarningGeometry(bool Trail) {
  if(Shape==EShape::GroundDisk) {
   Lines.Arc(FVector(0,0,12),FVector::ForwardVector,FVector::RightVector,Reach,0,2*PI,Width);
   if(SignalStyle==CultYog::GateRimSignal&&Reach>=CultYog::Lip) Lines.Arc(FVector(0,0,12),FVector::ForwardVector,FVector::RightVector,CultYog::Lip,0,2*PI,FMath::Clamp(Width*.45f,4.f,8.f),24);
+  if(SignalStyle==CultShub::BroodSignal) {
+   for(int I=0;I<3;++I) {
+    const float A=CultShub::RootAngle(I);
+    const FVector Root(FMath::Cos(A),FMath::Sin(A),0);
+    const FVector Fork=FVector::CrossProduct(FVector::UpVector,Root);
+    const FVector Base(0,0,14);
+    const FVector Joint=Base+Root*(Reach*.42f);
+    Lines.Line(Base+Root*(Reach*.15f),Joint,Width);
+    for(int Sign:{-1,1}) Lines.Line(Joint,Joint+(Root+Fork*(Sign*.65f))*(Reach*.22f),Width);
+   }
+  }
+  if(SignalStyle==CultNodens::WakeSignal) {
+   for(int Side:{-1,1}) {
+    const float A=Side*PI*.5f;
+    Lines.Arc(FVector(0,0,14),FVector::ForwardVector,FVector::RightVector,Reach*.48f,A-1.1f,A+1.1f,Width,12);
+   }
+  }
   if(SignalStyle==CultCthulhu::NightmareSignal) {
    // Lid and iris share the depth-tested team tint of the outer danger rim.
    const FVector Lift(0,0,14);

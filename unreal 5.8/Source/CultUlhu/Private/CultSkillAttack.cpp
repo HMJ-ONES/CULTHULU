@@ -2,6 +2,8 @@
 #include "CultCthulhuPolicy.h"
 #include "CultMiGoPolicy.h"
 #include "CultYogPolicy.h"
+#include "CultNodensPolicy.h"
+#include "CultShubPolicy.h"
 #include "CultDagonCrest.h"
 #include "CultChaosShield.h"
 #include "CultAbilityFX.h"
@@ -491,7 +493,9 @@ void ACultSkillAttack::Tick(float Dt) {
   } else {
    Area();
    const float Size=Shape==EShape::Cone?Reach*.60f:Reach;
-   const auto Event=SignalStyle==CultCthulhu::NightmareSignal?CultAbilityFX::EEvent::Nightmare:
+   const auto Event=SignalStyle==CultShub::BroodSignal?CultAbilityFX::EEvent::BroodSurge:
+    SignalStyle==CultNodens::WakeSignal?CultAbilityFX::EEvent::Wake:
+    SignalStyle==CultCthulhu::NightmareSignal?CultAbilityFX::EEvent::Nightmare:
     SignalStyle==CultYog::RiftSignal?CultAbilityFX::EEvent::Fold:CultAbilityFX::EEvent::Release;
    EmitAbilityFX(uint8(Event),Origin,Direction,Size);
   }

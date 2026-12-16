@@ -18,7 +18,9 @@ void PlayCultCombatCue(UWorld* World,ECultCombatCue Kind,float Volume)
  const bool Turn=Kind==ECultCombatCue::NeedleTurn;
  const bool Remedy=Kind==ECultCombatCue::Remedy;
  const bool Brine=Kind==ECultCombatCue::Brine;
- const float Duration=Brine?.32f:Remedy?.23f:Turn?.095f:Renewal?.28f:Nightmare?.32f:Rift?.21f:Cannon?.24f:Whoosh?.13f:Kind==ECultCombatCue::Kill?.16f:.085f;
+ const bool Wake=Kind==ECultCombatCue::Wake;
+ const bool Brood=Kind==ECultCombatCue::BroodSurge;
+ const float Duration=Brood?.26f:Wake?.29f:Brine?.32f:Remedy?.23f:Turn?.095f:Renewal?.28f:Nightmare?.32f:Rift?.21f:Cannon?.24f:Whoosh?.13f:Kind==ECultCombatCue::Kill?.16f:.085f;
  const int Count=FMath::RoundToInt(Duration*Rate);
  TArray<int16> Samples; Samples.SetNumUninitialized(Count);
  FRandomStream Noise(9247); float Phase=0,Filtered=0;
@@ -26,13 +28,17 @@ void PlayCultCombatCue(UWorld* World,ECultCombatCue Kind,float Volume)
   const float T=float(I)/Rate,Progress=T/Duration;
   const float Envelope=FMath::Min(1.f,T/.003f)*FMath::Pow(1.f-Progress,2.f);
   Filtered=FMath::Lerp(Filtered,Noise.FRandRange(-1.f,1.f),Whoosh?.35f:.12f);
-  const float Pitch=Brine?FMath::Lerp(165.f,294.f,FMath::Sqrt(Progress)):
+  const float Pitch=Brood?FMath::Lerp(124.f,53.f,Progress):
+   Wake?FMath::Lerp(210.f,72.f,FMath::Sqrt(Progress)):
+   Brine?FMath::Lerp(165.f,294.f,FMath::Sqrt(Progress)):
    Remedy?330.f+180.f*FMath::Sin(.5f*PI*Progress):
    Turn?FMath::Lerp(1480.f,620.f,Progress):
    Renewal?FMath::Lerp(230.f,460.f,Progress):Nightmare?88.f+48.f*FMath::Sin(Progress*PI):Rift?FMath::Lerp(510.f,86.f,FMath::Sqrt(Progress)):Barrier?320.f:Cannon?FMath::Lerp(135.f,47.f,FMath::Sqrt(Progress)):Whoosh?FMath::Lerp(700.f,230.f,Progress):Kind==ECultCombatCue::Kill?660.f:Kind==ECultCombatCue::Hurt?85.f:FMath::Lerp(180.f,65.f,Progress);
   Phase+=2*PI*Pitch/Rate;
   const float Tone=FMath::Sin(Phase);
-  const float Value=Brine?Tone*.36f+FMath::Sin(Phase*1.33f)*.26f+Filtered*.27f:
+  const float Value=Brood?Tone*.42f+Filtered*(.26f+.28f*FMath::Cos(Progress*6*PI)):
+   Wake?Tone*.43f+Filtered*(.24f+.32f*Progress)+FMath::Sin(Phase*1.5f)*.2f:
+   Brine?Tone*.36f+FMath::Sin(Phase*1.33f)*.26f+Filtered*.27f:
    Remedy?Tone*.32f+FMath::Sin(Phase*2.01f)*.22f+Filtered*.38f:
    Turn?Tone*.38f+FMath::Sin(Phase*2.28f)*.24f+Filtered*.26f:
    Renewal?Tone*.44f+FMath::Sin(Phase*1.5f)*.29f+Filtered*.13f:

@@ -5,6 +5,7 @@
 #include "CultShoggPolicy.h"
 #include "CultBorrowedFace.h"
 #include "CultNodensPolicy.h"
+#include "CultShubPolicy.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "CultGhatanGaze.h"
 #include "CultGhatanPolicy.h"
@@ -215,6 +216,12 @@ bool FCultKitRuntime::LaunchSpatial(const cultulhu::SpellDef& S,int Slot,FVector
   if(Owner->HasAuthority()&&Def.id=="ghatanothoa"&&Slot==0&&Id=="petrifying_gaze"&&S.effectKind=="stun"&&
      Kind==Shape::Bolt&&ForkMatch&&ForkMatch->Mode()==ECultPlayMode::Domination)
    A->SignalStyle=CultGhatan::GazeSignal;
+  if(Owner->HasAuthority()&&Def.id=="nodens"&&Slot==1&&Id=="hunters_wake"&&S.effectKind=="aoe_damage"&&
+     Kind==Shape::GroundDisk&&ForkMatch&&ForkMatch->Mode()==ECultPlayMode::Domination)
+   A->SignalStyle=CultNodens::WakeSignal;
+  if(Owner->HasAuthority()&&Def.id=="shub_niggurath"&&Slot==0&&Id=="brood_surge"&&S.effectKind=="domination_summon"&&
+     Kind==Shape::GroundDisk&&ForkMatch&&ForkMatch->Mode()==ECultPlayMode::Domination)
+   A->SignalStyle=CultShub::BroodSignal;
   if(Fold) A->SignalStyle=CultYog::RiftSignal;
   if(Slot==1&&Id=="nightmare_veil"&&S.effectKind=="fear_aura"&&Kind==Shape::GroundDisk&&CultCthulhu::Enabled(Owner))
    A->SignalStyle=CultCthulhu::NightmareSignal;
